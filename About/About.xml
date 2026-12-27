@@ -18,23 +18,27 @@
   <loadAfter>
     <li>RedEyeDev.RIMAPI</li>
   </loadAfter>
-  <description>基于 RIMAPI 的网页多窗口副屏工作台外壳，可在单个浏览器页面或极简独立小窗中聚合多个 Mod 的 WebUI（如 RimTalk - WebUI）。
+  <description>将多个基于 RIMAPI 的 Mod 网页端聚合到同一个浏览器工作台中统一管理，专为副屏与平板跨设备打造。
 
 主要功能：
-- 纯原生零依赖多窗口引擎：支持自由拖拽、八向缩放、Windows 风格贴边半屏/四分屏吸附与独立悬浮小窗。
-- 统一视觉与联动：内置 RimWorld 原生风等 7 套主题配色，支持与内嵌同源子页面实时联动配色，支持右键/双击自定义窗口名称。
-- 跨 Mod 开放注册：提供极简静态接口 Omniscreen.PanelRegistry.Register 供其他 Mod 接入，亦支持手动添加任意自定义 URL。
+- 支持像 Windows 桌面一样自由拖拽、八向缩放，以及贴边半屏/四分屏吸附。
+- 内置原版风等 7 套深浅主题配色，切换时可与支持的子窗口实时同步联动。
+- 支持手动添加任意自定义页面、一键弹出极简独立小窗，以及跨 Mod 一行代码接入。
 
-兼容：不写入任何存档数据，可在 Mod 设置中一键打开，也可随时中途添加或移除。
-注：本 Mod 的制作使用了生成式 AI。[AI 辅助生成]
+使用：前往 选项 ➔ Mod 设置 ➔ Omniscreen，点击在默认浏览器中打开工作台。
+兼容：不写入存档数据，可随时中途添加或移除。
+
+注：本 Mod 的制作大量使用了生成式 AI。
 ---
-A multi-window web workspace shell powered by RIMAPI for second monitors, aggregating Web UIs from multiple mods (such as RimTalk - WebUI) into a single browser tab or minimal popout window.
+Combines multiple RIMAPI-based mod web panels into a single browser workspace for unified management on second monitors and tablets.
 
 Features:
-- Zero-dependency native window engine: free dragging, 8-way resizing, Windows-style Aero Snap half/quarter tiling, and standalone popout mode.
-- Unified themes &amp; sync: 7 built-in color palettes (RimWorld native by default) with real-time theme sync for embedded panels and inline window renaming.
-- Open cross-mod registry: simple Omniscreen.PanelRegistry.Register API for other mods, plus custom URL pages.
+- Windows-style free dragging, 8-way resizing, and half- or quarter-screen edge snapping.
+- 7 built-in dark &amp; light color palettes (RimWorld native by default) with live theme sync for supported child panels.
+- Custom URL pages, one-click minimal popout window, and a one-line cross-mod registration API.
 
-Compatibility: Writes no data to save files; open via Mod Settings, and safe to add or remove mid-save.
-Note: Generative AI was used in the creation of this mod. [AI-assisted generation]</description>
+Usage: Go to Options ➔ Mod Settings ➔ Omniscreen ➔ Open Omniscreen Workspace in Default Browser.
+Compatibility: Writes no data to save files; safe to add or remove mid-save.
+
+Note: Generative AI was extensively used in the creation of this mod.</description>
 </ModMetaData>
