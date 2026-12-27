@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="rimworld" data-color-scheme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Omniscreen — RimWorld WebUI Workspace</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <script>
+    // 首屏零闪烁配色初始化：优先读取 URL ?theme=，其次 omniscreen_theme，再回退同源 rimtalk_webui_theme，默认 rimworld
+    (function () {
+      var VALID_THEMES = {
+        rimworld: 'dark',
+        discord: 'dark',
+        monolyn: 'dark',
+        cyberpunk: 'dark',
+        ratkin: 'light',
+        milira: 'light',
+        kurin: 'dark'
+      };
+      var theme = 'rimworld';
+      try {
+        var params = new URLSearchParams(window.location.search);
+        var urlTheme = (params.get('theme') || '').trim().toLowerCase();
+        if (urlTheme && VALID_THEMES[urlTheme]) {
+          theme = urlTheme;
+        } else {
+          var savedOmni = (localStorage.getItem('omniscreen_theme') || '').trim().toLowerCase();
+          var savedRimTalk = (localStorage.getItem('rimtalk_webui_theme') || '').trim().toLowerCase();
+          if (savedOmni && VALID_THEMES[savedOmni]) {
+            theme = savedOmni;
+          } else if (savedRimTalk && VALID_THEMES[savedRimTalk]) {
+            theme = savedRimTalk;
+          }
+        }
+      } catch (e) {}
+      document.documentElement.setAttribute('data-theme', theme);
+      document.documentElement.setAttribute('data-color-scheme', VALID_THEMES[theme] || 'dark');
+    })();
+  </script>
+  <link rel="stylesheet" href="./style.css?v=10" />
+</head>
+<body>
+  <!-- 顶部响应式精简工具栏 -->
+  <header id="omni-header" class="omni-toolbar" role="banner">
+    <div class="omni-toolbar-left">
+      <div class="omni-brand" data-i18n-title="brandTip" title="Omniscreen 多窗口拼接工作台">
+        <svg class="omni-brand-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2" y="3" width="20" height="18" rx="2" stroke="currentColor" stroke-width="1.8"/>
+          <line x1="2" y1="8" x2="22" y2="8" stroke="currentColor" stroke-width="1.6"/>
+          <line x1="12" y1="8" x2="12" y2="21" stroke="currentColor" stroke-width="1.6"/>
+          <line x1="12" y1="14.5" x2="22" y2="14.5" stroke="currentColor" stroke-width="1.4" opacity="0.72"/>
+        </svg>
+        <span class="omni-brand-title">Omniscreen</span>
+      </div>
+
+      <span class="omni-divider" aria-hidden="true"></span>
+
+      <!-- 可用面板列表（兼做任务栏：点击打开、置顶或恢复最小化窗口；右键/双击重命名） -->
+      <nav id="panel-strip" class="omni-panel-strip" aria-label="Panels">
+        <span class="omni-strip-placeholder" data-i18n="loadingPanels">正在加载面板...</span>
+      </nav>
+
+      <button
+        id="btn-refresh-registry"
+        class="omni-tool-icon-btn"
+        type="button"
+        data-i18n-title="refreshRegistryTip"
+        title="重新拉取已注册面板列表 (/api/v1/omniscreen/panels)"
+        aria-label="Refresh Panels"
+      >
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M13.5 8a5.5 5.5 0 1 1-1.42-3.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M13.5 2.5v2.6h-2.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="omni-toolbar-right">
+      <!-- 分屏排布与窗口边框示意按钮组（纯线框图标，不套厚斜切操作按钮） -->
+      <div class="omni-arrange-group" role="group" aria-label="Window Arrangement">
+        <button
+          id="btn-arrange-cascade"
+          class="omni-layout-icon-btn"
+          type="button"
+          data-i18n-title="arrangeCascadeTip"
+          title="自由层叠窗口"
+          aria-label="Cascade Windows"
+        >
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="2" y="2.5" width="8.5" height="6.8" rx="1" stroke="currentColor" stroke-width="1.3"/>
+            <rect x="5.5" y="6.7" width="8.5" height="6.8" rx="1" fill="var(--bg-secondary)" stroke="currentColor" stroke-width="1.3"/>
+          </svg>
+        </button>
+        <button
+          id="btn-arrange-vertical"
+          class="omni-layout-icon-btn"
+          type="button"
+          data-i18n-title="arrangeVerticalTip"
+          title="上下半屏平铺"
+          aria-label="Tile Vertically"
+        >
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="2.2" y="2.2" width="11.6" height="5.1" rx="1" stroke="currentColor" stroke-width="1.3"/>
+            <rect x="2.2" y="8.7" width="11.6" height="5.1" rx="1" stroke="currentColor" stroke-width="1.3"/>
+          </svg>
+        </button>
+        <button
+          id="btn-arrange-horizontal"
+          class="omni-layout-icon-btn"
+          type="button"
+          data-i18n-title="arrangeHorizontalTip"
+          title="左右半屏平铺"
+          aria-label="Tile Horizontally"
+        >
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="2.2" y="2.2" width="5.1" height="11.6" rx="1" stroke="currentColor" stroke-width="1.3"/>
+            <rect x="8.7" y="2.2" width="5.1" height="11.6" rx="1" stroke="currentColor" stroke-width="1.3"/>
+          </svg>
+        </button>
+        <button
+          id="btn-toggle-chrome"
+          class="omni-layout-icon-btn"
+          type="button"
+          title="显示 / 隐藏窗口常驻顶栏"
+          aria-label="Toggle Window Titlebar"
+        >
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="2.2" y="2.5" width="11.6" height="11" rx="1" stroke="currentColor" stroke-width="1.3"/>
+            <line x1="2.2" y1="5.8" x2="13.8" y2="5.8" stroke="currentColor" stroke-width="1.3"/>
+          </svg>
+        </button>
+      </div>
+
+      <button id="btn-add-custom" class="omni-action-btn primary" type="button" data-i18n-title="addCustomTip" title="手动输入标题和 URL 添加自定义窗口">
+        <svg class="omni-btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M8 3.2v9.6M3.2 8h9.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+        <span data-i18n="addCustomBtn">自定义页面</span>
+      </button>
+
+      <button id="btn-reset-layout" class="omni-action-btn" type="button" data-i18n-title="resetLayoutTip" title="清除本地布局缓存并恢复默认窗口">
+        <svg class="omni-btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M2.8 5.2h10.4M5.8 5.2V3.6c0-.44.36-.8.8-.8h2.8c.44 0 .8.36.8.8v1.6M4.2 5.2l.6 7.4c.04.45.42.8.87.8h4.66c.45 0 .83-.35.87-.8l.6-7.4" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span data-i18n="resetLayoutBtn">重置布局</span>
+      </button>
+
+      <button id="btn-ui-settings" class="omni-action-btn" type="button" data-i18n-title="settingsBtnTip" title="切换窗口形态、配色风格与联动设置" aria-label="Settings" aria-expanded="false">
+        <svg class="omni-btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M19.14 12.94c.04-.31.06-.63.06-.94 0-.31-.02-.63-.06-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+        </svg>
+        <span class="omni-settings-btn-label" data-i18n="settingsBtn">设置</span>
+      </button>
+
+      <button id="btn-popout-window" class="omni-action-btn" type="button" data-i18n-title="popoutBtnTip" title="弹出无地址栏/无书签栏的极简悬浮工作台小窗">
+        <span data-i18n="popoutBtn">独立小窗 ↗</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 纯原生零依赖桌面工作台主画布 -->
+  <main id="workspace-host" class="omni-workspace">
+    <!-- 空桌面背景与快速打开引导卡 -->
+    <div id="omni-desktop-empty" class="omni-watermark">
+      <div id="omni-watermark-card" class="omni-watermark-card">
+        <h3 id="omni-wm-title" class="omni-watermark-title" data-i18n="wmTitle">Omniscreen 多窗口工作台</h3>
+        <p id="omni-wm-subtitle" class="omni-watermark-subtitle" data-i18n="wmSubtitle">点击顶部或下方按钮打开纯净窗口。按住窗口顶部居中小横条可任意拖动，拖到大屏幕四边即可像 Windows 一样半屏吸附，拖拽窗口四边与四角可自由缩放。</p>
+        <div id="omni-wm-actions" class="omni-watermark-actions"></div>
+      </div>
+    </div>
+
+    <!-- 动态窗口挂载层 -->
+    <div id="omni-window-stage" class="omni-window-stage"></div>
+
+    <!-- Windows Aero Snap 大屏幕边缘吸附半透明指示框 -->
+    <div id="omni-snap-preview" class="omni-snap-preview" hidden aria-hidden="true"></div>
+  </main>
+
+  <!-- 极简无冗余文字设置下拉面板（动态锚定于 header.bottom + 6px，与 RimTalk WebUI 1:1 视觉同构） -->
+  <div id="ui-settings-popover" class="ui-settings-popover" role="dialog" aria-label="Display Settings">
+    <div class="ui-settings-header">
+      <span data-i18n="uiSettingsTitle">界面显示调节</span>
+      <button id="btn-reset-ui-prefs" class="omni-action-btn omni-action-btn-sm" type="button" data-i18n="resetUiPrefsBtn">恢复游戏默认</button>
+    </div>
+
+    <!-- 组 1：窗口顶栏形态（纯线框示意图 + 悬停 title + aria-label，无分段标题与卡片文字标签） -->
+    <div id="chrome-grid" class="layout-grid" role="group" aria-label="Window Style">
+      <button
+        type="button"
+        class="layout-card"
+        data-chrome-option="frameless"
+        data-i18n-title="chromeCardFramelessTip"
+        title="无顶栏纯净窗口（顶部悬浮抓手）"
+        aria-label="无顶栏纯净窗口（顶部悬浮抓手）"
+        aria-pressed="true"
+      >
+        <div class="layout-wireframe" aria-hidden="true">
+          <div class="lw-win-pill-row"><span class="lw-win-pill"></span></div>
+          <div class="lw-win-body">
+            <div class="lw-rt-row"><span class="lw-bar" style="background:#59BFF2"></span><span class="lw-seg name"></span><span class="lw-seg text"></span></div>
+            <div class="lw-rt-row"><span class="lw-bar" style="background:#F5BF47"></span><span class="lw-seg name" style="width:20%"></span><span class="lw-seg text"></span></div>
+            <div class="lw-rt-row"><span class="lw-bar" style="background:#69b869"></span><span class="lw-seg name" style="width:28%"></span><span class="lw-seg text"></span></div>
+          </div>
+        </div>
+        <span class="theme-card-check" aria-hidden="true">
+          <svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="2 6 5 9 10 3"/></svg>
+        </span>
+      </button>
+
+      <button
+        type="button"
+        class="layout-card"
+        data-chrome-option="titlebar"
+        data-i18n-title="chromeCardTitlebarTip"
+        title="常驻极简窗口顶栏"
+        aria-label="常驻极简窗口顶栏"
+        aria-pressed="false"
+      >
+        <div class="layout-wireframe" aria-hidden="true">
+          <div class="lw-win-titlebar">
+            <span class="lw-title-line"></span>
+            <span class="lw-title-btns"><span class="lw-t-dot"></span><span class="lw-t-dot"></span><span class="lw-t-dot"></span></span>
+          </div>
+          <div class="lw-win-body">
+            <div class="lw-rt-row"><span class="lw-bar" style="background:#59BFF2"></span><span class="lw-seg name"></span><span class="lw-seg text"></span></div>
+            <div class="lw-rt-row"><span class="lw-bar" style="background:#F5BF47"></span><span class="lw-seg name" style="width:22%"></span><span class="lw-seg text"></span></div>
+          </div>
+        </div>
+        <span class="theme-card-check" aria-hidden="true">
+          <svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="2 6 5 9 10 3"/></svg>
+        </span>
+      </button>
+    </div>
+
+    <div class="ui-settings-divider"></div>
+
+    <!-- 组 2：7 套统一配色色板（纯视觉色板 + 右上角圆钩角标，无文字标签） -->
+    <div id="theme-grid" class="theme-grid" role="group" aria-label="Color Palette">
+      <button type="button" class="theme-card" data-theme-option="rimworld" data-i18n-title="theme_rimworld" title="RimWorld 配色" aria-label="RimWorld 配色" aria-pressed="true">
+        <div class="theme-swatch-bar ts-rimworld" aria-hidden="true">
+          <span class="ts-dots"><span class="ts-dot" style="background:#e6e4de"></span><span class="ts-dot" style="background:#59BFF2"></span><span class="ts-dot" style="background:#F5BF47"></span></span>
+          <span class="ts-btn"></span>
+        </div>
+        <span class="theme-card-check" aria-hidden="true"><svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="2 6 5 9 10 3"/></svg></span>
+      </button>
+
+      <button type="button" class="theme-card" data-theme-option="discord" data-i18n-title="theme_discord" title="Discord 配色" aria-label="Discord 配色" aria-pressed="false">
+        <div class="theme-swatch-bar ts-discord" aria-hidden="true">
+          <span class="ts-dots"><span class="ts-dot" style="background:#f2f3f5"></span><span class="ts-dot" style="background:#23a55a"></span><span class="ts-dot" style="background:#5865f2"></span></span>
+          <span class="ts-btn"></span>
+        </div>
+        <span class="theme-card-check" aria-hidden="true"><svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="2 6 5 9 10 3"/></svg></span>
+      </button>
+
+      <button type="button" class="theme-card" data-theme-option="monolyn" data-i18n-title="theme_monolyn" title="莫诺林" aria-label="莫诺林" aria-pressed="false">
+        <div class="theme-swatch-bar ts-monolyn" aria-hidden="true">
+          <span class="ts-dots"><span class="ts-dot" style="background:#ffffff"></span><span class="ts-dot" style="background:#7a7f88"></span></span>
+          <span class="ts-btn"></span>
+        </div>
+        <span class="theme-card-check" aria-hidden="true"><svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="2 6 5 9 10 3"/></svg></span>
+      </button>
+
+      <button type="button" class="theme-card" data-theme-option="cyberpunk" data-i18n-title="theme_cyberpunk" title="赛博朋克" aria-label="赛博朋克" aria-pressed="false">
+        <div class="theme-swatch-bar ts-cyberpunk" aria-hidden="true">
+          <span class="ts-dots"><span class="ts-dot" style="background:#00d8ef"></span><span class="ts-dot" style="background:#ff2a5f"></span><span class="ts-dot" style="background:#f3e600"></span></span>
+          <span class="ts-btn"></span>
+        </div>
+        <span class="theme-card-check" aria-hidden="true"><svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="2 6 5 9 10 3"/></svg></span>
+      </button>
+
+      <button type="button" class="theme-card" data-theme-option="ratkin" data-i18n-title="theme_ratkin" title="鼠族暖焙" aria-label="鼠族暖焙" aria-pressed="false">
+        <div class="theme-swatch-bar ts-ratkin" aria-hidden="true">
+          <span class="ts-dots"><span class="ts-dot" style="background:#3a2a1e"></span><span class="ts-dot" style="background:#c78b36"></span><span class="ts-dot" style="background:#b85635"></span></span>
+          <span class="ts-btn"></span>
+        </div>
+        <span class="theme-card-check" aria-hidden="true"><svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="2 6 5 9 10 3"/></svg></span>
+      </button>
+
+      <button type="button" class="theme-card" data-theme-option="milira" data-i18n-title="theme_milira" title="米莉拉圣殿" aria-label="米莉拉圣殿" aria-pressed="false">
+        <div class="theme-swatch-bar ts-milira" aria-hidden="true">
+          <span class="ts-dots"><span class="ts-dot" style="background:#1f2633"></span><span class="ts-dot" style="background:#3b78b8"></span><span class="ts-dot" style="background:#9a7b3c"></span></span>
+          <span class="ts-btn"></span>
+        </div>
+        <span class="theme-card-check" aria-hidden="true"><svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="2 6 5 9 10 3"/></svg></span>
+      </button>
+
+      <button type="button" class="theme-card" data-theme-option="kurin" data-i18n-title="theme_kurin" title="魅狐朱漆" aria-label="魅狐朱漆" aria-pressed="false">
+        <div class="theme-swatch-bar ts-kurin" aria-hidden="true">
+          <span class="ts-dots"><span class="ts-dot" style="background:#faf1f2"></span><span class="ts-dot" style="background:#d9ad64"></span><span class="ts-dot" style="background:#c93846"></span></span>
+          <span class="ts-btn"></span>
+        </div>
+        <span class="theme-card-check" aria-hidden="true"><svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="2 6 5 9 10 3"/></svg></span>
+      </button>
+    </div>
+
+    <div class="ui-settings-divider"></div>
+
+    <!-- 组 3：子窗口主题同步开关 -->
+    <div class="omni-settings-options">
+      <label class="omni-check-pill" data-i18n-title="syncChildThemeTip" title="切换配色时自动同步给内嵌的 RimTalk 等同源子窗口">
+        <input type="checkbox" id="chk-sync-child-theme" checked />
+        <span data-i18n="syncChildThemeLabel">联动内嵌子页面配色</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- 轻量输入层：自定义页面 -->
+  <div id="modal-custom-page" class="omni-modal-backdrop" hidden>
+    <div class="omni-modal" role="dialog" aria-modal="true" aria-labelledby="modal-custom-title">
+      <div class="omni-modal-header">
+        <h2 id="modal-custom-title" data-i18n="customModalTitle">添加自定义窗口</h2>
+        <button id="btn-close-custom-modal" class="omni-tool-icon-btn" type="button" aria-label="Close">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <form id="form-custom-page" class="omni-modal-body" autocomplete="off">
+        <label class="omni-field">
+          <span class="omni-field-label" data-i18n="customNameLabel">窗口名称</span>
+          <input
+            id="input-custom-title"
+            type="text"
+            maxlength="48"
+            data-i18n-placeholder="customNamePlaceholder"
+            placeholder="例如：RimTalk 副屏 / 殖民地监控（留空则按 URL 生成）"
+          />
+        </label>
+        <label class="omni-field">
+          <span class="omni-field-label"><span data-i18n="customUrlLabel">页面 URL</span> <em class="omni-required">*</em></span>
+          <input
+            id="input-custom-url"
+            type="text"
+            required
+            data-i18n-placeholder="customUrlPlaceholder"
+            placeholder="支持相对路径（如 /api/v1/rimtalk/ui）或完整 http(s):// 地址"
+          />
+        </label>
+        <p id="custom-url-error" class="omni-form-error" hidden></p>
+        <div class="omni-modal-actions">
+          <button id="btn-cancel-custom" class="omni-action-btn" type="button" data-i18n="cancelBtn">取消</button>
+          <button class="omni-action-btn primary" type="submit" data-i18n="addAndOpenBtn">添加并打开</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 轻量确认层：重置布局 -->
+  <div id="modal-reset-confirm" class="omni-modal-backdrop" hidden>
+    <div class="omni-modal omni-modal-compact" role="dialog" aria-modal="true" aria-labelledby="modal-reset-title">
+      <div class="omni-modal-header">
+        <h2 id="modal-reset-title" data-i18n="resetModalTitle">重置工作台布局</h2>
+      </div>
+      <div class="omni-modal-body">
+        <p class="omni-modal-desc" data-i18n="resetModalDesc">此操作将清除浏览器缓存的窗口位置、尺寸与手动添加的自定义页面，并恢复为默认窗口布局。</p>
+        <div class="omni-modal-actions">
+          <button id="btn-cancel-reset" class="omni-action-btn" type="button" data-i18n="cancelBtn">取消</button>
+          <button id="btn-confirm-reset" class="omni-action-btn danger" type="button" data-i18n="confirmResetBtn">确认重置</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 右键快捷菜单（重命名窗口 / 编辑自定义 URL / 窗口控制） -->
+  <div id="omni-context-menu" class="omni-context-menu" role="menu" hidden></div>
+
+  <!-- 轻量状态提示吐司 -->
+  <div id="omni-toast" class="omni-toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./app.js?v=10"></script>
+</body>
+</html>

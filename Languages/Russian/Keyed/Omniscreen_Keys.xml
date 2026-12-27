@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<LanguageData>
+
+  <Omniscreen_SettingsCategory>Omniscreen</Omniscreen_SettingsCategory>
+
+  <Omniscreen_StatusRunning>Работает (Running)</Omniscreen_StatusRunning>
+  <Omniscreen_StatusStopped>Остановлен (Stopped)</Omniscreen_StatusStopped>
+  <Omniscreen_StatusSummary>Статус RIMAPI: {0}   |   Адрес: {1}:{2}   |   Панели: {3} (зарегистрировано: {4})</Omniscreen_StatusSummary>
+  <Omniscreen_RestartServerBtn>Перезапустить сервер RIMAPI</Omniscreen_RestartServerBtn>
+
+  <Omniscreen_FallbackToggleLabel>Включить автоопределение и Config/panels.json (загружать панель RimTalk по умолчанию)</Omniscreen_FallbackToggleLabel>
+
+  <Omniscreen_LocalUrlTitle>1. Локальный адрес рабочей области (Localhost):</Omniscreen_LocalUrlTitle>
+  <Omniscreen_OpenLocalBtn>Открыть Omniscreen в браузере по умолчанию</Omniscreen_OpenLocalBtn>
+
+  <Omniscreen_LanUrlsTitle>2. Адреса для локальной сети / планшета (требуется 0.0.0.0 в RIMAPI):</Omniscreen_LanUrlsTitle>
+  <Omniscreen_NoLanIp>  Активные IPv4-адреса локальной сети не обнаружены.</Omniscreen_NoLanIp>
+  <Omniscreen_OpenLanBtn>Открыть в браузере ({0})</Omniscreen_OpenLanBtn>
+  <Omniscreen_RefreshIpBtn>Обновить IP-адреса и список панелей</Omniscreen_RefreshIpBtn>
+
+  <Omniscreen_RegisteredPanelsTitle>3. Активные панели (/api/v1/omniscreen/panels):</Omniscreen_RegisteredPanelsTitle>
+  <Omniscreen_NoPanels>  Нет доступных панелей.</Omniscreen_NoPanels>
+
+</LanguageData>

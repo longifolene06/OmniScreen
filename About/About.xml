@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>Omniscreen</name>
+  <author>Longifolene</author>
+  <packageId>Longifolene.Omniscreen</packageId>
+  <modVersion>0.1.0</modVersion>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <modDependencies>
+    <li>
+      <packageId>RedEyeDev.RIMAPI</packageId>
+      <displayName>RIMAPI</displayName>
+      <steamWorkshopUrl>steam://url/CommunityFilePage/3593423732</steamWorkshopUrl>
+      <downloadUrl>https://github.com/IlyaChichkov/RIMAPI</downloadUrl>
+    </li>
+  </modDependencies>
+  <loadAfter>
+    <li>RedEyeDev.RIMAPI</li>
+  </loadAfter>
+  <description>基于 RIMAPI 的网页多窗口副屏工作台外壳，目前处于早期测试草稿阶段。
+支持在浏览器或独立小窗中自由缩放、贴边吸附并聚合其他 Mod 的 WebUI（如 RimTalk - WebUI）。
+不写入任何存档数据，可在 Mod 设置中一键打开，也可随时中途添加或移除。
+注：本 Mod 的制作使用了生成式 AI。[AI 辅助生成]
+---
+An early-draft multi-window web workspace shell powered by RIMAPI for second monitors.
+Aggregates Web UIs from other mods (such as RimTalk - WebUI) with free resizing, edge snapping, and standalone popout support.
+Writes no data to save files; open via Mod Settings, and safe to add or remove mid-save.
+Note: Generative AI was used in the creation of this mod. [AI-assisted generation]</description>
+</ModMetaData>

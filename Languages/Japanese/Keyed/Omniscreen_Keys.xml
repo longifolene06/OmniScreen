@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<LanguageData>
+
+  <Omniscreen_SettingsCategory>Omniscreen</Omniscreen_SettingsCategory>
+
+  <Omniscreen_StatusRunning>稼働中 (Running)</Omniscreen_StatusRunning>
+  <Omniscreen_StatusStopped>停止中 (Stopped)</Omniscreen_StatusStopped>
+  <Omniscreen_StatusSummary>RIMAPI 状態: {0}   |   エンドポイント: {1}:{2}   |   利用可能パネル: {3} ({4} 登録済)</Omniscreen_StatusSummary>
+  <Omniscreen_RestartServerBtn>RIMAPI サーバーを再起動</Omniscreen_RestartServerBtn>
+
+  <Omniscreen_FallbackToggleLabel>デフォルト検出と Config/panels.json フォールバックを有効化（登録がない場合に RimTalk パネルを読込）</Omniscreen_FallbackToggleLabel>
+
+  <Omniscreen_LocalUrlTitle>1. ローカルブラウザ用ワークスペース URL (Localhost):</Omniscreen_LocalUrlTitle>
+  <Omniscreen_OpenLocalBtn>既定のブラウザで Omniscreen を開く</Omniscreen_OpenLocalBtn>
+
+  <Omniscreen_LanUrlsTitle>2. LAN サブ画面・タブレット用 URL (RIMAPI の 0.0.0.0 待受が必要):</Omniscreen_LanUrlsTitle>
+  <Omniscreen_NoLanIp>  有効な LAN IPv4 アドレスが検出されませんでした。</Omniscreen_NoLanIp>
+  <Omniscreen_OpenLanBtn>ブラウザで開く ({0})</Omniscreen_OpenLanBtn>
+  <Omniscreen_RefreshIpBtn>LAN IP とパネル一覧を更新</Omniscreen_RefreshIpBtn>
+
+  <Omniscreen_RegisteredPanelsTitle>3. 有効なパネル一覧 (/api/v1/omniscreen/panels):</Omniscreen_RegisteredPanelsTitle>
+  <Omniscreen_NoPanels>  利用可能なパネルはありません。</Omniscreen_NoPanels>
+
+</LanguageData>

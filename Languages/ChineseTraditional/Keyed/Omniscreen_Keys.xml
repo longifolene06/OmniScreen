@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<LanguageData>
+
+  <Omniscreen_SettingsCategory>Omniscreen</Omniscreen_SettingsCategory>
+
+  <Omniscreen_StatusRunning>執行中 (Running)</Omniscreen_StatusRunning>
+  <Omniscreen_StatusStopped>未啟動/已停止 (Stopped)</Omniscreen_StatusStopped>
+  <Omniscreen_StatusSummary>RIMAPI 狀態: {0}   |   監聽端點: {1}:{2}   |   可用面板: {3} 個 (主動註冊 {4} 個)</Omniscreen_StatusSummary>
+  <Omniscreen_RestartServerBtn>重啟 RIMAPI 伺服器</Omniscreen_RestartServerBtn>
+
+  <Omniscreen_FallbackToggleLabel>啟用預設偵測與 Config/panels.json 回退面板（無其他 Mod 主動註冊時自動提供 RimTalk 測試面板）</Omniscreen_FallbackToggleLabel>
+
+  <Omniscreen_LocalUrlTitle>1. 本機瀏覽器工作台位址 (Localhost):</Omniscreen_LocalUrlTitle>
+  <Omniscreen_OpenLocalBtn>在預設瀏覽器中開啟 Omniscreen 工作台</Omniscreen_OpenLocalBtn>
+
+  <Omniscreen_LanUrlsTitle>2. 區域網路副螢幕/平板存取位址 (需先在 RIMAPI 開啟 0.0.0.0 監聽):</Omniscreen_LanUrlsTitle>
+  <Omniscreen_NoLanIp>  未偵測到活動區域網路 IPv4 位址。</Omniscreen_NoLanIp>
+  <Omniscreen_OpenLanBtn>在瀏覽器中開啟 ({0})</Omniscreen_OpenLanBtn>
+  <Omniscreen_RefreshIpBtn>重新整理區域網路 IP 與面板清單</Omniscreen_RefreshIpBtn>
+
+  <Omniscreen_RegisteredPanelsTitle>3. 目前已生效面板清單 (/api/v1/omniscreen/panels):</Omniscreen_RegisteredPanelsTitle>
+  <Omniscreen_NoPanels>  暫無可用面板。</Omniscreen_NoPanels>
+
+</LanguageData>

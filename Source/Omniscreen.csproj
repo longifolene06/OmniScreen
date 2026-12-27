@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <RootNamespace>Omniscreen</RootNamespace>
+    <AssemblyName>Omniscreen</AssemblyName>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <LangVersion>10.0</LangVersion>
+    <RimWorldDir Condition="'$(RimWorldDir)' == ''">D:\SteamLibrary\steamapps\common\RimWorld</RimWorldDir>
+    <OutputPath>$(RimWorldDir)\Mods\Omniscreen\Assemblies\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <WorkshopDir Condition="'$(WorkshopDir)' == ''">D:\SteamLibrary\steamapps\workshop\content\294100</WorkshopDir>
+    <RimApiDll Condition="'$(RimApiDll)' == '' And Exists('$(WorkshopDir)\3593423732\1.7\Assemblies\RIMAPI.dll')">$(WorkshopDir)\3593423732\1.7\Assemblies\RIMAPI.dll</RimApiDll>
+    <RimApiDll Condition="'$(RimApiDll)' == '' And Exists('$(RimWorldDir)\Mods\RIMAPI\1.7\Assemblies\RIMAPI.dll')">$(RimWorldDir)\Mods\RIMAPI\1.7\Assemblies\RIMAPI.dll</RimApiDll>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp">
+      <HintPath>$(RimWorldDir)\Assembly-CSharp.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="RimWorld" Condition="Exists('$(RimWorldDir)\RimWorld.dll')">
+      <HintPath>$(RimWorldDir)\RimWorld.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityStubs">
+      <HintPath>$(RimWorldDir)\UnityStubs.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="RIMAPI">
+      <HintPath>$(RimApiDll)</HintPath>
+      <Private>False</Private>
+    </Reference>
+  </ItemGroup>
+
+</Project>

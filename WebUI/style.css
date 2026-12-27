@@ -1,0 +1,2423 @@
+/* ==========================================================================
+   1. 语义化配色令牌与 7 套统一主题体系 (与 RimTalk WebUI 1:1 对齐)
+   默认主题：rimworld (实机窗口采样：外框 #15181d, 面板 #212121, 内容区 #262626, 凹槽 #1a1a1a)
+   ========================================================================== */
+:root,
+[data-theme="rimworld"] {
+  color-scheme: dark;
+
+  /* 表面层级 */
+  --bg-primary: #15181d;
+  --bg-header: #15181d;
+  --bg-secondary: #212121;
+  --bg-card: #212121;
+  --bg-canvas: #262626;
+  --bg-tertiary: #1a1a1a;
+  --bg-hover: rgba(255, 255, 255, 0.06);
+  --canvas-dot: rgba(255, 255, 255, 0.045);
+
+  /* 边框与分隔线 */
+  --border-subtle: #5c5c5c;
+  --border-strong: #686d73;
+  --border-divider: rgba(92, 92, 92, 0.65);
+  --header-border-bottom: #4d4d4d;
+
+  /* 文本层级 (全层级对比度 >= 5.8:1) */
+  --text-normal: #e6e6e6;
+  --text-header: #f2f2f2;
+  --text-muted: #a3a3a3;
+
+  /* 品牌与语义色 */
+  --brand: #7b6036;
+  --brand-hover: #8d6e3f;
+  --brand-text: #f7f1e1;
+  --accent-ring: rgba(186, 154, 96, 0.72);
+  --green: #69b869;
+  --yellow: #d9ac56;
+  --red: #d45d5d;
+  --dot-focus: #e6be73;
+
+  /* 顶栏窗口标签胶囊 */
+  --chip-bg: #1e2024;
+  --chip-border: #52565c;
+  --chip-hover-bg: #292c31;
+  --chip-hover-border: #6d727a;
+  --chip-open-bg: #25221c;
+  --chip-open-border: #7a633d;
+  --chip-open-text: #ece6da;
+  --chip-focus-bg: #332a1d;
+  --chip-focus-border: #b38f54;
+  --chip-focus-text: #fff9ec;
+  --chip-min-bg: #1d1b17;
+  --chip-min-border: #8a6d38;
+  --chip-min-text: #c9bfa9;
+
+  /* 自定义角标 */
+  --badge-bg: #15171b;
+  --badge-border: #555960;
+  --badge-text: #cccccc;
+
+  /* 操作按钮默认基线 (rimworld 下由专属 ButtonBGAtlas 规则精控四边斜切) */
+  --btn-bg: #6a512e;
+  --btn-bg-hover: #7a5e36;
+  --btn-border: #4f3d21;
+  --btn-border-hover: #92723e;
+  --btn-text: #f2eee6;
+  --btn-shadow: 0 0 0 1px #010101;
+
+  --btn-primary-bg: #735832;
+  --btn-primary-bg-hover: #84663a;
+  --btn-primary-border: #554122;
+  --btn-primary-text: #fbf5e6;
+
+  --btn-danger-bg: #783532;
+  --btn-danger-bg-hover: #8a3e3a;
+  --btn-danger-border: #542321;
+  --btn-danger-text: #fbf0ef;
+
+  /* 浮动/平铺窗口外轮廓与抓手 */
+  --win-outline: #5c5c5c;
+  --win-outline-focused: #a6854e;
+  --win-outline-snapped: #4a4a4a;
+  --win-outline-snapped-focused: #8c7042;
+  --win-shadow: 0 10px 28px rgba(0, 0, 0, 0.58);
+  --win-shadow-focused: 0 14px 36px rgba(0, 0, 0, 0.68);
+  --pill-bar-bg: rgba(242, 238, 230, 0.36);
+  --pill-bar-drag-bg: #c49d5e;
+  --pill-drawer-bg: rgba(21, 24, 29, 0.96);
+  --pill-drawer-border: #8c7042;
+  --titlebar-bg: #1a1c20;
+  --titlebar-border: #4a4a4a;
+  --snap-bg: rgba(123, 96, 54, 0.22);
+  --snap-border: rgba(204, 168, 108, 0.82);
+  --resize-hover-color: rgba(196, 157, 94, 0.85);
+
+  /* 错误提示横幅 */
+  --banner-err-bg: #291c1c;
+  --banner-err-text: #efb0b0;
+  --banner-err-border: #663d3d;
+
+  /* 字体与几何圆角 */
+  --font-sans: "Segoe UI", -apple-system, BlinkMacSystemFont, "Microsoft YaHei", "PingFang SC", sans-serif;
+  --font-display: var(--font-sans);
+  --font-mono: Consolas, "Cascadia Code", "JetBrains Mono", monospace;
+  --radius-btn: 0px;
+  --radius-panel: 1px;
+  --radius-badge: 1px;
+  --radius-card: 1px;
+
+  /* 滚动条 */
+  --scrollbar-thumb: rgba(130, 130, 130, 0.42);
+  --scrollbar-thumb-hover: rgba(154, 124, 72, 0.72);
+}
+
+/* ---- 配色 2: Discord 经典 ---- */
+[data-theme="discord"] {
+  color-scheme: dark;
+  --bg-primary: #313338;
+  --bg-header: #2b2d31;
+  --bg-secondary: #2b2d31;
+  --bg-card: #232428;
+  --bg-canvas: #1e1f22;
+  --bg-tertiary: #1e1f22;
+  --bg-hover: #35373c;
+  --canvas-dot: rgba(255, 255, 255, 0.05);
+
+  --border-subtle: #3f4147;
+  --border-strong: #4e5058;
+  --border-divider: #1f2023;
+  --header-border-bottom: #1f2023;
+
+  --text-normal: #dbdee1;
+  --text-header: #f2f3f5;
+  --text-muted: #9da4ae;
+
+  --brand: #5865f2;
+  --brand-hover: #4752c4;
+  --brand-text: #ffffff;
+  --accent-ring: rgba(88, 101, 242, 0.65);
+  --green: #23a55a;
+  --yellow: #f0b232;
+  --red: #f23f43;
+  --dot-focus: #7983f5;
+
+  --chip-bg: #1e1f22;
+  --chip-border: #383a40;
+  --chip-hover-bg: #35373c;
+  --chip-hover-border: #4e5058;
+  --chip-open-bg: rgba(88, 101, 242, 0.14);
+  --chip-open-border: rgba(88, 101, 242, 0.42);
+  --chip-open-text: #e3e5e8;
+  --chip-focus-bg: rgba(88, 101, 242, 0.26);
+  --chip-focus-border: #5865f2;
+  --chip-focus-text: #ffffff;
+  --chip-min-bg: rgba(240, 178, 50, 0.1);
+  --chip-min-border: rgba(240, 178, 50, 0.55);
+  --chip-min-text: #cfd3d8;
+
+  --badge-bg: #2b2d31;
+  --badge-border: #43454d;
+  --badge-text: #b9bfc8;
+
+  --btn-bg: #35373c;
+  --btn-bg-hover: #404249;
+  --btn-border: #45474f;
+  --btn-border-hover: #5c5f69;
+  --btn-text: #e3e5e8;
+  --btn-shadow: none;
+
+  --btn-primary-bg: #5865f2;
+  --btn-primary-bg-hover: #4752c4;
+  --btn-primary-border: #5865f2;
+  --btn-primary-text: #ffffff;
+
+  --btn-danger-bg: #da373c;
+  --btn-danger-bg-hover: #b82d31;
+  --btn-danger-border: #da373c;
+  --btn-danger-text: #ffffff;
+
+  --win-outline: #3f4147;
+  --win-outline-focused: #5865f2;
+  --win-outline-snapped: #2b2d31;
+  --win-outline-snapped-focused: #5865f2;
+  --win-shadow: 0 14px 36px rgba(0, 0, 0, 0.52);
+  --win-shadow-focused: 0 18px 44px rgba(0, 0, 0, 0.65);
+  --pill-bar-bg: rgba(255, 255, 255, 0.34);
+  --pill-bar-drag-bg: #5865f2;
+  --pill-drawer-bg: rgba(30, 31, 34, 0.96);
+  --pill-drawer-border: #5865f2;
+  --titlebar-bg: #232428;
+  --titlebar-border: #383a40;
+  --snap-bg: rgba(88, 101, 242, 0.18);
+  --snap-border: rgba(121, 131, 245, 0.78);
+  --resize-hover-color: rgba(88, 101, 242, 0.85);
+
+  --banner-err-bg: rgba(218, 55, 60, 0.16);
+  --banner-err-text: #ffadb0;
+  --banner-err-border: rgba(218, 55, 60, 0.45);
+
+  --font-sans: "gg sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+  --radius-btn: 4px;
+  --radius-panel: 8px;
+  --radius-badge: 4px;
+  --radius-card: 6px;
+
+  --scrollbar-thumb: rgba(148, 155, 164, 0.28);
+  --scrollbar-thumb-hover: rgba(148, 155, 164, 0.5);
+}
+
+/* ---- 配色 3: 莫诺林 (Monolyn — 黑血深渊 × 白灯圣光) ---- */
+[data-theme="monolyn"] {
+  color-scheme: dark;
+  --bg-primary: #070709;
+  --bg-header: #08080b;
+  --bg-secondary: #0b0b0e;
+  --bg-card: #08080b;
+  --bg-canvas: #030305;
+  --bg-tertiary: #040406;
+  --bg-hover: rgba(255, 255, 255, 0.09);
+  --canvas-dot: rgba(255, 255, 255, 0.07);
+
+  --border-subtle: rgba(255, 255, 255, 0.34);
+  --border-strong: rgba(255, 255, 255, 0.8);
+  --border-divider: rgba(255, 255, 255, 0.28);
+  --header-border-bottom: rgba(255, 255, 255, 0.68);
+
+  --text-normal: #f0f2f5;
+  --text-header: #ffffff;
+  --text-muted: #a8aeb8;
+
+  --brand: #ffffff;
+  --brand-hover: #dfe3ea;
+  --brand-text: #050507;
+  --accent-ring: rgba(255, 255, 255, 0.9);
+  --green: #ffffff;
+  --yellow: #ebd89b;
+  --red: #ff334b;
+  --dot-focus: #ffffff;
+
+  --chip-bg: #050507;
+  --chip-border: rgba(255, 255, 255, 0.38);
+  --chip-hover-bg: #131318;
+  --chip-hover-border: rgba(255, 255, 255, 0.78);
+  --chip-open-bg: #0c0c10;
+  --chip-open-border: rgba(255, 255, 255, 0.62);
+  --chip-open-text: #f0f2f5;
+  --chip-focus-bg: #181820;
+  --chip-focus-border: #ffffff;
+  --chip-focus-text: #ffffff;
+  --chip-min-bg: #070709;
+  --chip-min-border: rgba(235, 216, 155, 0.65);
+  --chip-min-text: #c7ccd4;
+
+  --badge-bg: #030305;
+  --badge-border: rgba(255, 255, 255, 0.45);
+  --badge-text: #e2e6ec;
+
+  --btn-bg: #050507;
+  --btn-bg-hover: #ffffff;
+  --btn-border: rgba(255, 255, 255, 0.65);
+  --btn-border-hover: #ffffff;
+  --btn-text: #ffffff;
+  --btn-shadow: none;
+
+  --btn-primary-bg: #ffffff;
+  --btn-primary-bg-hover: #dfe3ea;
+  --btn-primary-border: #ffffff;
+  --btn-primary-text: #050507;
+
+  --btn-danger-bg: #1f060a;
+  --btn-danger-bg-hover: #ff334b;
+  --btn-danger-border: #ff334b;
+  --btn-danger-text: #ffffff;
+
+  --win-outline: rgba(255, 255, 255, 0.42);
+  --win-outline-focused: #ffffff;
+  --win-outline-snapped: rgba(255, 255, 255, 0.35);
+  --win-outline-snapped-focused: #ffffff;
+  --win-shadow: 0 16px 42px rgba(0, 0, 0, 0.85);
+  --win-shadow-focused: 0 20px 52px rgba(0, 0, 0, 0.92);
+  --pill-bar-bg: rgba(255, 255, 255, 0.55);
+  --pill-bar-drag-bg: #ffffff;
+  --pill-drawer-bg: #050507;
+  --pill-drawer-border: #ffffff;
+  --titlebar-bg: #070709;
+  --titlebar-border: rgba(255, 255, 255, 0.42);
+  --snap-bg: rgba(255, 255, 255, 0.1);
+  --snap-border: rgba(255, 255, 255, 0.88);
+  --resize-hover-color: #ffffff;
+
+  --banner-err-bg: #1c080c;
+  --banner-err-text: #ff99a6;
+  --banner-err-border: rgba(255, 51, 75, 0.65);
+
+  --font-display: Georgia, "Noto Serif SC", "Songti SC", "Microsoft YaHei", serif;
+  --radius-btn: 0px;
+  --radius-panel: 0px;
+  --radius-badge: 0px;
+  --radius-card: 0px;
+
+  --scrollbar-thumb: rgba(255, 255, 255, 0.36);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.85);
+}
+
+/* ---- 配色 4: 赛博朋克 (Cyberpunk HUD) ---- */
+[data-theme="cyberpunk"] {
+  color-scheme: dark;
+  --bg-primary: #0b0c10;
+  --bg-header: #0d0f16;
+  --bg-secondary: #11131b;
+  --bg-card: #12151f;
+  --bg-canvas: #090a0e;
+  --bg-tertiary: #07080c;
+  --bg-hover: rgba(0, 216, 239, 0.1);
+  --canvas-dot: rgba(0, 216, 239, 0.09);
+
+  --border-subtle: #282e40;
+  --border-strong: #00d8ef;
+  --border-divider: rgba(0, 216, 239, 0.28);
+  --header-border-bottom: rgba(0, 216, 239, 0.42);
+
+  --text-normal: #e4eaf4;
+  --text-header: #f8f5d7;
+  --text-muted: #8f9eb5;
+
+  --brand: #f3e600;
+  --brand-hover: #fff338;
+  --brand-text: #090a0d;
+  --accent-ring: rgba(243, 230, 0, 0.78);
+  --green: #00f090;
+  --yellow: #f3e600;
+  --red: #ff2a5f;
+  --dot-focus: #f3e600;
+
+  --chip-bg: #11141e;
+  --chip-border: #2a3349;
+  --chip-hover-bg: #181e2c;
+  --chip-hover-border: #00d8ef;
+  --chip-open-bg: rgba(0, 216, 239, 0.1);
+  --chip-open-border: rgba(0, 216, 239, 0.5);
+  --chip-open-text: #e6f6ff;
+  --chip-focus-bg: rgba(243, 230, 0, 0.14);
+  --chip-focus-border: #f3e600;
+  --chip-focus-text: #fffbe0;
+  --chip-min-bg: rgba(255, 42, 95, 0.1);
+  --chip-min-border: rgba(255, 42, 95, 0.55);
+  --chip-min-text: #cad5e6;
+
+  --badge-bg: rgba(0, 216, 239, 0.12);
+  --badge-border: rgba(0, 216, 239, 0.42);
+  --badge-text: #79f2ff;
+
+  --btn-bg: #151924;
+  --btn-bg-hover: #1d2436;
+  --btn-border: rgba(0, 216, 239, 0.38);
+  --btn-border-hover: #00d8ef;
+  --btn-text: #dce8f8;
+  --btn-shadow: none;
+
+  --btn-primary-bg: #f3e600;
+  --btn-primary-bg-hover: #fff338;
+  --btn-primary-border: #f3e600;
+  --btn-primary-text: #090a0d;
+
+  --btn-danger-bg: #ff2a5f;
+  --btn-danger-bg-hover: #ff4775;
+  --btn-danger-border: #ff2a5f;
+  --btn-danger-text: #ffffff;
+
+  --win-outline: #283044;
+  --win-outline-focused: #00d8ef;
+  --win-outline-snapped: #22293a;
+  --win-outline-snapped-focused: #00d8ef;
+  --win-shadow: 0 16px 40px rgba(0, 0, 0, 0.72);
+  --win-shadow-focused: 0 20px 50px rgba(0, 0, 0, 0.82);
+  --pill-bar-bg: rgba(0, 216, 239, 0.55);
+  --pill-bar-drag-bg: #f3e600;
+  --pill-drawer-bg: rgba(11, 12, 16, 0.96);
+  --pill-drawer-border: #00d8ef;
+  --titlebar-bg: #0f121b;
+  --titlebar-border: rgba(0, 216, 239, 0.35);
+  --snap-bg: rgba(0, 216, 239, 0.14);
+  --snap-border: #00d8ef;
+  --resize-hover-color: #f3e600;
+
+  --banner-err-bg: rgba(255, 42, 95, 0.16);
+  --banner-err-text: #ff8ca8;
+  --banner-err-border: rgba(255, 42, 95, 0.48);
+
+  --font-display: Consolas, "Cascadia Code", "Segoe UI", "Microsoft YaHei", monospace;
+  --radius-btn: 0px;
+  --radius-panel: 0px;
+  --radius-badge: 0px;
+  --radius-card: 0px;
+
+  --scrollbar-thumb: rgba(0, 216, 239, 0.3);
+  --scrollbar-thumb-hover: rgba(243, 230, 0, 0.7);
+}
+
+/* ---- 配色 5: 鼠族暖焙 (Ratkin Hearth — 羊皮纸暖白浅色) ---- */
+[data-theme="ratkin"] {
+  color-scheme: light;
+  --bg-primary: #f4ece0;
+  --bg-header: #efe3d0;
+  --bg-secondary: #ebe0ce;
+  --bg-card: #fcf8f0;
+  --bg-canvas: #f4ece0;
+  --bg-tertiary: #e2d2ba;
+  --bg-hover: rgba(184, 86, 53, 0.08);
+  --canvas-dot: rgba(92, 62, 34, 0.1);
+
+  --border-subtle: #d2be9e;
+  --border-strong: #b89c74;
+  --border-divider: #d6c3a5;
+  --header-border-bottom: #cfb894;
+
+  --text-normal: #3a2a1e;
+  --text-header: #261910;
+  --text-muted: #69523e;
+
+  --brand: #b85635;
+  --brand-hover: #9f4628;
+  --brand-text: #ffffff;
+  --accent-ring: rgba(184, 86, 53, 0.48);
+  --green: #217a44;
+  --yellow: #a86c0d;
+  --red: #be3134;
+  --dot-focus: #b85635;
+
+  --chip-bg: #faf3e6;
+  --chip-border: #cbb392;
+  --chip-hover-bg: #fffaf0;
+  --chip-hover-border: #b58c5a;
+  --chip-open-bg: #f6e7d2;
+  --chip-open-border: #c59663;
+  --chip-open-text: #2e2015;
+  --chip-focus-bg: #f5dcc4;
+  --chip-focus-border: #b85635;
+  --chip-focus-text: #261910;
+  --chip-min-bg: #ece0cc;
+  --chip-min-border: #b37d2c;
+  --chip-min-text: #59422d;
+
+  --badge-bg: #e6d6bc;
+  --badge-border: #c5ad89;
+  --badge-text: #4d3825;
+
+  --btn-bg: #faf3e6;
+  --btn-bg-hover: #f3e5ce;
+  --btn-border: #cbb392;
+  --btn-border-hover: #b28754;
+  --btn-text: #3a2a1e;
+  --btn-shadow: 0 1px 2px rgba(84, 56, 28, 0.08);
+
+  --btn-primary-bg: #b85635;
+  --btn-primary-bg-hover: #9f4628;
+  --btn-primary-border: #9f4628;
+  --btn-primary-text: #ffffff;
+
+  --btn-danger-bg: #be3134;
+  --btn-danger-bg-hover: #a12629;
+  --btn-danger-border: #9e2528;
+  --btn-danger-text: #ffffff;
+
+  --win-outline: #c5ad89;
+  --win-outline-focused: #b85635;
+  --win-outline-snapped: #cfb894;
+  --win-outline-snapped-focused: #b85635;
+  --win-shadow: 0 10px 28px rgba(74, 48, 24, 0.16);
+  --win-shadow-focused: 0 14px 36px rgba(74, 48, 24, 0.24);
+  --pill-bar-bg: rgba(58, 42, 30, 0.36);
+  --pill-bar-drag-bg: #b85635;
+  --pill-drawer-bg: rgba(252, 248, 240, 0.97);
+  --pill-drawer-border: #b85635;
+  --titlebar-bg: #ebe0ce;
+  --titlebar-border: #cfb894;
+  --snap-bg: rgba(184, 86, 53, 0.14);
+  --snap-border: rgba(184, 86, 53, 0.72);
+  --resize-hover-color: rgba(184, 86, 53, 0.85);
+
+  --banner-err-bg: #f8dfdf;
+  --banner-err-text: #8c2326;
+  --banner-err-border: #e0a6a8;
+
+  --radius-btn: 8px;
+  --radius-panel: 10px;
+  --radius-badge: 999px;
+  --radius-card: 9px;
+
+  --scrollbar-thumb: rgba(138, 104, 68, 0.3);
+  --scrollbar-thumb-hover: rgba(184, 86, 53, 0.55);
+}
+
+/* ---- 配色 6: 米莉拉圣殿 (Milira Sanctuary — 象牙白金清透浅色) ---- */
+[data-theme="milira"] {
+  color-scheme: light;
+  --bg-primary: #f6f7fa;
+  --bg-header: #ffffff;
+  --bg-secondary: #eef1f6;
+  --bg-card: #ffffff;
+  --bg-canvas: #f1f3f8;
+  --bg-tertiary: #e4e8f0;
+  --bg-hover: rgba(154, 123, 60, 0.08);
+  --canvas-dot: rgba(45, 58, 82, 0.09);
+
+  --border-subtle: #dcd6c6;
+  --border-strong: #c5b48c;
+  --border-divider: #e4dfd2;
+  --header-border-bottom: #dcd3b8;
+
+  --text-normal: #242b38;
+  --text-header: #161c26;
+  --text-muted: #555f73;
+
+  --brand: #9a7b3c;
+  --brand-hover: #7d622c;
+  --brand-text: #ffffff;
+  --accent-ring: rgba(154, 123, 60, 0.46);
+  --green: #1e7852;
+  --yellow: #996910;
+  --red: #bc2f3d;
+  --dot-focus: #87692f;
+
+  --chip-bg: #f7f8fb;
+  --chip-border: #dcd6c6;
+  --chip-hover-bg: #fcfbf7;
+  --chip-hover-border: #c5b48c;
+  --chip-open-bg: #f5f0e3;
+  --chip-open-border: #c5b48c;
+  --chip-open-text: #1c2330;
+  --chip-focus-bg: #efe6ce;
+  --chip-focus-border: #9a7b3c;
+  --chip-focus-text: #161c26;
+  --chip-min-bg: #f0ede4;
+  --chip-min-border: #b59652;
+  --chip-min-text: #495264;
+
+  --badge-bg: #eae5d7;
+  --badge-border: #cfc6ae;
+  --badge-text: #3d4657;
+
+  --btn-bg: #ffffff;
+  --btn-bg-hover: #f7f3e9;
+  --btn-border: #d5ccb7;
+  --btn-border-hover: #b29963;
+  --btn-text: #242b38;
+  --btn-shadow: 0 1px 2px rgba(24, 32, 48, 0.05);
+
+  /* 深香槟金确保白字对比度 5.15:1 >= WCAG 4.5:1 */
+  --btn-primary-bg: #87692f;
+  --btn-primary-bg-hover: #735825;
+  --btn-primary-border: #735825;
+  --btn-primary-text: #ffffff;
+
+  --btn-danger-bg: #bc2f3d;
+  --btn-danger-bg-hover: #9f2531;
+  --btn-danger-border: #9f2531;
+  --btn-danger-text: #ffffff;
+
+  --win-outline: #d5ccb7;
+  --win-outline-focused: #9a7b3c;
+  --win-outline-snapped: #dcd6c6;
+  --win-outline-snapped-focused: #9a7b3c;
+  --win-shadow: 0 10px 28px rgba(24, 34, 54, 0.12);
+  --win-shadow-focused: 0 14px 36px rgba(24, 34, 54, 0.18);
+  --pill-bar-bg: rgba(36, 43, 56, 0.34);
+  --pill-bar-drag-bg: #9a7b3c;
+  --pill-drawer-bg: rgba(255, 255, 255, 0.97);
+  --pill-drawer-border: #9a7b3c;
+  --titlebar-bg: #f4f2ec;
+  --titlebar-border: #dcd6c6;
+  --snap-bg: rgba(154, 123, 60, 0.13);
+  --snap-border: rgba(154, 123, 60, 0.72);
+  --resize-hover-color: rgba(154, 123, 60, 0.85);
+
+  --banner-err-bg: #fbe5e8;
+  --banner-err-text: #8c202c;
+  --banner-err-border: #e5b2b9;
+
+  --font-display: Georgia, "Noto Serif SC", "Songti SC", "Microsoft YaHei", serif;
+  --radius-btn: 5px;
+  --radius-panel: 8px;
+  --radius-badge: 4px;
+  --radius-card: 7px;
+
+  --scrollbar-thumb: rgba(130, 118, 92, 0.28);
+  --scrollbar-thumb-hover: rgba(154, 123, 60, 0.55);
+}
+
+/* ---- 配色 7: 魅狐朱漆 (Kurin Lacquer — 玄墨绯红鎏金) ---- */
+[data-theme="kurin"] {
+  color-scheme: dark;
+  --bg-primary: #141013;
+  --bg-header: #191317;
+  --bg-secondary: #1c161a;
+  --bg-card: #21191e;
+  --bg-canvas: #110d10;
+  --bg-tertiary: #0f0b0e;
+  --bg-hover: rgba(201, 56, 70, 0.12);
+  --canvas-dot: rgba(217, 173, 100, 0.08);
+
+  --border-subtle: #3d2e36;
+  --border-strong: #73404b;
+  --border-divider: rgba(201, 56, 70, 0.3);
+  --header-border-bottom: rgba(201, 56, 70, 0.45);
+
+  --text-normal: #ece2e5;
+  --text-header: #faf1f2;
+  --text-muted: #b09aa1;
+
+  --brand: #c93846;
+  --brand-hover: #b02d3a;
+  --brand-text: #fff7f8;
+  --accent-ring: rgba(217, 173, 100, 0.6);
+  --green: #3cb371;
+  --yellow: #e0b05c;
+  --red: #e84855;
+  --dot-focus: #e0b05c;
+
+  --chip-bg: #21181d;
+  --chip-border: #46333c;
+  --chip-hover-bg: #2c2027;
+  --chip-hover-border: #d9ad64;
+  --chip-open-bg: rgba(201, 56, 70, 0.15);
+  --chip-open-border: rgba(201, 56, 70, 0.52);
+  --chip-open-text: #f5eaed;
+  --chip-focus-bg: rgba(201, 56, 70, 0.28);
+  --chip-focus-border: #d9ad64;
+  --chip-focus-text: #fff8f9;
+  --chip-min-bg: rgba(224, 176, 92, 0.1);
+  --chip-min-border: rgba(224, 176, 92, 0.52);
+  --chip-min-text: #d4c1c7;
+
+  --badge-bg: rgba(217, 173, 100, 0.14);
+  --badge-border: rgba(217, 173, 100, 0.38);
+  --badge-text: #ebd09b;
+
+  --btn-bg: #261d22;
+  --btn-bg-hover: #33252c;
+  --btn-border: #4d3942;
+  --btn-border-hover: #d9ad64;
+  --btn-text: #f0e4e7;
+  --btn-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+
+  --btn-primary-bg: #c93846;
+  --btn-primary-bg-hover: #b32c3a;
+  --btn-primary-border: #e56a76;
+  --btn-primary-text: #fff7f8;
+
+  --btn-danger-bg: #b82937;
+  --btn-danger-bg-hover: #9e202c;
+  --btn-danger-border: #e05a67;
+  --btn-danger-text: #ffffff;
+
+  --win-outline: #46333c;
+  --win-outline-focused: #d9ad64;
+  --win-outline-snapped: #382830;
+  --win-outline-snapped-focused: #c93846;
+  --win-shadow: 0 16px 40px rgba(0, 0, 0, 0.68);
+  --win-shadow-focused: 0 20px 50px rgba(0, 0, 0, 0.78);
+  --pill-bar-bg: rgba(235, 208, 155, 0.42);
+  --pill-bar-drag-bg: #d9ad64;
+  --pill-drawer-bg: rgba(25, 19, 23, 0.96);
+  --pill-drawer-border: #d9ad64;
+  --titlebar-bg: #191317;
+  --titlebar-border: #3d2e36;
+  --snap-bg: rgba(201, 56, 70, 0.16);
+  --snap-border: rgba(217, 173, 100, 0.78);
+  --resize-hover-color: #d9ad64;
+
+  --banner-err-bg: rgba(232, 72, 85, 0.17);
+  --banner-err-text: #ffa6ad;
+  --banner-err-border: rgba(232, 72, 85, 0.42);
+
+  --radius-btn: 5px;
+  --radius-panel: 8px;
+  --radius-badge: 5px;
+  --radius-card: 8px;
+
+  --scrollbar-thumb: rgba(217, 173, 100, 0.28);
+  --scrollbar-thumb-hover: rgba(201, 56, 70, 0.58);
+}
+
+/* ==========================================================================
+   2. 全局基础、无障碍焦点环与防双重外框线规则
+   ========================================================================== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-primary);
+  color: var(--text-normal);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+[data-theme="rimworld"] body {
+  border: 1px solid var(--border-strong);
+}
+
+[data-theme="monolyn"] body {
+  border: 1px solid rgba(255, 255, 255, 0.72);
+}
+
+[data-theme="rimworld"] body.embedded-mode,
+[data-theme="monolyn"] body.embedded-mode {
+  border: none;
+}
+
+button:focus-visible,
+input:focus-visible,
+.theme-card:focus-visible,
+.layout-card:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: 2px;
+}
+
+/* 拖动窗口或拖拽边框缩放时全局屏蔽 iframe 鼠标捕获 */
+body.is-dragging {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
+body.is-dragging iframe {
+  pointer-events: none !important;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+/* ==========================================================================
+   3. 响应式顶栏与像素级对齐规范 (全零件统一 26px 整数高度)
+   ========================================================================== */
+header.omni-toolbar {
+  min-height: 39px;
+  height: auto;
+  padding: 6px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  background-color: var(--bg-header);
+  border-bottom: 1px solid var(--header-border-bottom);
+  z-index: 3000;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+[data-theme="cyberpunk"] header.omni-toolbar {
+  border-top: 2px solid #f3e600;
+}
+
+[data-theme="monolyn"] header.omni-toolbar {
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.8);
+}
+
+.omni-toolbar-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.omni-toolbar-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: 0;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.omni-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 26px;
+  color: var(--text-header);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+[data-theme="rimworld"] .omni-brand {
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.omni-brand-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--brand);
+  flex-shrink: 0;
+}
+
+[data-theme="rimworld"] .omni-brand-icon {
+  color: #c49d5e;
+}
+
+.omni-divider {
+  width: 1px;
+  height: 16px;
+  background-color: var(--border-subtle);
+  flex-shrink: 0;
+}
+
+/* 顶部面板胶囊条 */
+.omni-panel-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.omni-strip-placeholder {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.omni-panel-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  min-height: 26px;
+  border-radius: var(--radius-btn);
+  background-color: var(--chip-bg);
+  border: 1px solid var(--chip-border);
+  color: var(--text-normal);
+  flex-shrink: 0;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.omni-panel-chip:hover {
+  background-color: var(--chip-hover-bg);
+  border-color: var(--chip-hover-border);
+  color: var(--text-header);
+}
+
+.omni-panel-chip.is-open {
+  background-color: var(--chip-open-bg);
+  border-color: var(--chip-open-border);
+  color: var(--chip-open-text);
+}
+
+.omni-panel-chip.is-focused {
+  background-color: var(--chip-focus-bg);
+  border-color: var(--chip-focus-border);
+  color: var(--chip-focus-text);
+}
+
+.omni-panel-chip.is-minimized {
+  border-style: dashed;
+  background-color: var(--chip-min-bg);
+  border-color: var(--chip-min-border);
+  color: var(--chip-min-text);
+}
+
+.omni-chip-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  padding: 0 9px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.omni-chip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--text-muted);
+  opacity: 0.55;
+  flex-shrink: 0;
+}
+
+[data-theme="monolyn"] .omni-chip-dot,
+[data-theme="cyberpunk"] .omni-chip-dot {
+  border-radius: 0;
+}
+
+.omni-panel-chip.is-open .omni-chip-dot {
+  background-color: var(--green);
+  opacity: 1;
+}
+
+.omni-panel-chip.is-focused .omni-chip-dot {
+  background-color: var(--dot-focus);
+  opacity: 1;
+}
+
+[data-theme="monolyn"] .omni-panel-chip.is-focused .omni-chip-dot {
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
+}
+
+.omni-panel-chip.is-minimized .omni-chip-dot {
+  background-color: var(--yellow);
+  opacity: 1;
+}
+
+.omni-chip-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: var(--radius-badge);
+  background-color: var(--badge-bg);
+  border: 1px solid var(--badge-border);
+  color: var(--badge-text);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.omni-chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--chip-border);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.omni-chip-remove:hover {
+  background-color: var(--red);
+  color: #ffffff;
+}
+
+.omni-chip-remove svg {
+  width: 11px;
+  height: 11px;
+}
+
+.omni-chip-rename-input {
+  height: 20px;
+  width: 120px;
+  padding: 0 6px;
+  margin: 0 3px;
+  border-radius: var(--radius-btn);
+  border: 1px solid var(--brand);
+  background-color: var(--bg-tertiary);
+  color: var(--text-header);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1;
+  outline: none;
+}
+
+/* 顶栏刷新小图标按钮与分屏线框示意组（严格锁定 26px 总高，不套厚斜切） */
+.omni-tool-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: var(--radius-btn);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-tertiary);
+  color: var(--text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.omni-tool-icon-btn:hover {
+  background-color: var(--bg-hover);
+  border-color: var(--border-strong);
+  color: var(--text-header);
+}
+
+.omni-tool-icon-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* 1px 边框 + 1px 内边距 + 22px 内部图标按钮 = 严格 26px 整数像素总高 */
+.omni-arrange-group {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  gap: 2px;
+  padding: 1px;
+  border-radius: var(--radius-btn);
+  background-color: var(--bg-tertiary);
+  border: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.omni-layout-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: var(--radius-btn);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.omni-layout-icon-btn:hover {
+  background-color: var(--bg-hover);
+  color: var(--text-header);
+}
+
+.omni-layout-icon-btn.is-active {
+  background-color: var(--chip-focus-bg);
+  border-color: var(--chip-focus-border);
+  color: var(--chip-focus-text);
+}
+
+.omni-layout-icon-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ==========================================================================
+   4. 操作按钮体系 & 1:1 像素级复刻 RimWorld ButtonBGAtlas
+   仅作用于 .omni-action-btn，绝不污染色板卡片、分屏示意按钮、标签叉号与缩放把手
+   ========================================================================== */
+.omni-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: var(--radius-btn);
+  border: 1px solid var(--btn-border);
+  background: var(--btn-bg);
+  color: var(--btn-text);
+  box-shadow: var(--btn-shadow);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+/* 顶栏内操作按钮严格统一 26px 高度 */
+.omni-toolbar .omni-action-btn {
+  height: 26px;
+  min-height: 26px;
+  padding: 0 10px;
+}
+
+/* 设置面板头部紧凑重置按钮 */
+.omni-action-btn.omni-action-btn-sm {
+  height: 24px;
+  min-height: 24px;
+  padding: 0 8px;
+  font-size: 11px;
+}
+
+.omni-action-btn:hover {
+  background: var(--btn-bg-hover);
+  border-color: var(--btn-border-hover);
+}
+
+.omni-action-btn:active {
+  transform: translateY(1px);
+}
+
+.omni-action-btn.primary {
+  background: var(--btn-primary-bg);
+  border-color: var(--btn-primary-border);
+  color: var(--btn-primary-text);
+}
+
+.omni-action-btn.primary:hover {
+  background: var(--btn-primary-bg-hover);
+  border-color: var(--btn-primary-border);
+}
+
+.omni-action-btn.danger {
+  background: var(--btn-danger-bg);
+  border-color: var(--btn-danger-border);
+  color: var(--btn-danger-text);
+}
+
+.omni-action-btn.danger:hover {
+  background: var(--btn-danger-bg-hover);
+  border-color: var(--btn-danger-border);
+}
+
+.omni-btn-icon,
+.omni-action-btn svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+/* ---- RimWorld 实机 ButtonBGAtlas 1:1 像素复刻（纯哑光平涂 + 四边硬朗 45° 斜切立边 + 外圈 1px 纯黑缝） ---- */
+[data-theme="rimworld"] .omni-action-btn {
+  background: #6a512e;
+  border-style: solid;
+  border-width: 3px;
+  border-top-color: #7d6133;
+  border-right-color: #7d6133;
+  border-bottom-color: #4f3d21;
+  border-left-color: #4e3c21;
+  border-radius: 0;
+  box-shadow: 0 0 0 1px #010101;
+  color: #f2eee6;
+  font-weight: 400;
+}
+
+/* 紧凑顶栏与设置头 24~26px 级按钮使用 2px 斜切立边 */
+[data-theme="rimworld"] .omni-toolbar .omni-action-btn,
+[data-theme="rimworld"] .omni-action-btn.omni-action-btn-sm {
+  border-width: 2px;
+}
+
+[data-theme="rimworld"] .omni-action-btn:hover {
+  background: #7a5e36;
+  border-top-color: #92723e;
+  border-right-color: #92723e;
+  border-bottom-color: #5c4625;
+  border-left-color: #5b4525;
+  color: #fff8e6;
+}
+
+[data-theme="rimworld"] .omni-action-btn:active {
+  background: #5f4828;
+  border-top-color: #4f3d21;
+  border-right-color: #4f3d21;
+  border-bottom-color: #7d6133;
+  border-left-color: #7d6133;
+  transform: none;
+}
+
+[data-theme="rimworld"] .omni-action-btn.primary {
+  background: #735832;
+  border-top-color: #886a38;
+  border-right-color: #886a38;
+  border-bottom-color: #554122;
+  border-left-color: #544022;
+  color: #fbf5e6;
+  font-weight: 400;
+}
+
+[data-theme="rimworld"] .omni-action-btn.primary:hover {
+  background: #84663a;
+  border-top-color: #9b7a42;
+  border-right-color: #9b7a42;
+  border-bottom-color: #624b27;
+  border-left-color: #614a27;
+  color: #ffffff;
+}
+
+[data-theme="rimworld"] .omni-action-btn.primary:active {
+  background: #654d2b;
+  border-top-color: #554122;
+  border-right-color: #554122;
+  border-bottom-color: #886a38;
+  border-left-color: #886a38;
+  transform: none;
+}
+
+[data-theme="rimworld"] .omni-action-btn.danger {
+  background: #783532;
+  border-top-color: #91433f;
+  border-right-color: #91433f;
+  border-bottom-color: #542321;
+  border-left-color: #522220;
+  color: #fbf0ef;
+  font-weight: 400;
+}
+
+[data-theme="rimworld"] .omni-action-btn.danger:hover {
+  background: #8a3e3a;
+  border-top-color: #a64e4a;
+  border-right-color: #a64e4a;
+  border-bottom-color: #632a27;
+  border-left-color: #612926;
+  color: #ffffff;
+}
+
+[data-theme="rimworld"] .omni-action-btn.danger:active {
+  background: #662c29;
+  border-top-color: #542321;
+  border-right-color: #542321;
+  border-bottom-color: #91433f;
+  border-left-color: #91433f;
+  transform: none;
+}
+
+/* ---- Monolyn 操作按钮黑白极性反色（不影响色板与线框卡片） ---- */
+[data-theme="monolyn"] .omni-action-btn:not(.primary):not(.danger):hover {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #050507;
+}
+
+[data-theme="monolyn"] .omni-action-btn.primary {
+  font-weight: 700;
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.16);
+}
+
+/* ---- Cyberpunk 操作按钮 HUD 斜切角 ---- */
+[data-theme="cyberpunk"] .omni-action-btn {
+  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
+  font-weight: 700;
+}
+
+[data-theme="cyberpunk"] .omni-action-btn.primary {
+  color: #090a0d;
+}
+
+/* ---- Kurin 主按钮朱漆渐变质感 ---- */
+[data-theme="kurin"] .omni-action-btn.primary {
+  background: linear-gradient(180deg, #d13d4c 0%, #b32c3a 100%);
+}
+
+[data-theme="kurin"] .omni-action-btn.primary:hover {
+  background: linear-gradient(180deg, #e04756 0%, #c43342 100%);
+}
+
+/* ==========================================================================
+   5. 极简“Less is more”设置下拉面板（纯线框 + 纯色板 + 动态锚定防跳动）
+   ========================================================================== */
+.ui-settings-popover {
+  position: fixed;
+  top: 46px;
+  right: 12px;
+  bottom: auto;
+  width: 332px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 60px);
+  overflow-y: auto;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-panel);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  padding: 12px 14px;
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 3800;
+  user-select: none;
+}
+
+[data-theme="rimworld"] .ui-settings-popover {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 12px 32px rgba(0, 0, 0, 0.72);
+}
+
+[data-theme="monolyn"] .ui-settings-popover {
+  border-color: rgba(255, 255, 255, 0.8);
+  box-shadow: 0 0 0 1px #000000, 0 14px 40px rgba(0, 0, 0, 0.88), 0 0 20px rgba(255, 255, 255, 0.08);
+}
+
+[data-color-scheme="light"] .ui-settings-popover {
+  box-shadow: 0 12px 32px rgba(36, 28, 18, 0.18);
+}
+
+.ui-settings-popover.open {
+  display: flex;
+}
+
+.ui-settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-header);
+}
+
+[data-theme="rimworld"] .ui-settings-header {
+  font-weight: 600;
+}
+
+.ui-settings-divider {
+  height: 1px;
+  background: var(--border-subtle);
+  opacity: 0.75;
+}
+
+/* 预留右上 4px 空间防止 .theme-card-check 圆钩角标被裁剪 */
+.layout-grid,
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  padding: 3px 4px 0 0;
+}
+
+.layout-card,
+.theme-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  overflow: visible;
+  padding: 4px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-btn);
+  box-shadow: none;
+  color: var(--text-normal);
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.layout-card:hover,
+.theme-card:hover {
+  border-color: var(--brand);
+  background: var(--bg-hover);
+}
+
+.layout-card.active,
+.theme-card.active {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 1px var(--brand);
+}
+
+/* 窗口形态线框图 */
+.layout-wireframe {
+  height: 46px;
+  border-radius: 2px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-subtle);
+  padding: 4px 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow: hidden;
+}
+
+[data-theme="rimworld"] .layout-wireframe,
+[data-theme="monolyn"] .layout-wireframe,
+[data-theme="cyberpunk"] .layout-wireframe {
+  border-radius: 0;
+}
+
+.lw-win-pill-row {
+  height: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lw-win-pill {
+  width: 28px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--brand);
+  opacity: 0.92;
+}
+
+.lw-win-titlebar {
+  height: 10px;
+  padding: 0 4px;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.lw-title-line {
+  width: 34%;
+  height: 3px;
+  border-radius: 1px;
+  background: var(--text-normal);
+  opacity: 0.7;
+}
+
+.lw-title-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.lw-t-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  opacity: 0.8;
+}
+
+.lw-win-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 2px;
+}
+
+.lw-rt-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 6px;
+}
+
+.lw-bar {
+  width: 3px;
+  height: 100%;
+  flex-shrink: 0;
+}
+
+.lw-seg {
+  height: 3px;
+  border-radius: 1px;
+  background: var(--text-normal);
+  opacity: 0.72;
+}
+
+.lw-seg.name {
+  width: 24%;
+  background: var(--brand);
+  opacity: 0.95;
+}
+
+.lw-seg.text {
+  flex: 1;
+  opacity: 0.42;
+}
+
+/* 7 套纯色板条 */
+.theme-swatch-bar {
+  height: 26px;
+  border-radius: 2px;
+  padding: 3px 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  border: 1px solid #686d73;
+  background-clip: padding-box;
+  overflow: hidden;
+}
+
+.ts-dots {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.ts-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.ts-btn {
+  width: 26px;
+  height: 12px;
+  border: 1px solid transparent;
+  flex-shrink: 0;
+}
+
+.ts-rimworld {
+  background: #212121;
+  border-color: #686d73;
+  border-radius: 0;
+}
+
+.ts-rimworld .ts-btn {
+  background: #6a512e;
+  border-style: solid;
+  border-width: 2px;
+  border-top-color: #7d6133;
+  border-right-color: #7d6133;
+  border-bottom-color: #4f3d21;
+  border-left-color: #4e3c21;
+  box-shadow: 0 0 0 1px #010101;
+  border-radius: 0;
+}
+
+.ts-discord {
+  background: #313338;
+  border-color: #4e5058;
+  border-radius: 4px;
+}
+
+.ts-discord .ts-btn {
+  background: #5865f2;
+  border-radius: 3px;
+}
+
+/* 莫诺林色板防锯齿：100% 不透明边框 #d8dde4 + padding-box + 平滑过渡 (50.8% -> 52.0%)，彻底杜绝半透明边框“Z”字折线 */
+.ts-monolyn {
+  background: linear-gradient(112deg, #050507 0%, #050507 50.8%, #ffffff 52.0%, #ffffff 100%);
+  background-clip: padding-box;
+  border: 1px solid #d8dde4;
+  border-radius: 0;
+  overflow: hidden;
+}
+
+.ts-monolyn .ts-btn {
+  background: #050507;
+  border-color: #050507;
+  border-radius: 0;
+}
+
+.ts-cyberpunk {
+  background: #0b0c10;
+  border-color: #00d8ef;
+  border-radius: 0;
+}
+
+.ts-cyberpunk .ts-btn {
+  background: #f3e600;
+  clip-path: polygon(0 0, 82% 0, 100% 35%, 100% 100%, 18% 100%, 0 65%);
+}
+
+.ts-ratkin {
+  background: #f4ece0;
+  border-color: #c5a87e;
+  border-radius: 5px;
+}
+
+.ts-ratkin .ts-btn {
+  background: #b85635;
+  border-radius: 4px;
+}
+
+.ts-milira {
+  background: #f6f7fa;
+  border-color: #cbb784;
+  border-radius: 4px;
+}
+
+.ts-milira .ts-btn {
+  background: #87692f;
+  border-radius: 3px;
+}
+
+.ts-kurin {
+  background: #141013;
+  border-color: #7d3642;
+  border-radius: 4px;
+}
+
+.ts-kurin .ts-btn {
+  background: #c93846;
+  border-color: #d9ad64;
+  border-radius: 3px;
+}
+
+/* 选中态右上角圆钩角标 */
+.theme-card-check {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--brand-text);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+  pointer-events: none;
+}
+
+[data-theme="milira"] .theme-card-check {
+  background: #87692f;
+  color: #ffffff;
+}
+
+.theme-card.active .theme-card-check,
+.layout-card.active .theme-card-check {
+  display: inline-flex;
+}
+
+.omni-settings-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.omni-check-pill {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: var(--radius-btn);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-normal);
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.omni-check-pill:hover {
+  border-color: var(--brand);
+}
+
+.omni-check-pill input[type="checkbox"] {
+  accent-color: var(--brand);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   6. 桌面主画布、空桌面引导卡与 Windows Aero Snap 预览框
+   ========================================================================== */
+.omni-workspace {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  background-color: var(--bg-canvas);
+}
+
+.omni-window-stage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.omni-watermark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background-color: var(--bg-canvas);
+  background-image: radial-gradient(var(--canvas-dot) 1px, transparent 1px);
+  background-size: 22px 22px;
+  user-select: none;
+}
+
+.omni-watermark.has-floating-windows .omni-watermark-card {
+  display: none;
+}
+
+.omni-watermark-card {
+  max-width: 480px;
+  width: 100%;
+  padding: 24px 26px;
+  border-radius: var(--radius-panel);
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--win-shadow);
+  text-align: center;
+}
+
+.omni-watermark-title {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-header);
+}
+
+.omni-watermark-subtitle {
+  margin: 0 0 18px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.omni-watermark-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.omni-snap-preview {
+  position: absolute;
+  z-index: 2600;
+  pointer-events: none;
+  border-radius: var(--radius-panel);
+  background: var(--snap-bg);
+  border: 1px solid var(--snap-border);
+  transition: left 0.11s cubic-bezier(0.2, 0.9, 0.2, 1),
+              top 0.11s cubic-bezier(0.2, 0.9, 0.2, 1),
+              width 0.11s cubic-bezier(0.2, 0.9, 0.2, 1),
+              height 0.11s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+
+.omni-snap-preview[hidden] {
+  display: none !important;
+}
+
+/* ==========================================================================
+   7. 纯原生单层窗口容器（零 3D transform / 圆角裁剪，原生 ClearType 锐度 + 零双重外框线）
+   ========================================================================== */
+.omni-window {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+  background-color: var(--bg-primary);
+  border: 0;
+  outline: 1px solid var(--win-outline);
+  box-shadow: var(--win-shadow);
+  transition: outline-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.omni-window.is-focused {
+  outline: 1px solid var(--win-outline-focused);
+  box-shadow: var(--win-shadow-focused);
+}
+
+/* 半屏 / 四分屏平铺吸附时去除四周外轮廓，仅在内部拼接缝绘制单根 1px 分隔线，彻底消除与外框/顶栏重叠的双重外框线 */
+.omni-window.is-snapped,
+.omni-window.is-snapped.is-focused {
+  outline: none;
+  box-shadow: none;
+}
+
+.omni-window.is-snapped[data-snap-zone="left"] {
+  box-shadow: 1px 0 0 0 var(--win-outline-snapped);
+}
+.omni-window.is-snapped.is-focused[data-snap-zone="left"] {
+  box-shadow: 1px 0 0 0 var(--win-outline-snapped-focused);
+}
+
+.omni-window.is-snapped[data-snap-zone="right"] {
+  box-shadow: -1px 0 0 0 var(--win-outline-snapped);
+}
+.omni-window.is-snapped.is-focused[data-snap-zone="right"] {
+  box-shadow: -1px 0 0 0 var(--win-outline-snapped-focused);
+}
+
+.omni-window.is-snapped[data-snap-zone="top"] {
+  box-shadow: 0 1px 0 0 var(--win-outline-snapped);
+}
+.omni-window.is-snapped.is-focused[data-snap-zone="top"] {
+  box-shadow: 0 1px 0 0 var(--win-outline-snapped-focused);
+}
+
+.omni-window.is-snapped[data-snap-zone="bottom"] {
+  box-shadow: 0 -1px 0 0 var(--win-outline-snapped);
+}
+.omni-window.is-snapped.is-focused[data-snap-zone="bottom"] {
+  box-shadow: 0 -1px 0 0 var(--win-outline-snapped-focused);
+}
+
+.omni-window.is-snapped[data-snap-zone="top-left"] {
+  box-shadow: 1px 0 0 0 var(--win-outline-snapped), 0 1px 0 0 var(--win-outline-snapped);
+}
+.omni-window.is-snapped.is-focused[data-snap-zone="top-left"] {
+  box-shadow: 1px 0 0 0 var(--win-outline-snapped-focused), 0 1px 0 0 var(--win-outline-snapped-focused);
+}
+
+.omni-window.is-snapped[data-snap-zone="top-right"] {
+  box-shadow: -1px 0 0 0 var(--win-outline-snapped), 0 1px 0 0 var(--win-outline-snapped);
+}
+.omni-window.is-snapped.is-focused[data-snap-zone="top-right"] {
+  box-shadow: -1px 0 0 0 var(--win-outline-snapped-focused), 0 1px 0 0 var(--win-outline-snapped-focused);
+}
+
+.omni-window.is-snapped[data-snap-zone="bottom-left"] {
+  box-shadow: 1px 0 0 0 var(--win-outline-snapped), 0 -1px 0 0 var(--win-outline-snapped);
+}
+.omni-window.is-snapped.is-focused[data-snap-zone="bottom-left"] {
+  box-shadow: 1px 0 0 0 var(--win-outline-snapped-focused), 0 -1px 0 0 var(--win-outline-snapped-focused);
+}
+
+.omni-window.is-snapped[data-snap-zone="bottom-right"] {
+  box-shadow: -1px 0 0 0 var(--win-outline-snapped), 0 -1px 0 0 var(--win-outline-snapped);
+}
+.omni-window.is-snapped.is-focused[data-snap-zone="bottom-right"] {
+  box-shadow: -1px 0 0 0 var(--win-outline-snapped-focused), 0 -1px 0 0 var(--win-outline-snapped-focused);
+}
+
+.omni-window.is-snapped[data-snap-zone="tile-h"] {
+  box-shadow: -1px 0 0 0 var(--win-outline-snapped), 1px 0 0 0 var(--win-outline-snapped);
+}
+.omni-window.is-snapped[data-snap-zone="tile-v"] {
+  box-shadow: 0 -1px 0 0 var(--win-outline-snapped), 0 1px 0 0 var(--win-outline-snapped);
+}
+
+/* 最大化填满工作台时去除自身外轮廓，消除与工作台边框紧贴产生的双重外框线 */
+.omni-window.is-maximized,
+.omni-window.is-maximized.is-focused {
+  box-shadow: none;
+  outline: none;
+}
+
+.omni-window.is-minimized {
+  display: none !important;
+}
+
+.omni-panel-iframe {
+  flex: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-primary);
+}
+
+.omni-inactive-focus-shield {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: transparent;
+}
+
+.omni-inactive-focus-shield.is-catching {
+  display: block;
+}
+
+/* 外置 8 向宽热区缩放边角（位于窗口外侧 -8px~0px，绝不遮挡子页面内部滚动条） */
+.omni-resize-handle {
+  position: absolute;
+  z-index: 50;
+  touch-action: none;
+}
+
+.omni-resize-handle.is-n {
+  top: -8px;
+  left: 9px;
+  width: calc(100% - 18px);
+  height: 9px;
+  cursor: ns-resize;
+}
+
+.omni-resize-handle.is-s {
+  bottom: -8px;
+  left: 9px;
+  width: calc(100% - 18px);
+  height: 9px;
+  cursor: ns-resize;
+}
+
+.omni-resize-handle.is-w {
+  left: -8px;
+  top: 9px;
+  width: 9px;
+  height: calc(100% - 18px);
+  cursor: ew-resize;
+}
+
+.omni-resize-handle.is-e {
+  right: -8px;
+  top: 9px;
+  width: 9px;
+  height: calc(100% - 18px);
+  cursor: ew-resize;
+}
+
+.omni-resize-handle.is-nw {
+  top: -8px;
+  left: -8px;
+  width: 18px;
+  height: 18px;
+  cursor: nwse-resize;
+  z-index: 51;
+}
+
+.omni-resize-handle.is-ne {
+  top: -8px;
+  right: -8px;
+  width: 18px;
+  height: 18px;
+  cursor: nesw-resize;
+  z-index: 51;
+}
+
+.omni-resize-handle.is-sw {
+  bottom: -8px;
+  left: -8px;
+  width: 18px;
+  height: 18px;
+  cursor: nesw-resize;
+  z-index: 51;
+}
+
+.omni-resize-handle.is-se {
+  bottom: -8px;
+  right: -8px;
+  width: 18px;
+  height: 18px;
+  cursor: nwse-resize;
+  z-index: 51;
+}
+
+.omni-resize-handle.is-n:hover {
+  background: linear-gradient(to bottom, transparent 6px, var(--resize-hover-color) 8px);
+}
+
+.omni-resize-handle.is-s:hover {
+  background: linear-gradient(to top, transparent 6px, var(--resize-hover-color) 8px);
+}
+
+.omni-resize-handle.is-w:hover {
+  background: linear-gradient(to right, transparent 6px, var(--resize-hover-color) 8px);
+}
+
+.omni-resize-handle.is-e:hover {
+  background: linear-gradient(to left, transparent 6px, var(--resize-hover-color) 8px);
+}
+
+/* ==========================================================================
+   8. 窗口顶部操作区：模式 A（无顶栏居中灵动抓手）与模式 B（26px 常驻窄标题栏）
+   ========================================================================== */
+.omni-float-pill-zone {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 112px;
+  min-height: 14px;
+  cursor: move;
+  user-select: none;
+}
+
+.omni-pill-bar {
+  margin-top: 4px;
+  width: 58px;
+  height: 4px;
+  border-radius: 999px;
+  background-color: var(--pill-bar-bg);
+  transition: width 0.14s ease, background-color 0.14s ease;
+}
+
+[data-theme="rimworld"] .omni-pill-bar,
+[data-theme="monolyn"] .omni-pill-bar,
+[data-theme="cyberpunk"] .omni-pill-bar {
+  border-radius: 1px;
+}
+
+.omni-float-pill-zone:hover .omni-pill-bar {
+  display: none;
+}
+
+.omni-pill-drawer {
+  display: none;
+  align-items: center;
+  gap: 3px;
+  height: 28px;
+  padding: 0 5px 0 10px;
+  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
+  background-color: var(--pill-drawer-bg);
+  border: 1px solid var(--pill-drawer-border);
+  border-top: 0;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
+  white-space: nowrap;
+}
+
+.omni-float-pill-zone:hover .omni-pill-drawer {
+  display: inline-flex;
+}
+
+body.is-dragging .omni-float-pill-zone .omni-pill-drawer {
+  display: none !important;
+}
+
+body.is-dragging .omni-float-pill-zone .omni-pill-bar {
+  display: block !important;
+  width: 76px;
+  background-color: var(--pill-bar-drag-bg);
+}
+
+.omni-pill-title {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text-header);
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-right: 4px;
+  cursor: move;
+}
+
+.omni-pill-sep {
+  width: 1px;
+  height: 12px;
+  background-color: var(--border-subtle);
+  margin: 0 2px;
+}
+
+.omni-slim-titlebar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 26px;
+  min-height: 26px;
+  padding: 0 4px 0 10px;
+  background-color: var(--titlebar-bg);
+  border-bottom: 1px solid var(--titlebar-border);
+  cursor: move;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.omni-slim-title {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--text-header);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.omni-slim-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+body.show-window-titlebar .omni-slim-titlebar {
+  display: flex;
+}
+
+body.show-window-titlebar .omni-float-pill-zone {
+  display: none;
+}
+
+.omni-win-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-btn);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.omni-win-btn:hover {
+  background-color: var(--bg-hover);
+  color: var(--text-header);
+}
+
+.omni-win-btn.is-close:hover {
+  background-color: var(--red);
+  color: #ffffff;
+}
+
+.omni-win-btn svg {
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   9. 右键快捷菜单、弹窗、吐司与休眠遮罩
+   ========================================================================== */
+.omni-context-menu {
+  position: fixed;
+  z-index: 4500;
+  min-width: 168px;
+  padding: 4px;
+  border-radius: var(--radius-panel);
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
+  user-select: none;
+}
+
+[data-color-scheme="light"] .omni-context-menu {
+  box-shadow: 0 10px 28px rgba(36, 28, 18, 0.18);
+}
+
+.omni-context-menu[hidden] {
+  display: none !important;
+}
+
+.omni-ctx-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius-btn);
+  background: transparent;
+  color: var(--text-normal);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.1s ease, color 0.1s ease;
+}
+
+.omni-ctx-item:hover {
+  background-color: var(--chip-focus-bg);
+  color: var(--chip-focus-text);
+}
+
+.omni-ctx-item.is-danger:hover {
+  background-color: var(--red);
+  color: #ffffff;
+}
+
+.omni-ctx-item svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.omni-ctx-sep {
+  height: 1px;
+  margin: 4px;
+  background-color: var(--border-subtle);
+}
+
+.omni-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 4100;
+  background-color: rgba(0, 0, 0, 0.62);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.omni-modal-backdrop[hidden] {
+  display: none !important;
+}
+
+.omni-modal {
+  width: 100%;
+  max-width: 420px;
+  border-radius: var(--radius-panel);
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.58);
+  overflow: hidden;
+}
+
+[data-theme="monolyn"] .omni-modal {
+  border-color: rgba(255, 255, 255, 0.8);
+  box-shadow: 0 0 0 1px #000000, 0 16px 44px rgba(0, 0, 0, 0.9);
+}
+
+[data-color-scheme="light"] .omni-modal {
+  background-color: var(--bg-card);
+  box-shadow: 0 14px 36px rgba(36, 28, 18, 0.2);
+}
+
+.omni-modal-compact {
+  max-width: 380px;
+}
+
+.omni-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  background-color: var(--bg-tertiary);
+}
+
+.omni-modal-header h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-header);
+}
+
+.omni-modal-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.omni-modal-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-normal);
+}
+
+.omni-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.omni-field-label {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.omni-required {
+  color: var(--red);
+  font-style: normal;
+}
+
+.omni-field input[type="text"] {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius-btn);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-tertiary);
+  color: var(--text-header);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  outline: none;
+  transition: border-color 0.12s ease;
+}
+
+[data-color-scheme="light"] .omni-field input[type="text"] {
+  background-color: var(--bg-card);
+}
+
+.omni-field input[type="text"]:focus {
+  border-color: var(--brand);
+}
+
+.omni-field input[type="text"]:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.omni-form-error {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: var(--radius-btn);
+  background-color: var(--banner-err-bg);
+  border: 1px solid var(--banner-err-border);
+  color: var(--banner-err-text);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.omni-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.omni-toast {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 4600;
+  max-width: 380px;
+  padding: 8px 13px;
+  border-radius: var(--radius-panel);
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
+  color: var(--text-header);
+  font-size: 12px;
+  line-height: 1.5;
+  pointer-events: none;
+}
+
+[data-color-scheme="light"] .omni-toast {
+  box-shadow: 0 8px 24px rgba(36, 28, 18, 0.18);
+}
+
+.omni-popout-dormant {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background-color: var(--bg-canvas);
+  background-image: radial-gradient(var(--canvas-dot) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+@keyframes omni-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.is-spinning svg {
+  animation: omni-spin 0.48s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes omni-window-pulse {
+  0% {
+    outline-color: var(--brand);
+  }
+  100% {
+    outline-color: var(--win-outline-focused);
+  }
+}
+
+.omni-window-flash {
+  animation: omni-window-pulse 0.55s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ==========================================================================
+   10. 窄屏微调：绝不强行设置 width:100% / flex:1 1 100%，保持自然弹性折行左对齐
+   ========================================================================== */
+@media (max-width: 768px) {
+  header.omni-toolbar {
+    padding: 6px 10px;
+    gap: 6px 10px;
+  }
+
+  .omni-settings-btn-label {
+    display: none;
+  }
+
+  .ui-settings-popover {
+    left: 10px;
+    right: 10px;
+    width: auto;
+    max-width: 342px;
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 500px) {
+  .omni-divider {
+    display: none;
+  }
+}
