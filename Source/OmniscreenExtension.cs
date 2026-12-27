@@ -30,7 +30,7 @@ namespace Omniscreen
 
         public string ExtensionId => "omniscreen";
         public string ExtensionName => "Omniscreen Workspace";
-        public string Version => "1.0.0";
+        public string Version => "1.1.0";
 
         public void RegisterServices(IServiceCollection services)
         {

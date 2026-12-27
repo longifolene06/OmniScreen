@@ -3,7 +3,7 @@
   <name>Omniscreen</name>
   <author>Longifolene</author>
   <packageId>Longifolene.Omniscreen</packageId>
-  <modVersion>0.1.0</modVersion>
+  <modVersion>1.1.0</modVersion>
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
@@ -18,13 +18,23 @@
   <loadAfter>
     <li>RedEyeDev.RIMAPI</li>
   </loadAfter>
-  <description>基于 RIMAPI 的网页多窗口副屏工作台外壳，目前处于早期测试草稿阶段。
-支持在浏览器或独立小窗中自由缩放、贴边吸附并聚合其他 Mod 的 WebUI（如 RimTalk - WebUI）。
-不写入任何存档数据，可在 Mod 设置中一键打开，也可随时中途添加或移除。
+  <description>基于 RIMAPI 的网页多窗口副屏工作台外壳，可在单个浏览器页面或极简独立小窗中聚合多个 Mod 的 WebUI（如 RimTalk - WebUI）。
+
+主要功能：
+- 纯原生零依赖多窗口引擎：支持自由拖拽、八向缩放、Windows 风格贴边半屏/四分屏吸附与独立悬浮小窗。
+- 统一视觉与联动：内置 RimWorld 原生风等 7 套主题配色，支持与内嵌同源子页面实时联动配色，支持右键/双击自定义窗口名称。
+- 跨 Mod 开放注册：提供极简静态接口 Omniscreen.PanelRegistry.Register 供其他 Mod 接入，亦支持手动添加任意自定义 URL。
+
+兼容：不写入任何存档数据，可在 Mod 设置中一键打开，也可随时中途添加或移除。
 注：本 Mod 的制作使用了生成式 AI。[AI 辅助生成]
 ---
-An early-draft multi-window web workspace shell powered by RIMAPI for second monitors.
-Aggregates Web UIs from other mods (such as RimTalk - WebUI) with free resizing, edge snapping, and standalone popout support.
-Writes no data to save files; open via Mod Settings, and safe to add or remove mid-save.
+A multi-window web workspace shell powered by RIMAPI for second monitors, aggregating Web UIs from multiple mods (such as RimTalk - WebUI) into a single browser tab or minimal popout window.
+
+Features:
+- Zero-dependency native window engine: free dragging, 8-way resizing, Windows-style Aero Snap half/quarter tiling, and standalone popout mode.
+- Unified themes &amp; sync: 7 built-in color palettes (RimWorld native by default) with real-time theme sync for embedded panels and inline window renaming.
+- Open cross-mod registry: simple Omniscreen.PanelRegistry.Register API for other mods, plus custom URL pages.
+
+Compatibility: Writes no data to save files; open via Mod Settings, and safe to add or remove mid-save.
 Note: Generative AI was used in the creation of this mod. [AI-assisted generation]</description>
 </ModMetaData>
