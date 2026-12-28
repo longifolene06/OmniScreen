@@ -22,8 +22,8 @@
 
 主要功能：
 - 支持像 Windows 桌面一样自由拖拽、八向缩放，以及贴边半屏/四分屏吸附。
-- 内置原版风等 7 套深浅主题配色，切换时可与支持的子窗口实时同步联动。
-- 支持手动添加任意自定义页面、一键弹出极简独立小窗，以及跨 Mod 一行代码接入。
+- 内置原版风等多套深浅主题配色，切换时可与支持的子窗口实时同步联动。
+- 支持手动添加同源自定义页面、一键弹出极简独立小窗，以及跨 Mod 一行代码接入。
 
 使用：前往 选项 ➔ Mod 设置 ➔ Omniscreen，点击在默认浏览器中打开工作台。
 兼容：不写入存档数据，可随时中途添加或移除。
@@ -34,8 +34,8 @@ Combines multiple RIMAPI-based mod web panels into a single browser workspace fo
 
 Features:
 - Windows-style free dragging, 8-way resizing, and half- or quarter-screen edge snapping.
-- 7 built-in dark &amp; light color palettes (RimWorld native by default) with live theme sync for supported child panels.
-- Custom URL pages, one-click minimal popout window, and a one-line cross-mod registration API.
+- Multiple built-in dark &amp; light color palettes (RimWorld native by default) with live theme sync for supported child panels.
+- Same-origin custom pages, one-click minimal popout window, and a one-line cross-mod registration API.
 
 Usage: Go to Options ➔ Mod Settings ➔ Omniscreen ➔ Open Omniscreen Workspace in Default Browser.
 Compatibility: Writes no data to save files; safe to add or remove mid-save.
