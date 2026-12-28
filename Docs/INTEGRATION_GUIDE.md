@@ -239,29 +239,29 @@ body.embedded-mode .standalone-only {
 | :--- | :--- | :--- |
 | `version` | `string` | SDK 协议版本号（例如 `"1.2.0"`） |
 | `isEmbedded` | `boolean` | 当前页面是否嵌入在 OmniScreen `iframe` 中 |
-| `getTheme()` | `() => { theme, colorScheme }` | 读取当前生效的主题 ID 与明暗模式（`'dark' \| 'light'`） |
+| `getTheme()` | `() => { id, colorScheme, tokens }` | 读取当前生效的主题（**注意属性名为 `id`，不是 `theme`**）、明暗模式（`'dark' \| 'light'`）与当前令牌 |
 | `setTheme(id)` | `(id: string) => void` | 请求切换全局主题（同步通知外壳与兄弟窗口） |
-| `onThemeChange(cb)` | `(cb: ({ theme, colorScheme }) => void) => () => void` | 监听主题切换事件，返回取消订阅函数 |
-| `getVisibility()` | `() => 'visible' \| 'minimized'` | 获取当前窗口在 OmniScreen 中的可见状态 |
-| `onVisibilityChange(cb)` | `(cb: (state: 'visible' \| 'minimized') => void) => () => void` | 窗口最小化/恢复时触发；**请在此暂停高频轮询与 `<canvas>` 渲染** |
-| `openSharedSse(url, opts)` | `(url: string, opts?: object) => { close, on, off }` | 复用同源 SSE 长连接（多个同名面板只占 1 条连接） |
-| `subscribe(topic, cb)` | `(topic: string, cb: (payload, meta) => void) => () => void` | 订阅 OmniScreen 统一事件总线上的指定主题 |
-| `publish(topic, payload)` | `(topic: string, payload: any) => void` | 向统一事件总线广播轻量 JSON 事件 |
+| `onThemeChange(cb, opts)` | `(cb: ({ id, colorScheme, tokens }) => void, opts?: { immediate?: boolean }) => () => void` | 监听主题切换事件（**注意入参主题键为 `id`，不是 `theme`**），返回取消订阅函数 |
+| `getVisibility()` | `() => 'visible' \| 'minimized' \| 'hidden'` | 获取当前窗口在 OmniScreen 中的可见状态 |
+| `onVisibilityChange(cb)` | `(cb: (state: 'visible' \| 'minimized' \| 'hidden') => void) => () => void` | 窗口最小化/隐藏/恢复时触发；**请在此暂停高频轮询与 `<canvas>` 渲染** |
+| `openSharedSse(url, opts)` | `(url: string, opts?: { events?: string[], withCredentials?: boolean }) => EventSourceLike` | 复用同源 SSE 长连接；返回标准 `EventSource` 兼容对象（`addEventListener` / `removeEventListener` / `close` / `onopen` / `onmessage` / `onerror` / `readyState`，**不是** `.on()` / `.off()`） |
+| `subscribe(topic, cb)` | `(topic: string, cb: (payload, meta: { topic, ts }) => void) => () => void` | 订阅 OmniScreen 统一事件总线上的指定主题 |
+| `publish(topic, payload)` | `(topic: string, payload: any) => Promise<any>` | 向统一事件总线广播轻量 JSON 事件 |
 
 **典型接入片段**：
 
 ```js
 if (window.OmniScreen) {
-  // 1. 监听主题切换（如需要重绘 Canvas 图表）
-  window.OmniScreen.onThemeChange(({ theme, colorScheme }) => {
-    document.documentElement.dataset.theme = theme;
-    document.documentElement.dataset.colorScheme = colorScheme;
+  // 1. 监听主题切换（注意字段名是 id，不是 theme！）
+  window.OmniScreen.onThemeChange(({ id, colorScheme }) => {
+    if (id) document.documentElement.dataset.theme = id;
+    if (colorScheme) document.documentElement.dataset.colorScheme = colorScheme;
     redrawCanvasIfNeeded();
-  });
+  }, { immediate: true });
 
   // 2. 窗口最小化时暂停高频轮询与动画，恢复时立即刷新一次
   window.OmniScreen.onVisibilityChange((state) => {
-    if (state === 'minimized') {
+    if (state === 'minimized' || state === 'hidden') {
       stopPolling();
     } else {
       startPolling();
@@ -292,10 +292,21 @@ if (window.OmniScreen) {
 
 | 端点 | 方法 | 用途 |
 | :--- | :--- | :--- |
-| `/api/v1/omniscreen/stream?topics=a,b` | `GET` | 聚合 SSE 流（当环境不支持 WebSocket 时回退使用） |
-| `/api/v1/omniscreen/bus` | `GET` | WebSocket 统一事件总线（支持文本事件与 Binary Frame 位图帧） |
+| `/api/v1/omniscreen/stream?topics=a,b` | `GET` | 聚合分块 SSE 统一事件总线（外壳与 `bridge.js` 共用） |
+| `/api/v1/omniscreen/bus?topics=a,b` | `GET` | `/stream` 的兼容别名（分块 SSE，因 RIMAPI 2.0 WatsonWebserver 不暴露原生 WS 升级） |
 | `/api/v1/omniscreen/bus/publish` | `POST` | HTTP 发布事件：`{ "topic": "mymod.tick", "payload": { ... } }` |
 | `/api/v1/omniscreen/frame?topic=<name>` | `GET` | 获取指定主题最新一帧二进制位图（如低频/按需雷达快照） |
+
+### 2.5 RimWorld 1.7 / RIMAPI 2.0 扩展避坑红线（路径 3 必读）
+
+1. **严禁误引旧版 RIMAPI 1.5 / 1.6 DLL**：RimWorld 1.7 运行的是 **RIMAPI 2.0**（使用 `RIMAPI.Http.RimApiContext` / `RimApiResponse`），而本地 `Mods\RIMAPI\1.6\Assemblies\RIMAPI.dll` 仍使用已废弃的 `System.Net.HttpListenerContext`。误引 1.6 会导致 `dotnet build` **假绿灯通过**，但进 1.7 后所有路由因签名不匹配全部 404！
+   - 正确引用优先级：优先检查工坊 `3593423732\1.7\Assemblies\RIMAPI.dll` 或 `Mods\RIMAPI\1.7\Assemblies\RIMAPI.dll`（与 `Mods\Omniscreen\Source\Omniscreen.csproj` 保持一致）。
+2. **避开 `ResponseBuilder.Success` 的 `SnakeCaseContractResolver`**：该方法会强制把 `camelCase` 键改写成 `snake_case`。请使用 `System.Text.Json.JsonSerializer`（显式 `PropertyNamingPolicy = JsonNamingPolicy.CamelCase`）配合 `ResponseBuilder.SendRawJson(context.Response, json, HttpStatusCode.OK)`。
+3. **对齐 `Omniscreen.EventBus.Publish` 序列化大小写**：在 OmniScreen v1.2.0 中，`EventBus.Publish(topic, payload)` 默认按对象原有属性名序列化（不自动将 PascalCase 转 camelCase）。若向 `EventBus.Publish` 传入 C# DTO，请显式标注 `[JsonPropertyName("camelCase")]` 或直接使用 camelCase 属性名（如匿名对象 `new { username = ..., text = ... }`），避免前端按 `camelCase` 读取时全部拿到 `undefined`。
+4. **交付前必跑自动化校验工具**：
+   ```powershell
+   node "<RimWorldDir>\Mods\Omniscreen\Tools\verify-adaptation.mjs" --mod "<TargetModRoot>" --live --screenshot "<outDir>"
+   ```
 
 ### 3. 零硬依赖 C# 反射桥接（可直接复制粘贴）
 
