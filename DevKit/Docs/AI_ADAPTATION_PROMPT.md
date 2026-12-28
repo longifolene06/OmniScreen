@@ -32,7 +32,7 @@
 【阶段 2：先核验真实契约再编码（严禁凭印象盲写）】
 ============================================================
 
-一、硬性反耦合红线（所有组合必须遵守）
+一、硬性反耦合与渲染保真红线（所有组合必须遵守）
 1. 严格单向协议：禁止硬编码其他第三方 Mod 的 packageId、localStorage 键名或私有 JS 全局函数名。
 2. 零硬依赖：禁止在 .csproj 中引用 Omniscreen.dll；C# 调用必须使用运行时反射且缺失时静默跳过；About/About.xml 禁止将 Longifolene.Omniscreen 设为强依赖（modDependencies），仅可选添加 loadAfter。
 3. 图片与媒体规范：小人肖像、立绘、物品/派系图标与单帧截图优先直接复用 RIMAPI 原生图片端点；自定义贴图与动态帧必须走 /api/v1/omniscreen/assets/{packageId}/{relPath}、/api/v1/omniscreen/texture 或 /api/v1/omniscreen/frame 二进制端点。严禁在 themes/*.json、panels.json 或 SSE 文本消息中嵌入大体积 Base64 图片（data:image/...）。
@@ -40,6 +40,9 @@
 5. Fail-Loud 诊断原则（严禁静默吞错掩盖现场）：
    - 严禁写空的 catch (_) {} 吞掉 HTTP 4xx/5xx 失败；严禁用 EventBus 心跳/消息覆盖 HTTP 初始化失败的错误状态提示。
    - 收到关键字段缺失（undefined）的畸形 JSON 报文时，必须在 console.warn 打印原始键名并在界面给出可见提示，严禁默默渲染成排空冒号（:）或空占位符。
+6. 渲染保真原则（以最终绘制为准，防止颜色/显示偏移）：
+   - 移植游戏内 C# 窗口时，严禁想当然直接读取数据类上的同名字段（如某消息对象的 .color 可能是被混白过的遗留值，而实际画在屏幕上的颜色由渲染方法按类别重新计算）。必须先核对渲染代码（DoWindowContents / *Renderer 中实际传给 GUI.color / Widgets.Label 的最终值）再决定导出与展示逻辑。
+   - 前端做暗/亮双主题对比度校正时，应保持色相与饱和度（调整 HSL/Lab 亮度或配置暗/亮两套语义色板），严禁向纯白 (255,255,255) 线性混色提亮导致彩色文本整体漂白发灰。
 
 二、OmniScreen v1.2.0 精确契约（严格核对字段名与签名！）
 - 零代码自动发现目录：<TargetRoot>/OmniScreen/
@@ -108,7 +111,7 @@
 
 3. Gate 3 — 无头浏览器渲染与视觉肉眼核验（连运行中服务必跑；若未启动游戏则至少对真实结构 Mock 页面截图自检）：
    node "<RimWorldDir>\Mods\Omniscreen\DevKit\Tools\verify-adaptation.mjs" --mod "<TargetRoot>" --live --screenshot "<tmpShotDir>"
-   （自动核验：0 console.error、0 未捕获异常、0 HTTP 4xx/5xx、无成排空冒号/undefined/NaN 占位符异常；随后【必须】用读图工具亲眼检查生成的 rimworld 暗色与 ratkin 亮色 PNG 截图，确认真实数据渲染正常、排版与对比度无瑕疵。）
+   （自动核验：0 console.error、0 未捕获异常、0 HTTP 4xx/5xx、无成排空冒号/undefined/NaN 占位符异常；随后【必须】用读图工具亲眼检查生成的 rimworld 暗色与 ratkin 亮色 PNG 截图，确认真实数据渲染正常、彩色标签未漂白失真、排版与对比度无瑕疵。）
 
 4. 阻塞诚实原则：若当前电脑确实未运行 RimWorld 导致 localhost:8767 不可达，必须先确保 Gate 1 为 0 FAIL，并如实汇报“Gate 2 / Gate 3 待用户启动游戏进入存档后执行上述 --live --screenshot 命令”，【严禁伪造“运行期已通过”】！
 
