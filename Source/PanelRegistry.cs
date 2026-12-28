@@ -60,7 +60,7 @@ namespace Omniscreen
 
             if (string.IsNullOrEmpty(cleanId) || string.IsNullOrEmpty(cleanUrl))
             {
-                Log.Warning($"[Omniscreen] PanelRegistry.Register 忽略了无效参数 (id='{id}', url='{url}')。");
+                Log.Warning($"[OmniScreen] PanelRegistry.Register 忽略了无效参数 (id='{id}', url='{url}')。");
                 return;
             }
 
@@ -91,7 +91,7 @@ namespace Omniscreen
                 }
             }
 
-            Log.Message($"[Omniscreen] 已注册面板: {cleanTitle} (id={cleanId}, url={cleanUrl})");
+            Log.Message($"[OmniScreen] 已注册面板: {cleanTitle} (id={cleanId}, url={cleanUrl})");
         }
 
         /// <summary>
@@ -261,7 +261,7 @@ namespace Omniscreen
             }
             catch (Exception ex)
             {
-                Log.Warning($"[Omniscreen] 读取 Config/panels.json 失败，已忽略配置文件回退: {ex.Message}");
+                Log.Warning($"[OmniScreen] 读取 Config/panels.json 失败，已忽略配置文件回退: {ex.Message}");
                 return new List<PanelInfo>();
             }
         }

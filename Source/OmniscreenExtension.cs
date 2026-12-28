@@ -29,7 +29,7 @@ namespace Omniscreen
         };
 
         public string ExtensionId => "omniscreen";
-        public string ExtensionName => "Omniscreen Workspace";
+        public string ExtensionName => "OmniScreen Workspace";
         public string Version => "1.1.0";
 
         public void RegisterServices(IServiceCollection services)
@@ -61,7 +61,7 @@ namespace Omniscreen
             router.Get("vendor/{p1}/{p2}", HandleGetExtensionRelativeAssetAsync);
             router.Get("{file}", HandleGetExtensionRelativeAssetAsync);
 
-            Log.Message("[Omniscreen] 已挂载 RIMAPI 路由: /api/v1/omniscreen/ui 与 /api/v1/omniscreen/panels");
+            Log.Message("[OmniScreen] 已挂载 RIMAPI 路由: /api/v1/omniscreen/ui 与 /api/v1/omniscreen/panels");
         }
 
         private static async Task HandleGetPanelsAsync(RimApiContext context)
@@ -148,7 +148,7 @@ namespace Omniscreen
                 string webUiDir = OmniscreenMod.ResolveWebUiDir();
                 if (string.IsNullOrEmpty(webUiDir) || !Directory.Exists(webUiDir))
                 {
-                    await ResponseBuilder.Error(context.Response, HttpStatusCode.NotFound, "Omniscreen WebUI directory not found.");
+                    await ResponseBuilder.Error(context.Response, HttpStatusCode.NotFound, "OmniScreen WebUI directory not found.");
                     return;
                 }
 
@@ -179,7 +179,7 @@ namespace Omniscreen
             }
             catch (Exception ex)
             {
-                Log.Warning($"[Omniscreen] 读取静态文件失败 ({relativePath}): {ex.Message}");
+                Log.Warning($"[OmniScreen] 读取静态文件失败 ({relativePath}): {ex.Message}");
                 await ResponseBuilder.Error(context.Response, HttpStatusCode.InternalServerError, "Failed to serve static resource.");
             }
         }

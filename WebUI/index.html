@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Omniscreen — RimWorld WebUI Workspace</title>
+  <title>OmniScreen — RimWorld WebUI Workspace</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <script>
     // 首屏零闪烁配色初始化：优先读取 URL ?theme=，其次 omniscreen_theme，再回退同源 rimtalk_webui_theme，默认 rimworld
@@ -37,20 +37,20 @@
       document.documentElement.setAttribute('data-color-scheme', VALID_THEMES[theme] || 'dark');
     })();
   </script>
-  <link rel="stylesheet" href="./style.css?v=10" />
+  <link rel="stylesheet" href="./style.css?v=11" />
 </head>
 <body>
   <!-- 顶部响应式精简工具栏 -->
   <header id="omni-header" class="omni-toolbar" role="banner">
     <div class="omni-toolbar-left">
-      <div class="omni-brand" data-i18n-title="brandTip" title="Omniscreen 多窗口拼接工作台">
+      <div class="omni-brand" data-i18n-title="brandTip" title="OmniScreen 多窗口拼接工作台">
         <svg class="omni-brand-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <rect x="2" y="3" width="20" height="18" rx="2" stroke="currentColor" stroke-width="1.8"/>
           <line x1="2" y1="8" x2="22" y2="8" stroke="currentColor" stroke-width="1.6"/>
           <line x1="12" y1="8" x2="12" y2="21" stroke="currentColor" stroke-width="1.6"/>
           <line x1="12" y1="14.5" x2="22" y2="14.5" stroke="currentColor" stroke-width="1.4" opacity="0.72"/>
         </svg>
-        <span class="omni-brand-title">Omniscreen</span>
+        <span class="omni-brand-title">OmniScreen</span>
       </div>
 
       <span class="omni-divider" aria-hidden="true"></span>
@@ -163,7 +163,7 @@
     <!-- 空桌面背景与快速打开引导卡 -->
     <div id="omni-desktop-empty" class="omni-watermark">
       <div id="omni-watermark-card" class="omni-watermark-card">
-        <h3 id="omni-wm-title" class="omni-watermark-title" data-i18n="wmTitle">Omniscreen 多窗口工作台</h3>
+        <h3 id="omni-wm-title" class="omni-watermark-title" data-i18n="wmTitle">OmniScreen 多窗口工作台</h3>
         <p id="omni-wm-subtitle" class="omni-watermark-subtitle" data-i18n="wmSubtitle">点击顶部或下方按钮打开纯净窗口。按住窗口顶部居中小横条可任意拖动，拖到大屏幕四边即可像 Windows 一样半屏吸附，拖拽窗口四边与四角可自由缩放。</p>
         <div id="omni-wm-actions" class="omni-watermark-actions"></div>
       </div>
@@ -367,6 +367,6 @@
   <!-- 轻量状态提示吐司 -->
   <div id="omni-toast" class="omni-toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="./app.js?v=10"></script>
+  <script src="./app.js?v=11"></script>
 </body>
 </html>

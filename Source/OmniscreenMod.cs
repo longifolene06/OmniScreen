@@ -273,7 +273,7 @@ namespace Omniscreen
             }
             catch (Exception ex)
             {
-                Log.Warning($"[Omniscreen] 无法打开浏览器: {ex.Message}");
+                Log.Warning($"[OmniScreen] 无法打开浏览器: {ex.Message}");
             }
         }
     }

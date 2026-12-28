@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <LanguageData>
 
-  <Omniscreen_SettingsCategory>Omniscreen</Omniscreen_SettingsCategory>
+  <Omniscreen_SettingsCategory>OmniScreen</Omniscreen_SettingsCategory>
 
   <Omniscreen_StatusRunning>Работает (Running)</Omniscreen_StatusRunning>
   <Omniscreen_StatusStopped>Остановлен (Stopped)</Omniscreen_StatusStopped>
@@ -11,7 +11,7 @@
   <Omniscreen_FallbackToggleLabel>Включить автоопределение и Config/panels.json (загружать панель RimTalk по умолчанию)</Omniscreen_FallbackToggleLabel>
 
   <Omniscreen_LocalUrlTitle>1. Локальный адрес рабочей области (Localhost):</Omniscreen_LocalUrlTitle>
-  <Omniscreen_OpenLocalBtn>Открыть Omniscreen в браузере по умолчанию</Omniscreen_OpenLocalBtn>
+  <Omniscreen_OpenLocalBtn>Открыть OmniScreen в браузере по умолчанию</Omniscreen_OpenLocalBtn>
 
   <Omniscreen_LanUrlsTitle>2. Адреса для локальной сети / планшета (требуется 0.0.0.0 в RIMAPI):</Omniscreen_LanUrlsTitle>
   <Omniscreen_NoLanIp>  Активные IPv4-адреса локальной сети не обнаружены.</Omniscreen_NoLanIp>

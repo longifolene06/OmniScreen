@@ -1,5 +1,5 @@
 /**
- * Omniscreen — 纯原生零依赖多窗口工作台引擎 (v4 Zero-Dependency Native Window Manager)
+ * OmniScreen — 纯原生零依赖多窗口工作台引擎 (v4 Zero-Dependency Native Window Manager)
  *
  * 架构特点：
  * 1. 零第三方库依赖、零构建打包：单层纯净 <section class="omni-window"> 承载 <iframe>，无任何 3D transform / will-change / 圆角遮罩合成层污染，4K 高分屏下 100% 保持原生 RGB ClearType 亚像素文字锐度。
@@ -46,7 +46,7 @@
      ========================================================================== */
   const I18N = {
     zh: {
-      brandTip: 'Omniscreen 多窗口拼接工作台',
+      brandTip: 'OmniScreen 多窗口拼接工作台',
       loadingPanels: '正在加载面板...',
       refreshRegistryTip: '重新拉取已注册面板列表 (/api/v1/omniscreen/panels)',
       arrangeCascadeTip: '自由层叠窗口',
@@ -102,7 +102,7 @@
       winMaximizeTip: '最大化窗口',
       winRestoreTip: '还原窗口尺寸',
       winCloseTip: '关闭窗口',
-      wmTitle: 'Omniscreen 多窗口工作台',
+      wmTitle: 'OmniScreen 多窗口工作台',
       wmSubtitle:
         '点击顶部或下方按钮打开纯净窗口。按住窗口顶部居中小横条可任意拖动，拖到大屏幕四边即可像 Windows 一样半屏吸附，拖拽窗口四边与四角可自由缩放。',
       wmOpenPrefix: '打开 ',
@@ -128,7 +128,7 @@
       dormantResumeBtn: '在此标签页恢复工作台'
     },
     en: {
-      brandTip: 'Omniscreen Multi-Window Workspace',
+      brandTip: 'OmniScreen Multi-Window Workspace',
       loadingPanels: 'Loading panels...',
       refreshRegistryTip: 'Refresh registered panels (/api/v1/omniscreen/panels)',
       arrangeCascadeTip: 'Cascade floating windows',
@@ -184,7 +184,7 @@
       winMaximizeTip: 'Maximize window',
       winRestoreTip: 'Restore window size',
       winCloseTip: 'Close window',
-      wmTitle: 'Omniscreen Workspace',
+      wmTitle: 'OmniScreen Workspace',
       wmSubtitle:
         'Click a panel button above or below to open a frameless window. Drag the top-center bar to move or snap to screen edges like Windows; drag any border or corner to resize.',
       wmOpenPrefix: 'Open ',
@@ -2053,7 +2053,7 @@
       }
       return true;
     } catch (err) {
-      console.warn('[Omniscreen] Failed to fetch panel registry (' + apiUrl + '):', err);
+      console.warn('[OmniScreen] Failed to fetch panel registry (' + apiUrl + '):', err);
       renderToolbarStrip();
       syncEmptyDesktopWatermark();
       if (showFeedback) {
@@ -2112,7 +2112,7 @@
       };
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
     } catch (err) {
-      console.warn('[Omniscreen] Failed to save workspace to localStorage:', err);
+      console.warn('[OmniScreen] Failed to save workspace to localStorage:', err);
     }
   }
 
@@ -2174,7 +2174,7 @@
     try {
       raw = window.localStorage.getItem(STORAGE_KEY);
     } catch (err) {
-      console.warn('[Omniscreen] localStorage unavailable, using default layout:', err);
+      console.warn('[OmniScreen] localStorage unavailable, using default layout:', err);
       return 'empty-first-run';
     }
 
@@ -2314,7 +2314,7 @@
       return 'restored';
     } catch (err) {
       console.warn(
-        '[Omniscreen] Corrupted or incompatible localStorage state; falling back to empty workspace:',
+        '[OmniScreen] Corrupted or incompatible localStorage state; falling back to empty workspace:',
         err
       );
       customPanels = [];
@@ -2461,7 +2461,7 @@
 
     const popupWin = window.open(
       targetUrl.toString(),
-      'OmniscreenPopup',
+      'OmniScreenPopup',
       'popup=yes,width=' +
         w +
         ',height=' +

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <LanguageData>
 
-  <Omniscreen_SettingsCategory>Omniscreen</Omniscreen_SettingsCategory>
+  <Omniscreen_SettingsCategory>OmniScreen</Omniscreen_SettingsCategory>
 
   <Omniscreen_StatusRunning>En cours (Running)</Omniscreen_StatusRunning>
   <Omniscreen_StatusStopped>Arrêté (Stopped)</Omniscreen_StatusStopped>
@@ -11,7 +11,7 @@
   <Omniscreen_FallbackToggleLabel>Activer la détection par défaut et Config/panels.json (charge le panneau RimTalk si aucun mod ne s&apos;enregistre)</Omniscreen_FallbackToggleLabel>
 
   <Omniscreen_LocalUrlTitle>1. URL locale de l&apos;espace de travail (Localhost) :</Omniscreen_LocalUrlTitle>
-  <Omniscreen_OpenLocalBtn>Ouvrir Omniscreen dans le navigateur par défaut</Omniscreen_OpenLocalBtn>
+  <Omniscreen_OpenLocalBtn>Ouvrir OmniScreen dans le navigateur par défaut</Omniscreen_OpenLocalBtn>
 
   <Omniscreen_LanUrlsTitle>2. URLs réseau local / tablette (nécessite RIMAPI sur 0.0.0.0) :</Omniscreen_LanUrlsTitle>
   <Omniscreen_NoLanIp>  Aucune adresse IPv4 locale active détectée.</Omniscreen_NoLanIp>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <LanguageData>
 
-  <Omniscreen_SettingsCategory>Omniscreen</Omniscreen_SettingsCategory>
+  <Omniscreen_SettingsCategory>OmniScreen</Omniscreen_SettingsCategory>
 
   <Omniscreen_StatusRunning>Running</Omniscreen_StatusRunning>
   <Omniscreen_StatusStopped>Stopped</Omniscreen_StatusStopped>
@@ -11,7 +11,7 @@
   <Omniscreen_FallbackToggleLabel>Enable default detection &amp; Config/panels.json fallback (loads RimTalk test panel when no mod registers)</Omniscreen_FallbackToggleLabel>
 
   <Omniscreen_LocalUrlTitle>1. Local Browser Workspace URL (Localhost):</Omniscreen_LocalUrlTitle>
-  <Omniscreen_OpenLocalBtn>Open Omniscreen Workspace in Default Browser</Omniscreen_OpenLocalBtn>
+  <Omniscreen_OpenLocalBtn>Open OmniScreen Workspace in Default Browser</Omniscreen_OpenLocalBtn>
 
   <Omniscreen_LanUrlsTitle>2. LAN Second-Screen / Tablet URLs (Requires RIMAPI listening on 0.0.0.0):</Omniscreen_LanUrlsTitle>
   <Omniscreen_NoLanIp>  No active LAN IPv4 address detected.</Omniscreen_NoLanIp>
