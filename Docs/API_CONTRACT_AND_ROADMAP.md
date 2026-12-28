@@ -117,7 +117,7 @@
   - [x] 顶栏全局 RIMAPI 健康状态灯（`#btn-health-status` + `GET /health` + SSE 心跳实时更新与点击重连）
 - [x] **“为既有 Mod 添加联动”低成本工作流文档**
   - [x] 1 页式 [Docs/INTEGRATION_GUIDE.md](./INTEGRATION_GUIDE.md)
-  - [x] 可复制中英文 AI 适配提示词 [Docs/AI_ADAPTATION_PROMPT.md](./AI_ADAPTATION_PROMPT.md)
+  - [x] 单一通用交互式 AI 适配提示词 [Docs/AI_ADAPTATION_PROMPT.md](./AI_ADAPTATION_PROMPT.md)
 - [x] **视觉宣发资产**
   - [x] Steam 创意工坊正式主题画 [About/Preview.png](../About/Preview.png)（`1280×720`）与高清图标 [About/ModIcon.png](../About/ModIcon.png)（`128×128`）
 
