@@ -47,6 +47,21 @@
 | `IRimApiExtension` / `IExtensionRouter` / `RimApiContext` / `ResponseBuilder` | 挂载 `/api/v1/omniscreen/*` HTTP 路由 | `Source/OmniscreenExtension.cs` |
 | `RIMAPI_Mod.Settings` / `RIMAPI_GameComponent.IsServerRunning()` / `RestartServer()` | 设置页显示监听端口与重启服务按钮 | `Source/OmniscreenMod.cs` |
 
+### 1.5 图片与媒体传输边界（复用 RIMAPI vs 新增通用契约）
+
+> **图片控耦合原则**：能直接调用 RIMAPI 原生图片端点的，一律不经 OmniScreen 中转；OmniScreen 新增图片端点一律返回原始二进制流 + HTTP 缓存（`ETag` / `Cache-Control`），JSON 与主题清单中仅保存相对 URL，不把 Base64 大图塞进配置或文本消息流。
+
+| 图片类别 | 复用现行 API / 规划新端点 | 返回格式与备注 |
+| :--- | :--- | :--- |
+| 小人肖像 / 全身立绘 | **直接复用 RIMAPI**：`GET /api/v1/pawn/portrait/image`、`GET /api/v1/colonist/body/image` | JSON Base64；前端需串行队列避免并发导出 RenderTexture 冲突 |
+| 派系图标 / Mod 预览图 | **直接复用 RIMAPI**：`GET /api/v1/faction/icon`、`GET /api/v1/mods/preview` | JSON Base64 |
+| 物品 / 建筑 / 地形图标 | **直接复用 RIMAPI**：`GET /api/v1/item/image`、`GET /api/v1/terrain/image` | JSON Base64（亦自带 `POST /api/v1/item/change/image`） |
+| 游戏主镜头单帧截图 | **直接复用 RIMAPI**：`POST /api/v1/camera/screenshot` | JSON `data_uri`；单帧低频使用，并发返回 `409` |
+| OmniScreen 自带静态图 | **直接复用现行路由**：`GET /api/v1/omniscreen/ui/...` | 原始二进制（已放行 `.png/.jpg/.jpeg/.gif/.webp/.svg/.ico`） |
+| 其他 Mod 静态图 / 主题素材 | **规划新增（Phase 1）**：`GET /api/v1/omniscreen/assets/{packageId}/{relPath}` | 原始二进制 + 缓存；仅暴露各已启用 Mod 的 `OmniScreen/` 白名单目录，可直接用于 `<img src>` 与 CSS `url()` |
+| 游戏内任意 UI / 内存贴图 | **规划新增（Phase 3）**：`GET /api/v1/omniscreen/texture?path=...`（或 `?slot=button_bg`） | 主线程导出一次后常驻 `byte[]` PNG 缓存，返回原始二进制，用于 `border-image` 1:1 还原 `TexUI.ButtonBGAtlas` 等游戏皮肤 |
+| 高频动态画面（小地图/雷达） | **不单设图片 REST 接口** | 优先通过事件总线传轻量坐标/网格数据由前端 `<canvas>` 重绘；确需位图帧时复用 Phase 2 WebSocket Binary Frame |
+
 ---
 
 ## 二、未完成功能与解耦路线图（Backlog）
@@ -55,9 +70,11 @@
 
 ### Phase 1 — 降耦合核心（把“一对一定制”收拢成“一对多标准协议”）
 
-- [ ] **声明式零代码自动发现（消除 C# 反射硬耦合）**
-  - **新增契约**：启动时自动扫描所有已启用 Mod 目录下的 `OmniScreen/panels.json`、`OmniScreen/themes/*.json`、`OmniScreen/adapters/*.css`。
-  - **收益**：其他 Mod（或社区兼容补丁包）无需引用 `Omniscreen.dll`、无需写 C#，放一个 6 行 JSON 即可接入面板或主题。
+- [ ] **声明式零代码自动发现 + 跨 Mod 静态资产托管（消除 C# 反射硬耦合）**
+  - **新增契约**：
+    - 启动时自动扫描所有已启用 Mod 目录下的 `OmniScreen/panels.json`、`OmniScreen/themes/*.json`、`OmniScreen/adapters/*.css`。
+    - `GET /api/v1/omniscreen/assets/{packageId}/{relPath}`（仅映射各 Mod 的 `OmniScreen/` 白名单目录，返回原始二进制图片/静态资源 + `ETag`/`Cache-Control`）。
+  - **收益**：其他 Mod（或社区兼容补丁包）无需引用 `Omniscreen.dll`、无需写 C#，放一个 6 行 JSON + 主题贴图即可接入面板与主题。
 - [ ] **主题协议后端 API + 外部主题注册表**
   - **新增契约**：
     - `GET /api/v1/omniscreen/themes`（返回内置 7 套 + 外部扫描/注册的主题清单与色板预览元数据）
@@ -77,7 +94,7 @@
   - **解决痛点**：重复打开多个同类窗口（如 2 个 RimTalk 副屏）或多标签页时，只占 1 条 SSE 连接。
 - [ ] **跨 Mod 统一事件总线（Multiplexed Bus）**
   - **新增契约**：
-    - 后端提供 `/api/v1/omniscreen/bus`（WebSocket 优先，或聚合 SSE `/api/v1/omniscreen/stream?topics=...`）
+    - 后端提供 `/api/v1/omniscreen/bus`（WebSocket 优先，支持文本事件与 Binary Frame 位图帧；或聚合 SSE `/api/v1/omniscreen/stream?topics=...`）
     - C# 提供 `Omniscreen.EventBus.Publish(string topic, object payload)`（可选桥接 RIMAPI `IEventRegistry`）
     - 前端外壳全局维持 **1 条**长连接，子页面通过 `bridge.js` 的 `OmniScreen.subscribe(topic, cb)` 收消息。
   - **解决痛点**：HTTP/1.1 同源 6 连接上限，防止同时挂 6+ 个 Mod 面板时图片与请求永久 `Pending` 卡死。
@@ -87,8 +104,9 @@
 
 ### Phase 3 — 游戏内主题采样、工作台打磨与生态推广
 
-- [ ] **游戏内 UI 皮肤实时采样（YART / RimThemes 零适配自动扒皮）**
-  - **思路**：在游戏启动后从当前实际生效的 `Widgets.WindowBGFillColor`、`WindowBGBorderColor` 及 `TexUI.ButtonBGAtlas` 九宫格贴图实时采样并导出为动态主题 `ingame-live`，WebUI 按钮通过 `border-image` 1:1 还原当前游戏内按钮贴图。
+- [ ] **游戏内 UI 皮肤实时采样 & 通用内存贴图导出（YART / RimThemes 零适配自动扒皮）**
+  - **新增契约**：`GET /api/v1/omniscreen/texture?path=...`（及语义别名 `?slot=button_bg|button_bg_hover|button_bg_click|window_bg`），服务端主线程导出一次后常驻 `byte[]` PNG 缓存并返回原始二进制。
+  - **思路**：在游戏启动后从当前实际生效的 `Widgets.WindowBGFillColor`、`WindowBGBorderColor` 及 `TexUI.ButtonBGAtlas` 九宫格贴图实时采样并导出为动态主题 `ingame-live`，WebUI 按钮通过 `border-image: url(...)` 1:1 还原当前游戏内按钮贴图。
 - [ ] **工作台交互补齐**
   - [ ] 锁定布局开关（防副屏鼠标扫过顶部误拖歪窗口）
   - [ ] 多套工作区布局预设切换 + 导入/导出 JSON（日常 / 战斗 / 竖屏一键切换）
