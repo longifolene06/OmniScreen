@@ -3,7 +3,7 @@
   <name>OmniScreen</name>
   <author>Longifolene</author>
   <packageId>Longifolene.Omniscreen</packageId>
-  <modVersion>1.1.0</modVersion>
+  <modVersion>1.2.0</modVersion>
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
@@ -21,9 +21,9 @@
   <description>将多个基于 RIMAPI 的 Mod 网页端聚合到同一个浏览器工作台中统一管理，专为副屏与平板跨设备打造。
 
 主要功能：
-- 支持像 Windows 桌面一样自由拖拽、八向缩放，以及贴边半屏/四分屏吸附。
-- 内置原版风等多套深浅主题配色，切换时可与支持的子窗口实时同步联动。
-- 支持手动添加同源自定义页面、一键弹出极简独立小窗，以及跨 Mod 一行代码接入。
+- 纯原生多窗口引擎：支持 Windows 风格自由拖拽、八向缩放、贴边半屏/四分屏吸附、布局锁定、3 槽工作区预设导入/导出及触屏平板自适应。
+- 跨 Mod 主题与零代码生态：内置 7 套深浅主题 + 实机当前 UI 皮肤实时采样（ingame-live），自动扫描各 Mod 的 OmniScreen/ 声明包，并支持向同源子页面动态注入主题样式与适配器 CSS。
+- 统一事件总线与前端 SDK：提供 /api/v1/omniscreen/sdk/bridge.js 与共享 SSE 多路复用总线，突破 HTTP/1.1 连接数限制，支持后台窗口降频通知与二进制帧推送。
 
 使用：前往 选项 ➔ Mod 设置 ➔ OmniScreen，点击在默认浏览器中打开工作台。
 兼容：不写入存档数据，可随时中途添加或移除。
@@ -33,9 +33,9 @@
 Combines multiple RIMAPI-based mod web panels into a single browser workspace for unified management on second monitors and tablets.
 
 Features:
-- Windows-style free dragging, 8-way resizing, and half- or quarter-screen edge snapping.
-- Multiple built-in dark &amp; light color palettes (RimWorld native by default) with live theme sync for supported child panels.
-- Same-origin custom pages, one-click minimal popout window, and a one-line cross-mod registration API.
+- Native zero-dependency window engine: Windows-style free dragging, 8-way resizing, half/quarter edge snapping, layout lock, 3 exportable workspace presets, and touch/tablet adaptation.
+- Cross-mod themes &amp; zero-code ecosystem: 7 built-in palettes plus live in-game UI skin sampling (ingame-live), automatic discovery of OmniScreen/ declarative packs across enabled mods, and same-origin theme/adapter CSS injection.
+- Unified event bus &amp; 1-line SDK: provides /api/v1/omniscreen/sdk/bridge.js and a shared multiplexed SSE bus to bypass browser connection limits, with visibility throttling and binary frame support.
 
 Usage: Go to Options ➔ Mod Settings ➔ OmniScreen ➔ Open OmniScreen Workspace in Default Browser.
 Compatibility: Writes no data to save files; safe to add or remove mid-save.

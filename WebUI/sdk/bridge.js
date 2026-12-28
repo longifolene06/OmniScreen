@@ -1,0 +1,942 @@
+// OmniScreen v1.2.0 — Drop-in Panel Bridge SDK
+// Safe in <head> or <body>; zero dependencies, zero build tools, ES2018+.
+// Usage: <script src="/api/v1/omniscreen/sdk/bridge.js"></script>
+(function () {
+  'use strict';
+
+  if (window.OmniScreen && window.OmniScreen.version) {
+    return;
+  }
+
+  var SDK_VERSION = '1.2.0';
+  var DEFAULT_API_BASE = '/api/v1/omniscreen';
+  var THEME_STORAGE_KEY = 'omniscreen_theme';
+  var DEFAULT_THEME_ID = 'rimworld';
+  var SDK_STYLE_ID = 'omniscreen-sdk-theme';
+  var SHELL_STYLE_ID = 'omniscreen-injected-theme';
+  var WORKER_NAME = 'OmniScreenSseHub';
+
+  var THEME_SCHEMES = {
+    rimworld: 'dark',
+    discord: 'dark',
+    monolyn: 'dark',
+    cyberpunk: 'dark',
+    ratkin: 'light',
+    milira: 'light',
+    kurin: 'dark'
+  };
+
+  var VALID_VISIBILITY = {
+    visible: true,
+    minimized: true,
+    hidden: true
+  };
+
+  var isEmbedded = (function () {
+    try {
+      return window.self !== window.top;
+    } catch (_) {
+      return true;
+    }
+  })();
+
+  var apiBase = (function () {
+    try {
+      var script = document.currentScript;
+      if (script && script.src) {
+        var parsed = new URL(script.src, window.location.href);
+        if (parsed.origin === window.location.origin) {
+          var pathname = parsed.pathname || '';
+          var sdkSuffix = '/sdk/bridge.js';
+          var lower = pathname.toLowerCase();
+          var sdkIdx = lower.lastIndexOf(sdkSuffix);
+          if (sdkIdx > 0) {
+            return pathname.slice(0, sdkIdx).replace(/\/+$/, '') || DEFAULT_API_BASE;
+          }
+          var marker = '/api/v1/omniscreen';
+          var markerIdx = lower.indexOf(marker);
+          if (markerIdx >= 0) {
+            return pathname.slice(0, markerIdx + marker.length);
+          }
+        }
+      }
+    } catch (_) {}
+    return DEFAULT_API_BASE;
+  })();
+
+  var workerUrl = apiBase + '/sdk/shared-worker.js';
+
+  var currentTheme = {
+    id: DEFAULT_THEME_ID,
+    colorScheme: 'dark',
+    tokens: null
+  };
+  var currentVisibility = {
+    state: 'visible',
+    hidden: false
+  };
+
+  var hasExplicitQueryTheme = false;
+  var hasReceivedLiveTheme = false;
+
+  var themeListeners = new Set();
+  var visibilityListeners = new Set();
+  var busListeners = new Map();
+  var notifiedParentTopics = new Set();
+  var standaloneBusSse = null;
+
+  var sharedWorker = null;
+  var sharedPort = null;
+  var workerUnavailable = false;
+  var workerVerified = false;
+  var nextSubId = 0;
+  var activeWorkerSubs = new Map();
+
+  function onBodyReady(fn) {
+    if (document.body) {
+      fn();
+      return;
+    }
+    document.addEventListener('DOMContentLoaded', fn, { once: true });
+  }
+
+  function onHeadReady(fn) {
+    if (document.head || document.documentElement) {
+      fn();
+      return;
+    }
+    document.addEventListener('DOMContentLoaded', fn, { once: true });
+  }
+
+  function normalizeThemeId(themeId) {
+    if (typeof themeId !== 'string') {
+      return '';
+    }
+    return themeId.trim().toLowerCase();
+  }
+
+  function resolveColorScheme(themeId, explicitScheme) {
+    if (explicitScheme === 'light' || explicitScheme === 'dark') {
+      return explicitScheme;
+    }
+    return THEME_SCHEMES[themeId] || 'dark';
+  }
+
+  function resolveAbsoluteUrl(rawUrl) {
+    try {
+      return new URL(rawUrl, window.location.href).href;
+    } catch (_) {
+      return String(rawUrl || '');
+    }
+  }
+
+  function snapshotTheme() {
+    var tokensCopy = null;
+    if (currentTheme.tokens && typeof currentTheme.tokens === 'object') {
+      tokensCopy = {};
+      var keys = Object.keys(currentTheme.tokens);
+      for (var i = 0; i < keys.length; i++) {
+        tokensCopy[keys[i]] = currentTheme.tokens[keys[i]];
+      }
+    }
+    return {
+      id: currentTheme.id,
+      colorScheme: currentTheme.colorScheme,
+      tokens: tokensCopy
+    };
+  }
+
+  function buildSdkStyleText(themeId, tokens, extraCss, adapterCss) {
+    var parts = [];
+    if (tokens && typeof tokens === 'object') {
+      var keys = Object.keys(tokens);
+      var decls = [];
+      for (var i = 0; i < keys.length; i++) {
+        var rawKey = keys[i];
+        var val = tokens[rawKey];
+        if (typeof val !== 'string' && typeof val !== 'number') {
+          continue;
+        }
+        var key = rawKey.indexOf('--') === 0 ? rawKey : '--' + rawKey;
+        decls.push('  ' + key + ': ' + String(val) + ';');
+      }
+      if (decls.length > 0) {
+        var safeId = String(themeId || '').replace(/["\\]/g, '');
+        var selector = safeId
+          ? ':root, [data-theme="' + safeId + '"]'
+          : ':root';
+        parts.push(selector + ' {\n' + decls.join('\n') + '\n}');
+      }
+    }
+    if (typeof extraCss === 'string' && extraCss.trim()) {
+      parts.push(extraCss);
+    }
+    if (typeof adapterCss === 'string' && adapterCss.trim()) {
+      parts.push(adapterCss);
+    }
+    return parts.join('\n\n');
+  }
+
+  function syncInjectedStyle(themeId, tokens, extraCss, adapterCss) {
+    onHeadReady(function () {
+      var existingSdkStyle = document.getElementById(SDK_STYLE_ID);
+      if (document.getElementById(SHELL_STYLE_ID)) {
+        if (existingSdkStyle && existingSdkStyle.parentNode) {
+          existingSdkStyle.parentNode.removeChild(existingSdkStyle);
+        }
+        return;
+      }
+
+      var hasPayload =
+        (tokens && typeof tokens === 'object') ||
+        (typeof extraCss === 'string' && extraCss.length > 0) ||
+        (typeof adapterCss === 'string' && adapterCss.length > 0);
+      if (!hasPayload) {
+        return;
+      }
+
+      var cssText = buildSdkStyleText(themeId, tokens, extraCss, adapterCss);
+      var styleEl = existingSdkStyle;
+      if (!styleEl) {
+        styleEl = document.createElement('style');
+        styleEl.id = SDK_STYLE_ID;
+        var parent = document.head || document.documentElement;
+        if (parent) {
+          parent.appendChild(styleEl);
+        }
+      }
+      styleEl.textContent = cssText;
+    });
+  }
+
+  function notifyThemeListeners() {
+    var snap = snapshotTheme();
+    var list = Array.from(themeListeners);
+    for (var i = 0; i < list.length; i++) {
+      try {
+        list[i](snap);
+      } catch (_) {}
+    }
+  }
+
+  function applyThemeData(data, notify) {
+    var id = normalizeThemeId(data.theme || data.id) || currentTheme.id || DEFAULT_THEME_ID;
+    var scheme = resolveColorScheme(id, data.colorScheme);
+    var tokens =
+      data.tokens && typeof data.tokens === 'object' ? data.tokens : null;
+
+    currentTheme.id = id;
+    currentTheme.colorScheme = scheme;
+    if (tokens !== null || Object.prototype.hasOwnProperty.call(data, 'tokens')) {
+      currentTheme.tokens = tokens;
+    }
+
+    if (document.documentElement) {
+      document.documentElement.setAttribute('data-theme', id);
+      document.documentElement.setAttribute('data-color-scheme', scheme);
+    }
+
+    syncInjectedStyle(id, tokens, data.extraCss, data.adapterCss);
+
+    if (notify) {
+      notifyThemeListeners();
+    }
+  }
+
+  function applyVisibilityData(state, hidden) {
+    var normState = VALID_VISIBILITY[state]
+      ? state
+      : hidden
+        ? 'hidden'
+        : 'visible';
+    var normHidden =
+      typeof hidden === 'boolean' ? hidden : normState !== 'visible';
+
+    currentVisibility.state = normState;
+    currentVisibility.hidden = normHidden;
+
+    if (document.documentElement) {
+      document.documentElement.setAttribute('data-omni-visibility', normState);
+    }
+
+    var snap = { state: normState, hidden: normHidden };
+    var list = Array.from(visibilityListeners);
+    for (var i = 0; i < list.length; i++) {
+      try {
+        list[i](snap);
+      } catch (_) {}
+    }
+  }
+
+  function dispatchBusEvent(topic, payload, ts) {
+    if (typeof topic !== 'string' || !topic) {
+      return;
+    }
+    var eventMeta = {
+      topic: topic,
+      payload: payload,
+      ts: typeof ts === 'number' ? ts : Date.now()
+    };
+
+    var exactSet = busListeners.get(topic);
+    if (exactSet) {
+      var exactList = Array.from(exactSet);
+      for (var i = 0; i < exactList.length; i++) {
+        try {
+          exactList[i](payload, eventMeta);
+        } catch (_) {}
+      }
+    }
+
+    if (topic !== '*') {
+      var wildSet = busListeners.get('*');
+      if (wildSet) {
+        var wildList = Array.from(wildSet);
+        for (var j = 0; j < wildList.length; j++) {
+          try {
+            wildList[j](payload, eventMeta);
+          } catch (_) {}
+        }
+      }
+    }
+  }
+
+  function initThemeAndEmbeddedClass() {
+    if (isEmbedded) {
+      onBodyReady(function () {
+        if (document.body) {
+          document.body.classList.add('embedded-mode');
+        }
+      });
+    }
+
+    var queryTheme = '';
+    try {
+      var q = new URLSearchParams(window.location.search).get('theme');
+      queryTheme = normalizeThemeId(q);
+    } catch (_) {}
+
+    var storedTheme = '';
+    if (!queryTheme) {
+      try {
+        storedTheme = normalizeThemeId(window.localStorage.getItem(THEME_STORAGE_KEY));
+      } catch (_) {}
+    }
+
+    var existingAttr = document.documentElement
+      ? normalizeThemeId(document.documentElement.getAttribute('data-theme'))
+      : '';
+    var existingScheme = document.documentElement
+      ? document.documentElement.getAttribute('data-color-scheme')
+      : null;
+
+    if (queryTheme) {
+      hasExplicitQueryTheme = true;
+      applyThemeData({ id: queryTheme }, false);
+    } else if (storedTheme) {
+      applyThemeData({ id: storedTheme }, false);
+    } else if (existingAttr) {
+      applyThemeData({ id: existingAttr, colorScheme: existingScheme }, false);
+    } else {
+      applyThemeData({ id: DEFAULT_THEME_ID }, false);
+    }
+
+    if (typeof window.fetch === 'function') {
+      try {
+        window
+          .fetch(apiBase + '/theme', { method: 'GET', credentials: 'same-origin' })
+          .then(function (res) {
+            if (!res || !res.ok) {
+              return null;
+            }
+            var contentType = res.headers && res.headers.get('content-type');
+            if (contentType && contentType.toLowerCase().indexOf('json') < 0) {
+              return null;
+            }
+            return res.json();
+          })
+          .then(function (json) {
+            if (!json || typeof json !== 'object') {
+              return;
+            }
+            if (hasExplicitQueryTheme || hasReceivedLiveTheme) {
+              return;
+            }
+            var payload =
+              json.data && typeof json.data === 'object' ? json.data : json;
+            var probedId = normalizeThemeId(payload.theme || payload.id);
+            if (!probedId) {
+              return;
+            }
+            applyThemeData(payload, true);
+          })
+          .catch(function () {});
+      } catch (_) {}
+    }
+  }
+
+  function handleWindowMessage(ev) {
+    var msg = ev && ev.data;
+    if (!msg || typeof msg !== 'object') {
+      return;
+    }
+
+    if (msg.type === 'omniscreen:theme-change') {
+      hasReceivedLiveTheme = true;
+      applyThemeData(msg, true);
+      return;
+    }
+
+    if (msg.type === 'omniscreen:visibility') {
+      applyVisibilityData(msg.state, msg.hidden);
+      return;
+    }
+
+    if (msg.type === 'omniscreen:bus-event') {
+      dispatchBusEvent(msg.topic, msg.payload, msg.ts);
+    }
+  }
+
+  function createEventObject(type, detail) {
+    if (detail) {
+      try {
+        return new MessageEvent(type, {
+          data: detail.data,
+          lastEventId: detail.lastEventId || '',
+          origin: window.location.origin
+        });
+      } catch (_) {
+        return {
+          type: type,
+          data: detail.data,
+          lastEventId: detail.lastEventId || '',
+          origin: window.location.origin
+        };
+      }
+    }
+    try {
+      return new Event(type);
+    } catch (_) {
+      return { type: type };
+    }
+  }
+
+  function fallbackAllWorkerSubsToNative() {
+    var list = Array.from(activeWorkerSubs.values());
+    activeWorkerSubs.clear();
+    for (var i = 0; i < list.length; i++) {
+      list[i].switchToNative();
+    }
+  }
+
+  function ensureSharedWorkerPort() {
+    if (workerUnavailable || typeof window.SharedWorker !== 'function') {
+      return null;
+    }
+    if (sharedPort) {
+      return sharedPort;
+    }
+
+    try {
+      sharedWorker = new window.SharedWorker(workerUrl, { name: WORKER_NAME });
+      sharedPort = sharedWorker.port;
+
+      sharedWorker.onerror = function (ev) {
+        if (!workerVerified) {
+          if (ev && typeof ev.preventDefault === 'function') {
+            ev.preventDefault();
+          }
+          workerUnavailable = true;
+          sharedWorker = null;
+          sharedPort = null;
+          fallbackAllWorkerSubsToNative();
+        }
+      };
+
+      sharedPort.onmessage = function (ev) {
+        workerVerified = true;
+        var msg = ev && ev.data;
+        if (!msg || typeof msg !== 'object') {
+          return;
+        }
+        var record = activeWorkerSubs.get(String(msg.subId));
+        if (!record) {
+          return;
+        }
+        if (msg.type === 'state') {
+          record.handleWorkerState(msg.readyState);
+        } else if (msg.type === 'event') {
+          record.handleWorkerEvent(msg.event, msg.data, msg.lastEventId);
+        }
+      };
+
+      sharedPort.onmessageerror = function () {};
+      sharedPort.start();
+      return sharedPort;
+    } catch (_) {
+      workerUnavailable = true;
+      sharedWorker = null;
+      sharedPort = null;
+      return null;
+    }
+  }
+
+  function openSharedSse(url, opts) {
+    var absUrl = resolveAbsoluteUrl(url);
+    var withCredentials = Boolean(opts && opts.withCredentials);
+    var subId = 's' + (++nextSubId);
+
+    var state = 0; // CONNECTING
+    var closed = false;
+    var mode = 'none'; // 'worker' | 'native' | 'none'
+    var nativeEs = null;
+    var boundNativeEvents = new Set();
+
+    var listeners = new Map();
+    var subscribedEvents = new Set();
+    if (opts && Array.isArray(opts.events) && opts.events.length > 0) {
+      for (var i = 0; i < opts.events.length; i++) {
+        var evItem = typeof opts.events[i] === 'string' ? opts.events[i].trim() : '';
+        if (evItem) {
+          subscribedEvents.add(evItem);
+        }
+      }
+    }
+    if (subscribedEvents.size === 0) {
+      subscribedEvents.add('message');
+    }
+
+    var wrapper = {
+      CONNECTING: 0,
+      OPEN: 1,
+      CLOSED: 2,
+      url: absUrl,
+      withCredentials: withCredentials,
+      onopen: null,
+      onmessage: null,
+      onerror: null,
+      addEventListener: addListener,
+      removeEventListener: removeListener,
+      close: closeWrapper
+    };
+
+    Object.defineProperty(wrapper, 'readyState', {
+      enumerable: true,
+      get: function () {
+        if (closed) {
+          return 2;
+        }
+        if (mode === 'native' && nativeEs) {
+          return nativeEs.readyState;
+        }
+        return state;
+      }
+    });
+
+    function emit(type, eventObj) {
+      var propHandler = null;
+      if (type === 'open') {
+        propHandler = wrapper.onopen;
+      } else if (type === 'message') {
+        propHandler = wrapper.onmessage;
+      } else if (type === 'error') {
+        propHandler = wrapper.onerror;
+      }
+
+      if (typeof propHandler === 'function') {
+        try {
+          propHandler.call(wrapper, eventObj);
+        } catch (_) {}
+      }
+
+      var set = listeners.get(type);
+      if (!set || set.size === 0) {
+        return;
+      }
+      var snapshot = Array.from(set);
+      for (var j = 0; j < snapshot.length; j++) {
+        var entry = snapshot[j];
+        if (entry.once) {
+          set.delete(entry);
+        }
+        try {
+          if (typeof entry.fn === 'function') {
+            entry.fn.call(wrapper, eventObj);
+          } else if (entry.fn && typeof entry.fn.handleEvent === 'function') {
+            entry.fn.handleEvent(eventObj);
+          }
+        } catch (_) {}
+      }
+    }
+
+    function sendWorkerSubscribe() {
+      var port = sharedPort;
+      if (!port || closed || mode !== 'worker') {
+        return;
+      }
+      try {
+        port.postMessage({
+          cmd: 'subscribe',
+          subId: subId,
+          url: absUrl,
+          events: Array.from(subscribedEvents)
+        });
+      } catch (_) {}
+    }
+
+    function bindNativeEvent(evName) {
+      if (!nativeEs || boundNativeEvents.has(evName)) {
+        return;
+      }
+      boundNativeEvents.add(evName);
+      nativeEs.addEventListener(evName, function (e) {
+        if (closed) {
+          return;
+        }
+        emit(evName, e);
+      });
+    }
+
+    function switchToNative() {
+      if (closed || mode === 'native') {
+        return;
+      }
+      mode = 'native';
+      boundNativeEvents.clear();
+      try {
+        nativeEs = withCredentials
+          ? new window.EventSource(absUrl, { withCredentials: true })
+          : new window.EventSource(absUrl);
+      } catch (_) {
+        state = 2;
+        emit('error', createEventObject('error'));
+        return;
+      }
+
+      state = nativeEs.readyState;
+      nativeEs.onopen = function (e) {
+        if (closed) {
+          return;
+        }
+        state = nativeEs.readyState;
+        emit('open', e || createEventObject('open'));
+      };
+      nativeEs.onerror = function (e) {
+        if (closed) {
+          return;
+        }
+        state = nativeEs.readyState;
+        emit('error', e || createEventObject('error'));
+      };
+      subscribedEvents.forEach(function (evName) {
+        bindNativeEvent(evName);
+      });
+    }
+
+    function handleWorkerState(nextState) {
+      if (closed || mode !== 'worker') {
+        return;
+      }
+      var prev = state;
+      state = typeof nextState === 'number' ? nextState : state;
+      if (state === 1 && prev !== 1) {
+        emit('open', createEventObject('open'));
+      } else if (state !== 1 && (prev === 1 || state === 2 || state === 0)) {
+        if (prev !== 0 || state === 2) {
+          emit('error', createEventObject('error'));
+        }
+      }
+    }
+
+    function handleWorkerEvent(evName, data, lastEventId) {
+      if (closed || mode !== 'worker') {
+        return;
+      }
+      emit(evName, createEventObject(evName, { data: data, lastEventId: lastEventId }));
+    }
+
+    function addListener(type, listener, options) {
+      if (typeof type !== 'string' || !type || !listener) {
+        return;
+      }
+      var set = listeners.get(type);
+      if (!set) {
+        set = new Set();
+        listeners.set(type, set);
+      }
+      var once = Boolean(options && typeof options === 'object' && options.once);
+      var exists = false;
+      set.forEach(function (entry) {
+        if (entry.fn === listener) {
+          exists = true;
+        }
+      });
+      if (!exists) {
+        set.add({ fn: listener, once: once });
+      }
+
+      if (type !== 'open' && type !== 'error' && !subscribedEvents.has(type)) {
+        subscribedEvents.add(type);
+        if (mode === 'worker') {
+          sendWorkerSubscribe();
+        } else if (mode === 'native') {
+          bindNativeEvent(type);
+        }
+      }
+    }
+
+    function removeListener(type, listener) {
+      var set = listeners.get(type);
+      if (!set) {
+        return;
+      }
+      set.forEach(function (entry) {
+        if (entry.fn === listener) {
+          set.delete(entry);
+        }
+      });
+      if (set.size === 0) {
+        listeners.delete(type);
+      }
+    }
+
+    function closeWrapper() {
+      if (closed) {
+        return;
+      }
+      closed = true;
+      state = 2;
+
+      if (mode === 'worker') {
+        activeWorkerSubs.delete(subId);
+        if (sharedPort) {
+          try {
+            sharedPort.postMessage({
+              cmd: 'unsubscribe',
+              subId: subId,
+              url: absUrl
+            });
+          } catch (_) {}
+        }
+      } else if (mode === 'native' && nativeEs) {
+        try {
+          nativeEs.close();
+        } catch (_) {}
+        nativeEs = null;
+      }
+      mode = 'none';
+    }
+
+    var record = {
+      resubscribe: sendWorkerSubscribe,
+      switchToNative: switchToNative,
+      handleWorkerState: handleWorkerState,
+      handleWorkerEvent: handleWorkerEvent
+    };
+
+    // Prefer SharedWorker when available and credentials aren't customized
+    var port = ensureSharedWorkerPort();
+    if (port && !withCredentials) {
+      mode = 'worker';
+      activeWorkerSubs.set(subId, record);
+      sendWorkerSubscribe();
+    } else {
+      switchToNative();
+    }
+
+    return wrapper;
+  }
+
+  function ensureStandaloneBusStream() {
+    if (standaloneBusSse) {
+      return;
+    }
+    standaloneBusSse = openSharedSse(apiBase + '/stream', { events: ['message'] });
+    standaloneBusSse.addEventListener('message', function (ev) {
+      if (!ev || typeof ev.data !== 'string' || !ev.data) {
+        return;
+      }
+      var parsed = null;
+      try {
+        parsed = JSON.parse(ev.data);
+      } catch (_) {
+        return;
+      }
+      if (!parsed || typeof parsed !== 'object' || typeof parsed.topic !== 'string') {
+        return;
+      }
+      dispatchBusEvent(parsed.topic, parsed.payload, parsed.ts);
+    });
+  }
+
+  function getTheme() {
+    return snapshotTheme();
+  }
+
+  function setTheme(themeId) {
+    var normalized = normalizeThemeId(themeId);
+    if (!normalized) {
+      return;
+    }
+
+    if (isEmbedded) {
+      try {
+        window.parent.postMessage(
+          { type: 'omniscreen:request-theme', theme: normalized },
+          '*'
+        );
+      } catch (_) {}
+    } else {
+      hasReceivedLiveTheme = true;
+      try {
+        window.localStorage.setItem(THEME_STORAGE_KEY, normalized);
+      } catch (_) {}
+      applyThemeData({ id: normalized }, true);
+    }
+
+    if (typeof window.fetch === 'function') {
+      try {
+        window
+          .fetch(apiBase + '/theme', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ id: normalized })
+          })
+          .catch(function () {});
+      } catch (_) {}
+    }
+  }
+
+  function onThemeChange(cb, opts) {
+    if (typeof cb !== 'function') {
+      return function () {};
+    }
+    themeListeners.add(cb);
+    if (opts && opts.immediate === true) {
+      try {
+        cb(snapshotTheme());
+      } catch (_) {}
+    }
+    return function unsubscribe() {
+      themeListeners.delete(cb);
+    };
+  }
+
+  function getVisibility() {
+    return currentVisibility.state;
+  }
+
+  function onVisibilityChange(cb) {
+    if (typeof cb !== 'function') {
+      return function () {};
+    }
+    visibilityListeners.add(cb);
+    return function unsubscribe() {
+      visibilityListeners.delete(cb);
+    };
+  }
+
+  function subscribe(topic, cb) {
+    if (typeof topic !== 'string' || !topic || typeof cb !== 'function') {
+      return function () {};
+    }
+    var set = busListeners.get(topic);
+    if (!set) {
+      set = new Set();
+      busListeners.set(topic, set);
+    }
+    set.add(cb);
+
+    if (isEmbedded) {
+      if (!notifiedParentTopics.has(topic)) {
+        notifiedParentTopics.add(topic);
+        try {
+          window.parent.postMessage(
+            { type: 'omniscreen:bus-subscribe', topic: topic },
+            '*'
+          );
+        } catch (_) {}
+      }
+    } else {
+      ensureStandaloneBusStream();
+    }
+
+    return function unsubscribe() {
+      var targetSet = busListeners.get(topic);
+      if (targetSet) {
+        targetSet.delete(cb);
+        if (targetSet.size === 0) {
+          busListeners.delete(topic);
+        }
+      }
+      if (!isEmbedded && busListeners.size === 0 && standaloneBusSse) {
+        try {
+          standaloneBusSse.close();
+        } catch (_) {}
+        standaloneBusSse = null;
+      }
+    };
+  }
+
+  function publish(topic, payload) {
+    if (typeof topic !== 'string' || !topic || typeof window.fetch !== 'function') {
+      return Promise.resolve(false);
+    }
+    return window
+      .fetch(apiBase + '/bus/publish', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ topic: topic, payload: payload })
+      })
+      .then(function (res) {
+        if (!res || !res.ok) {
+          return false;
+        }
+        var contentType = res.headers && res.headers.get('content-type');
+        if (contentType && contentType.toLowerCase().indexOf('json') >= 0) {
+          return res.json().catch(function () {
+            return true;
+          });
+        }
+        return true;
+      })
+      .catch(function () {
+        return false;
+      });
+  }
+
+  window.addEventListener('message', handleWindowMessage);
+
+  window.addEventListener('pagehide', function () {
+    if (sharedPort) {
+      try {
+        sharedPort.postMessage({ cmd: 'disconnect' });
+      } catch (_) {}
+    }
+  });
+
+  window.addEventListener('pageshow', function (ev) {
+    if (ev && ev.persisted && sharedPort && activeWorkerSubs.size > 0) {
+      activeWorkerSubs.forEach(function (record) {
+        record.resubscribe();
+      });
+    }
+  });
+
+  initThemeAndEmbeddedClass();
+
+  window.OmniScreen = {
+    version: SDK_VERSION,
+    isEmbedded: isEmbedded,
+    getTheme: getTheme,
+    setTheme: setTheme,
+    onThemeChange: onThemeChange,
+    getVisibility: getVisibility,
+    onVisibilityChange: onVisibilityChange,
+    openSharedSse: openSharedSse,
+    subscribe: subscribe,
+    publish: publish
+  };
+})();

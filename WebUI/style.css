@@ -820,6 +820,57 @@ header.omni-toolbar {
   flex-shrink: 0;
 }
 
+/* 顶栏全局 RIMAPI 健康状态灯（严格锁定 26px 整数高度） */
+.omni-health-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: var(--radius-btn);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-tertiary);
+  color: var(--text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.omni-health-btn:hover {
+  background-color: var(--bg-hover);
+  border-color: var(--border-strong);
+}
+
+.omni-health-led {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--red);
+  flex-shrink: 0;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+[data-theme="monolyn"] .omni-health-led,
+[data-theme="cyberpunk"] .omni-health-led {
+  border-radius: 0;
+}
+
+.omni-health-btn.is-connected .omni-health-led {
+  background-color: var(--green);
+  box-shadow: 0 0 6px var(--green);
+}
+
+.omni-health-btn.is-connecting .omni-health-led {
+  background-color: var(--yellow);
+  box-shadow: 0 0 5px var(--yellow);
+}
+
+.omni-health-btn.is-disconnected .omni-health-led {
+  background-color: var(--red);
+  box-shadow: 0 0 5px var(--red);
+}
+
 [data-theme="rimworld"] .omni-brand {
   font-weight: 500;
   letter-spacing: 0.01em;
@@ -1075,6 +1126,36 @@ header.omni-toolbar {
 .omni-layout-icon-btn svg {
   width: 14px;
   height: 14px;
+}
+
+#btn-lock-layout .omni-icon-locked {
+  display: none;
+}
+
+#btn-lock-layout.is-active .omni-icon-unlocked {
+  display: none;
+}
+
+#btn-lock-layout.is-active .omni-icon-locked {
+  display: block;
+}
+
+/* 布局锁定模式：隐藏悬浮拖动手柄与 8 向缩放热区，防副屏误拖 */
+body.is-layout-locked .omni-float-pill-zone {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+body.is-layout-locked .omni-resize-handle {
+  display: none !important;
+}
+
+body.is-layout-locked .omni-slim-titlebar {
+  cursor: default !important;
+}
+
+body.is-layout-locked .omni-slim-titlebar .omni-win-btn {
+  cursor: pointer;
 }
 
 /* ==========================================================================
@@ -1670,6 +1751,85 @@ header.omni-toolbar {
   accent-color: var(--brand);
   cursor: pointer;
   flex-shrink: 0;
+}
+
+/* 多工作区布局预设切换行 + JSON 导入导出 */
+.omni-profiles-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.omni-profile-slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.omni-profile-pill {
+  height: 26px;
+  padding: 0 6px;
+  border-radius: var(--radius-btn);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-tertiary);
+  color: var(--text-normal);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+
+.omni-profile-pill:hover {
+  border-color: var(--brand);
+  background: var(--bg-hover);
+  color: var(--text-header);
+}
+
+.omni-profile-pill.is-active {
+  border-color: var(--brand);
+  background: var(--chip-focus-bg);
+  color: var(--chip-focus-text);
+  font-weight: 600;
+}
+
+.omni-profile-io {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.omni-profile-io-btn {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--radius-btn);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-tertiary);
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color 0.12s ease, color 0.12s ease, background-color 0.12s ease;
+}
+
+.omni-profile-io-btn:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-hover);
+  color: var(--text-header);
+}
+
+/* 动态主题迷你按钮支持实机九宫格贴图缩略预览 */
+.ts-btn.has-image {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
 }
 
 /* ==========================================================================
@@ -2419,5 +2579,27 @@ body.show-window-titlebar .omni-float-pill-zone {
 @media (max-width: 500px) {
   .omni-divider {
     display: none;
+  }
+}
+
+/* ==========================================================================
+   11. 触屏 / 平板自适应：无悬停设备自动显示常驻窄标题栏并放大缩放角落热区
+   ========================================================================== */
+@media (hover: none), (pointer: coarse) {
+  .omni-slim-titlebar {
+    display: flex;
+    touch-action: none;
+  }
+
+  .omni-float-pill-zone {
+    display: none;
+  }
+
+  .omni-resize-handle.is-nw,
+  .omni-resize-handle.is-ne,
+  .omni-resize-handle.is-sw,
+  .omni-resize-handle.is-se {
+    width: 24px;
+    height: 24px;
   }
 }

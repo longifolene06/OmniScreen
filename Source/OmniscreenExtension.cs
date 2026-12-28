@@ -3,6 +3,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using RIMAPI.Core;
 using RIMAPI.Http;
@@ -12,14 +16,32 @@ namespace Omniscreen
 {
     /// <summary>
     /// RIMAPI 扩展路由入口（RIMAPI 启动时自动扫描并挂载到 /api/v1/omniscreen/*）：
-    /// - GET /api/v1/omniscreen/panels       返回已注册面板 JSON 数组
-    /// - GET /api/v1/omniscreen/ui           返回工作台首页 index.html
-    /// - GET /api/v1/omniscreen/ui/...       托管纯原生零依赖 WebUI 静态资源
+    /// - GET  /api/v1/omniscreen/panels       返回已注册面板 JSON 数组
+    /// - GET  /api/v1/omniscreen/ui           返回工作台首页 index.html
+    /// - GET  /api/v1/omniscreen/ui/...       托管纯原生零依赖 WebUI 静态资源
+    /// - GET  /api/v1/omniscreen/sdk/...      托管跨面板共享 SDK 静态资源
+    /// - GET  /api/v1/omniscreen/themes       返回主题列表、当前激活主题及适配器 CSS
+    /// - GET  /api/v1/omniscreen/theme        返回当前激活主题
+    /// - POST /api/v1/omniscreen/theme        切换并持久化激活主题
+    /// - GET  /api/v1/omniscreen/adapters     返回子面板适配器 CSS 映射
+    /// - POST /api/v1/omniscreen/rescan       重新扫描声明式扩展并重采实机 UI 皮肤
+    /// - GET  /api/v1/omniscreen/assets/...   白名单静态托管其他 Mod 的 OmniScreen/ 资源
+    /// - GET  /api/v1/omniscreen/texture      导出并缓存实机 UI 贴图 PNG
+    /// - GET  /api/v1/omniscreen/stream|bus   统一 SSE 事件总线长连接
+    /// - POST /api/v1/omniscreen/bus/publish  向 SSE 事件总线发布事件
+    /// - GET  /api/v1/omniscreen/frame        读取最新二进制帧
+    /// - GET  /api/v1/omniscreen/health       返回运行健康状态与统计信息
     /// </summary>
     public sealed class OmniscreenExtension : IRimApiExtension
     {
         private const string ExtensionPrefix = "/api/v1/omniscreen/";
         private const string UiPrefix = "/api/v1/omniscreen/ui/";
+        private const string AssetsPrefix = "/api/v1/omniscreen/assets/";
+
+        private static readonly JsonSerializerOptions CamelJsonOptions = new JsonSerializerOptions
+        {
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+        };
 
         private static readonly HashSet<string> AllowedStaticExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -30,7 +52,7 @@ namespace Omniscreen
 
         public string ExtensionId => "omniscreen";
         public string ExtensionName => "OmniScreen Workspace";
-        public string Version => "1.1.0";
+        public string Version => "1.2.0";
 
         public void RegisterServices(IServiceCollection services)
         {
@@ -38,6 +60,7 @@ namespace Omniscreen
 
         public void RegisterEvents(IEventRegistry eventRegistry)
         {
+            EventBus.AttachEventRegistry(eventRegistry);
         }
 
         public void RegisterEndpoints(IExtensionRouter router)
@@ -45,23 +68,46 @@ namespace Omniscreen
             if (router == null)
                 return;
 
-            // 1. 面板注册表 API: GET /api/v1/omniscreen/panels
+            // 1. 面板注册表 API
             router.Get("panels", HandleGetPanelsAsync);
 
-            // 2. 静态页面入口: GET /api/v1/omniscreen/ui (兼容末尾有无斜杠)
-            router.Get("ui", HandleGetUiIndexAsync);
+            // 2. 统一主题与适配器 API
+            router.Get("themes", HandleGetThemesAsync);
+            router.Get("theme", HandleGetActiveThemeAsync);
+            router.Post("theme", HandleSetActiveThemeAsync);
+            router.Get("adapters", HandleGetAdaptersAsync);
+            router.Post("rescan", HandleRescanAsync);
 
-            // 3. 挂载在 /api/v1/omniscreen/ui/... 下的多级静态资源路由（如 /ui/app.js、/ui/vendor/dockview-core.js）
+            // 3. 实机贴图与 Mod 资产白名单 API
+            router.Get("texture", HandleGetTextureAsync);
+            router.Get("assets/{pkg}/{p1}", HandleGetModAssetAsync);
+            router.Get("assets/{pkg}/{p1}/{p2}", HandleGetModAssetAsync);
+            router.Get("assets/{pkg}/{p1}/{p2}/{p3}", HandleGetModAssetAsync);
+            router.Get("assets/{pkg}/{p1}/{p2}/{p3}/{p4}", HandleGetModAssetAsync);
+
+            // 4. 统一 SSE 事件总线与二进制帧 API
+            router.Get("stream", HandleGetEventStreamAsync);
+            router.Get("bus", HandleGetEventStreamAsync);
+            router.Post("bus/publish", HandlePostBusPublishAsync);
+            router.Get("frame", HandleGetFrameAsync);
+
+            // 5. 健康检查
+            router.Get("health", HandleGetHealthAsync);
+
+            // 6. 静态页面与共享 SDK / vendor 路由
+            router.Get("ui", HandleGetUiIndexAsync);
             router.Get("ui/{p1}", HandleGetUiSubpathAsync);
             router.Get("ui/{p1}/{p2}", HandleGetUiSubpathAsync);
             router.Get("ui/{p1}/{p2}/{p3}", HandleGetUiSubpathAsync);
-
-            // 4. 兼容浏览器打开 /api/v1/omniscreen/ui（无尾斜杠）时的相对路径解析（如 ./style.css -> /api/v1/omniscreen/style.css）
+            router.Get("sdk/{p1}", HandleGetExtensionRelativeAssetAsync);
+            router.Get("sdk/{p1}/{p2}", HandleGetExtensionRelativeAssetAsync);
             router.Get("vendor/{p1}", HandleGetExtensionRelativeAssetAsync);
             router.Get("vendor/{p1}/{p2}", HandleGetExtensionRelativeAssetAsync);
+
+            // 7. 兜底相对静态资源（必须最后注册，避免拦截具名 API 路由）
             router.Get("{file}", HandleGetExtensionRelativeAssetAsync);
 
-            Log.Message("[OmniScreen] 已挂载 RIMAPI 路由: /api/v1/omniscreen/ui 与 /api/v1/omniscreen/panels");
+            Log.Message("[OmniScreen] 已挂载 RIMAPI v1.2.0 路由: ui, panels, themes, theme, adapters, rescan, assets, texture, stream/bus, bus/publish, frame, health, sdk");
         }
 
         private static async Task HandleGetPanelsAsync(RimApiContext context)
@@ -69,11 +115,379 @@ namespace Omniscreen
             try
             {
                 List<PanelInfo> panels = PanelRegistry.GetPanels();
-                await ResponseBuilder.Success(context.Response, panels);
+                await SendJsonAsync(context.Response, panels);
             }
             catch (Exception ex)
             {
-                await ResponseBuilder.Error(context.Response, HttpStatusCode.InternalServerError, ex.Message);
+                await SendErrorJsonAsync(context.Response, HttpStatusCode.InternalServerError, ex.Message);
+            }
+        }
+
+        private static async Task HandleGetThemesAsync(RimApiContext context)
+        {
+            try
+            {
+                DeclarativeScanner.EnsureScanned();
+                var payload = new
+                {
+                    activeThemeId = ThemeRegistry.GetActiveThemeId(),
+                    themes = ThemeRegistry.GetThemes(),
+                    adapters = ThemeRegistry.GetAdapters()
+                };
+                await SendJsonAsync(context.Response, payload);
+            }
+            catch (Exception ex)
+            {
+                await SendErrorJsonAsync(context.Response, HttpStatusCode.InternalServerError, ex.Message);
+            }
+        }
+
+        private static async Task HandleGetActiveThemeAsync(RimApiContext context)
+        {
+            try
+            {
+                DeclarativeScanner.EnsureScanned();
+                string activeId = ThemeRegistry.GetActiveThemeId();
+                ThemeManifest theme = ThemeRegistry.GetTheme(activeId) ?? ThemeRegistry.GetTheme(ThemeRegistry.DefaultThemeId);
+                var payload = new
+                {
+                    id = activeId,
+                    colorScheme = theme?.colorScheme ?? "dark",
+                    theme = theme
+                };
+                await SendJsonAsync(context.Response, payload);
+            }
+            catch (Exception ex)
+            {
+                await SendErrorJsonAsync(context.Response, HttpStatusCode.InternalServerError, ex.Message);
+            }
+        }
+
+        private static async Task HandleSetActiveThemeAsync(RimApiContext context)
+        {
+            try
+            {
+                DeclarativeScanner.EnsureScanned();
+                string requestedId = context.Request?.QueryString?["id"];
+
+                if (string.IsNullOrWhiteSpace(requestedId) && context.Request != null && context.Request.HasEntityBody)
+                {
+                    byte[] bodyBytes = await context.Request.ReadBodyBytesAsync();
+                    if (bodyBytes != null && bodyBytes.Length > 0)
+                    {
+                        string bodyText = Encoding.UTF8.GetString(bodyBytes);
+                        using (JsonDocument doc = JsonDocument.Parse(bodyText, new JsonDocumentOptions
+                        {
+                            AllowTrailingCommas = true,
+                            CommentHandling = JsonCommentHandling.Skip
+                        }))
+                        {
+                            if (doc.RootElement.ValueKind == JsonValueKind.Object)
+                            {
+                                if (doc.RootElement.TryGetProperty("id", out JsonElement idElem) && idElem.ValueKind == JsonValueKind.String)
+                                {
+                                    requestedId = idElem.GetString();
+                                }
+                                else if (doc.RootElement.TryGetProperty("theme", out JsonElement themeElem) && themeElem.ValueKind == JsonValueKind.String)
+                                {
+                                    requestedId = themeElem.GetString();
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (string.IsNullOrWhiteSpace(requestedId))
+                {
+                    await SendErrorJsonAsync(context.Response, HttpStatusCode.BadRequest, "Missing theme id.");
+                    return;
+                }
+
+                if (!ThemeRegistry.SetActiveTheme(requestedId, true))
+                {
+                    await SendErrorJsonAsync(context.Response, HttpStatusCode.NotFound, $"Theme not found: {requestedId}");
+                    return;
+                }
+
+                string activeId = ThemeRegistry.GetActiveThemeId();
+                ThemeManifest theme = ThemeRegistry.GetTheme(activeId);
+                await SendJsonAsync(context.Response, new
+                {
+                    id = activeId,
+                    colorScheme = theme?.colorScheme ?? "dark",
+                    theme = theme
+                });
+            }
+            catch (JsonException ex)
+            {
+                await SendErrorJsonAsync(context.Response, HttpStatusCode.BadRequest, $"Invalid JSON body: {ex.Message}");
+            }
+            catch (Exception ex)
+            {
+                await SendErrorJsonAsync(context.Response, HttpStatusCode.InternalServerError, ex.Message);
+            }
+        }
+
+        private static async Task HandleGetAdaptersAsync(RimApiContext context)
+        {
+            try
+            {
+                DeclarativeScanner.EnsureScanned();
+                await SendJsonAsync(context.Response, ThemeRegistry.GetAdapters());
+            }
+            catch (Exception ex)
+            {
+                await SendErrorJsonAsync(context.Response, HttpStatusCode.InternalServerError, ex.Message);
+            }
+        }
+
+        private static async Task HandleRescanAsync(RimApiContext context)
+        {
+            try
+            {
+                DeclarativeScanner.ScanAllRunningMods();
+                bool sampled = false;
+                try
+                {
+                    sampled = await MainThreadDispatcher.EnqueueAsync(delegate
+                    {
+                        InGameThemeSampler.SampleAndRegisterSafe();
+                        return true;
+                    }, 4000);
+                }
+                catch (Exception ex)
+                {
+                    Log.Warning($"[OmniScreen] rescan 主线程重采皮肤超时或失败: {ex.Message}");
+                }
+
+                await SendJsonAsync(context.Response, new
+                {
+                    ok = true,
+                    themeSampled = sampled,
+                    activeThemeId = ThemeRegistry.GetActiveThemeId(),
+                    panelCount = PanelRegistry.GetPanels().Count,
+                    themeCount = ThemeRegistry.GetThemes().Count,
+                    adapterCount = ThemeRegistry.GetAdapters().Count
+                });
+            }
+            catch (Exception ex)
+            {
+                await SendErrorJsonAsync(context.Response, HttpStatusCode.InternalServerError, ex.Message);
+            }
+        }
+
+        private static async Task HandleGetModAssetAsync(RimApiContext context)
+        {
+            try
+            {
+                string absPath = context?.Request?.Url?.AbsolutePath ?? string.Empty;
+                if (!TryExtractModAssetParts(absPath, out string pkgId, out string relativePath))
+                {
+                    await SendErrorJsonAsync(context.Response, HttpStatusCode.NotFound, "Mod asset not found.");
+                    return;
+                }
+
+                string ext = Path.GetExtension(relativePath);
+                if (string.IsNullOrEmpty(ext) || !AllowedStaticExtensions.Contains(ext))
+                {
+                    await SendErrorJsonAsync(context.Response, HttpStatusCode.NotFound, "Unsupported asset type.");
+                    return;
+                }
+
+                string fullPath = DeclarativeScanner.ResolveModAssetPath(pkgId, relativePath);
+                if (string.IsNullOrEmpty(fullPath))
+                {
+                    await SendErrorJsonAsync(context.Response, HttpStatusCode.NotFound, "Mod asset not found.");
+                    return;
+                }
+
+                byte[] content = await File.ReadAllBytesAsync(fullPath);
+                string etag = ComputeETag(content);
+                context.Response.Headers.Set("ETag", etag);
+                context.Response.Headers.Set("Cache-Control", "public, max-age=300");
+
+                if (MatchesIfNoneMatch(context.Request, etag))
+                {
+                    context.Response.StatusCode = (int)HttpStatusCode.NotModified;
+                    context.Response.ContentType = ResolveContentType(ext);
+                    await context.Response.SendAsync(Array.Empty<byte>());
+                    return;
+                }
+
+                context.Response.StatusCode = (int)HttpStatusCode.OK;
+                context.Response.ContentType = ResolveContentType(ext);
+                await context.Response.SendAsync(content);
+            }
+            catch (Exception ex)
+            {
+                Log.Warning($"[OmniScreen] 读取 Mod 资产失败: {ex.Message}");
+                await SendErrorJsonAsync(context.Response, HttpStatusCode.InternalServerError, "Failed to serve mod asset.");
+            }
+        }
+
+        private static async Task HandleGetTextureAsync(RimApiContext context)
+        {
+            try
+            {
+                string slot = context.Request?.QueryString?["slot"];
+                string path = context.Request?.QueryString?["path"];
+                if (string.IsNullOrWhiteSpace(slot) && string.IsNullOrWhiteSpace(path))
+                {
+                    await SendErrorJsonAsync(context.Response, HttpStatusCode.BadRequest, "Missing slot or path query parameter.");
+                    return;
+                }
+
+                CachedTextureEntry entry = await InGameThemeSampler.GetOrExportTextureAsync(slot, path);
+                if (entry == null || entry.pngBytes == null || entry.pngBytes.Length == 0)
+                {
+                    await SendErrorJsonAsync(context.Response, HttpStatusCode.NotFound, "Texture not found.");
+                    return;
+                }
+
+                context.Response.Headers.Set("ETag", entry.etag);
+                context.Response.Headers.Set("Cache-Control", "public, max-age=600");
+
+                if (MatchesIfNoneMatch(context.Request, entry.etag))
+                {
+                    context.Response.StatusCode = (int)HttpStatusCode.NotModified;
+                    context.Response.ContentType = "image/png";
+                    await context.Response.SendAsync(Array.Empty<byte>());
+                    return;
+                }
+
+                context.Response.StatusCode = (int)HttpStatusCode.OK;
+                context.Response.ContentType = "image/png";
+                await context.Response.SendAsync(entry.pngBytes);
+            }
+            catch (TimeoutException ex)
+            {
+                await SendErrorJsonAsync(context.Response, HttpStatusCode.GatewayTimeout, ex.Message);
+            }
+            catch (Exception ex)
+            {
+                Log.Warning($"[OmniScreen] 导出贴图失败: {ex.Message}");
+                await SendErrorJsonAsync(context.Response, HttpStatusCode.InternalServerError, "Failed to export texture.");
+            }
+        }
+
+        private static Task HandleGetEventStreamAsync(RimApiContext context)
+        {
+            return EventBus.HandleStreamConnectionAsync(context);
+        }
+
+        private static async Task HandlePostBusPublishAsync(RimApiContext context)
+        {
+            try
+            {
+                if (context.Request == null || !context.Request.HasEntityBody)
+                {
+                    await SendErrorJsonAsync(context.Response, HttpStatusCode.BadRequest, "Missing JSON body.");
+                    return;
+                }
+
+                byte[] bodyBytes = await context.Request.ReadBodyBytesAsync();
+                if (bodyBytes == null || bodyBytes.Length == 0)
+                {
+                    await SendErrorJsonAsync(context.Response, HttpStatusCode.BadRequest, "Empty JSON body.");
+                    return;
+                }
+
+                string topic = null;
+                object payload = null;
+                string bodyText = Encoding.UTF8.GetString(bodyBytes);
+                using (JsonDocument doc = JsonDocument.Parse(bodyText, new JsonDocumentOptions
+                {
+                    AllowTrailingCommas = true,
+                    CommentHandling = JsonCommentHandling.Skip
+                }))
+                {
+                    if (doc.RootElement.ValueKind != JsonValueKind.Object)
+                    {
+                        await SendErrorJsonAsync(context.Response, HttpStatusCode.BadRequest, "Body must be a JSON object.");
+                        return;
+                    }
+
+                    if (doc.RootElement.TryGetProperty("topic", out JsonElement topicElem) && topicElem.ValueKind == JsonValueKind.String)
+                    {
+                        topic = topicElem.GetString();
+                    }
+
+                    if (doc.RootElement.TryGetProperty("payload", out JsonElement payloadElem))
+                    {
+                        // 克隆出独立的 JsonElement，避免 JsonDocument 释放后读取失效
+                        payload = payloadElem.Clone();
+                    }
+                }
+
+                if (string.IsNullOrWhiteSpace(topic))
+                {
+                    await SendErrorJsonAsync(context.Response, HttpStatusCode.BadRequest, "Missing topic.");
+                    return;
+                }
+
+                EventBus.Publish(topic, payload);
+                await SendJsonAsync(context.Response, new { ok = true });
+            }
+            catch (JsonException ex)
+            {
+                await SendErrorJsonAsync(context.Response, HttpStatusCode.BadRequest, $"Invalid JSON body: {ex.Message}");
+            }
+            catch (Exception ex)
+            {
+                await SendErrorJsonAsync(context.Response, HttpStatusCode.InternalServerError, ex.Message);
+            }
+        }
+
+        private static async Task HandleGetFrameAsync(RimApiContext context)
+        {
+            try
+            {
+                string topic = context.Request?.QueryString?["topic"];
+                if (string.IsNullOrWhiteSpace(topic))
+                {
+                    await SendErrorJsonAsync(context.Response, HttpStatusCode.BadRequest, "Missing topic query parameter.");
+                    return;
+                }
+
+                if (!EventBus.TryGetLatestBinaryFrame(topic, out BinaryFrameEntry frame) || frame == null || frame.data == null)
+                {
+                    await SendErrorJsonAsync(context.Response, HttpStatusCode.NotFound, "Frame not found.");
+                    return;
+                }
+
+                context.Response.StatusCode = (int)HttpStatusCode.OK;
+                context.Response.ContentType = string.IsNullOrWhiteSpace(frame.mimeType) ? "application/octet-stream" : frame.mimeType;
+                context.Response.Headers.Set("Cache-Control", "no-store");
+                context.Response.Headers.Set("X-OmniScreen-Seq", frame.seq.ToString());
+                await context.Response.SendAsync(frame.data);
+            }
+            catch (Exception ex)
+            {
+                await SendErrorJsonAsync(context.Response, HttpStatusCode.InternalServerError, ex.Message);
+            }
+        }
+
+        private static async Task HandleGetHealthAsync(RimApiContext context)
+        {
+            try
+            {
+                DeclarativeScanner.EnsureScanned();
+                await SendJsonAsync(context.Response, new
+                {
+                    status = "ok",
+                    version = "1.2.0",
+                    programState = MainThreadDispatcher.GetProgramState(),
+                    tick = MainThreadDispatcher.GetTick(),
+                    saveKey = MainThreadDispatcher.GetSaveKey(),
+                    activeTheme = ThemeRegistry.GetActiveThemeId(),
+                    panelCount = PanelRegistry.GetPanels().Count,
+                    themeCount = ThemeRegistry.GetThemes().Count,
+                    busClients = EventBus.ClientCount
+                });
+            }
+            catch (Exception ex)
+            {
+                await SendErrorJsonAsync(context.Response, HttpStatusCode.InternalServerError, ex.Message);
             }
         }
 
@@ -139,6 +553,104 @@ namespace Omniscreen
 
             relativePath = Path.Combine(segments);
             return true;
+        }
+
+        private static bool TryExtractModAssetParts(string requestAbsolutePath, out string packageId, out string relativePath)
+        {
+            packageId = null;
+            relativePath = null;
+            if (string.IsNullOrEmpty(requestAbsolutePath))
+                return false;
+
+            if (!requestAbsolutePath.StartsWith(AssetsPrefix, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            string rawSub = requestAbsolutePath.Substring(AssetsPrefix.Length).Trim('/');
+            if (string.IsNullOrEmpty(rawSub))
+                return false;
+
+            // 先按原始 '/' 分段，再逐段 URL 解码，防止 %2F 绕过层级校验
+            string[] rawSegments = rawSub.Split(new[] { '/' }, StringSplitOptions.RemoveEmptyEntries);
+            if (rawSegments.Length < 2)
+                return false;
+
+            char[] invalidChars = Path.GetInvalidFileNameChars();
+            var decodedSegments = new string[rawSegments.Length];
+            for (int i = 0; i < rawSegments.Length; i++)
+            {
+                string seg = Uri.UnescapeDataString(rawSegments[i]);
+                if (string.IsNullOrWhiteSpace(seg) ||
+                    seg == "." ||
+                    seg == ".." ||
+                    seg.Contains("..") ||
+                    seg.IndexOf('/') >= 0 ||
+                    seg.IndexOf('\\') >= 0 ||
+                    seg.IndexOf(':') >= 0 ||
+                    seg.IndexOf('\0') >= 0 ||
+                    seg.IndexOfAny(invalidChars) >= 0)
+                {
+                    return false;
+                }
+
+                decodedSegments[i] = seg;
+            }
+
+            packageId = decodedSegments[0];
+            relativePath = Path.Combine(decodedSegments.AsSpan(1).ToArray());
+            return true;
+        }
+
+        private static Task SendJsonAsync(RimApiResponse response, object payload, HttpStatusCode statusCode = HttpStatusCode.OK)
+        {
+            string json = JsonSerializer.Serialize(payload, CamelJsonOptions);
+            return ResponseBuilder.SendRawJson(response, json, statusCode);
+        }
+
+        private static Task SendErrorJsonAsync(RimApiResponse response, HttpStatusCode statusCode, string message)
+        {
+            return SendJsonAsync(response, new { error = message }, statusCode);
+        }
+
+        private static string ComputeETag(byte[] data)
+        {
+            using (SHA256 sha = SHA256.Create())
+            {
+                byte[] hash = sha.ComputeHash(data);
+                var sb = new StringBuilder(18);
+                sb.Append('"');
+                for (int i = 0; i < 8; i++)
+                {
+                    sb.Append(hash[i].ToString("x2"));
+                }
+                sb.Append('"');
+                return sb.ToString();
+            }
+        }
+
+        private static bool MatchesIfNoneMatch(RimApiRequest request, string etag)
+        {
+            string header = request?.Headers?["If-None-Match"];
+            if (string.IsNullOrWhiteSpace(header) || string.IsNullOrWhiteSpace(etag))
+                return false;
+
+            string trimmedHeader = header.Trim();
+            if (trimmedHeader == "*")
+                return true;
+
+            string[] candidates = trimmedHeader.Split(',');
+            for (int i = 0; i < candidates.Length; i++)
+            {
+                string candidate = candidates[i].Trim();
+                if (candidate.StartsWith("W/", StringComparison.OrdinalIgnoreCase))
+                {
+                    candidate = candidate.Substring(2).Trim();
+                }
+
+                if (string.Equals(candidate, etag, StringComparison.Ordinal))
+                    return true;
+            }
+
+            return false;
         }
 
         private static async Task ServeStaticFileAsync(RimApiContext context, string relativePath)

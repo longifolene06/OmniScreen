@@ -21,11 +21,13 @@ namespace Omniscreen
     public sealed class OmniscreenSettings : ModSettings
     {
         public bool enableFallbackPanels = true;
+        public string activeThemeId = "rimworld";
 
         public override void ExposeData()
         {
             base.ExposeData();
             Scribe_Values.Look(ref enableFallbackPanels, "enableFallbackPanels", true);
+            Scribe_Values.Look(ref activeThemeId, "activeThemeId", "rimworld");
         }
     }
 
@@ -69,6 +71,7 @@ namespace Omniscreen
                 port,
                 effectivePanels.Count,
                 PanelRegistry.ExplicitCount));
+            listing.Label($"Themes: {ThemeRegistry.GetThemes().Count}  |  Active: {ThemeRegistry.GetActiveThemeId()}  |  Bus clients: {EventBus.ClientCount}");
 
             if (listing.ButtonText("Omniscreen_RestartServerBtn".Translate()))
             {

@@ -17,6 +17,9 @@ namespace Omniscreen
         public string id { get; set; }
         public string title { get; set; }
         public string url { get; set; }
+        public string sourceMod { get; set; }
+        public bool? allowStyleInjection { get; set; }
+        public string adapterCssUrl { get; set; }
     }
 
     /// <summary>
@@ -32,6 +35,7 @@ namespace Omniscreen
 
         private static readonly object SyncRoot = new object();
         private static readonly List<PanelInfo> ExplicitPanels = new List<PanelInfo>();
+        private static readonly List<PanelInfo> DeclarativePanels = new List<PanelInfo>();
 
         private static DateTime _cachedConfigWriteTimeUtc = DateTime.MinValue;
         private static List<PanelInfo> _cachedConfigPanels = new List<PanelInfo>();
@@ -139,10 +143,68 @@ namespace Omniscreen
         }
 
         /// <summary>
-        /// 获取当前所有生效面板（主动注册优先；启用回退时合并 Config/panels.json 及默认 RimTalk 检测回退）。
+        /// 清空所有声明式扫描注册的面板（不会影响代码显式注册的面板）。
+        /// </summary>
+        public static void ClearDeclarative()
+        {
+            lock (SyncRoot)
+            {
+                DeclarativePanels.Clear();
+            }
+        }
+
+        /// <summary>
+        /// 注册或覆盖一条声明式面板（按加载顺序，后扫描到的 Mod 会覆盖先前的同 id 声明式面板）。
+        /// </summary>
+        public static void RegisterDeclarative(PanelInfo info)
+        {
+            if (info == null)
+                return;
+
+            string cleanId = info.id?.Trim();
+            string cleanUrl = info.url?.Trim();
+            if (string.IsNullOrEmpty(cleanId) || string.IsNullOrEmpty(cleanUrl))
+                return;
+
+            string cleanTitle = string.IsNullOrWhiteSpace(info.title) ? cleanId : info.title.Trim();
+
+            var entry = new PanelInfo
+            {
+                id = cleanId,
+                title = cleanTitle,
+                url = cleanUrl,
+                sourceMod = info.sourceMod,
+                allowStyleInjection = info.allowStyleInjection,
+                adapterCssUrl = info.adapterCssUrl
+            };
+
+            lock (SyncRoot)
+            {
+                int existingIndex = DeclarativePanels.FindIndex(
+                    p => string.Equals(p.id, cleanId, StringComparison.OrdinalIgnoreCase));
+
+                if (existingIndex >= 0)
+                {
+                    DeclarativePanels[existingIndex] = entry;
+                }
+                else
+                {
+                    DeclarativePanels.Add(entry);
+                }
+            }
+        }
+
+        /// <summary>
+        /// 获取当前所有生效面板：
+        /// 1. 代码显式注册 PanelRegistry.Register(...)（最高优先级）
+        /// 2. 声明式 &lt;Mod&gt;/OmniScreen/panels.json（后加载覆盖先加载的同 id 项）
+        /// 3. Mods/Omniscreen/Config/panels.json（仅当启用回退时）
+        /// 4. 默认 RimTalk 检测回退（仅当启用回退时）
         /// </summary>
         public static List<PanelInfo> GetPanels()
         {
+            DeclarativeScanner.EnsureScanned();
+
             var result = new List<PanelInfo>();
             var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -152,12 +214,15 @@ namespace Omniscreen
                 {
                     if (item != null && !string.IsNullOrEmpty(item.id) && seenIds.Add(item.id))
                     {
-                        result.Add(new PanelInfo
-                        {
-                            id = item.id,
-                            title = item.title,
-                            url = item.url
-                        });
+                        result.Add(CloneWithAdapter(item));
+                    }
+                }
+
+                foreach (PanelInfo decl in DeclarativePanels)
+                {
+                    if (decl != null && !string.IsNullOrEmpty(decl.id) && seenIds.Add(decl.id))
+                    {
+                        result.Add(CloneWithAdapter(decl));
                     }
                 }
             }
@@ -168,35 +233,47 @@ namespace Omniscreen
                 return result;
             }
 
-            // 1. 轻量级配置文件补充 (Mods/Omniscreen/Config/panels.json)，修改后无需重启游戏即可热生效
+            // 3. 轻量级配置文件补充 (Mods/Omniscreen/Config/panels.json)，修改后无需重启游戏即可热生效
             foreach (PanelInfo cfgItem in LoadConfigPanelsSafe())
             {
                 if (cfgItem != null && !string.IsNullOrEmpty(cfgItem.id) && seenIds.Add(cfgItem.id))
                 {
-                    result.Add(new PanelInfo
-                    {
-                        id = cfgItem.id,
-                        title = cfgItem.title,
-                        url = cfgItem.url
-                    });
+                    result.Add(CloneWithAdapter(cfgItem));
                 }
             }
 
-            // 2. 默认检测与空列表兜底机制：
-            //    当没有任何其他 Mod 主动注册（且配置文件为空/缺失），或检测到 RimTalkWebUI 已启用但尚未主动注册时，
+            // 4. 默认检测与空列表兜底机制：
+            //    当没有任何其他 Mod 注册（且配置文件为空/缺失），或检测到 RimTalkWebUI 已启用但尚未注册时，
             //    自动补充 /api/v1/rimtalk/ui 作为默认测试面板。
             if (!seenIds.Contains(DefaultRimTalkId) && (result.Count == 0 || IsRimTalkWebUiDetected()))
             {
                 seenIds.Add(DefaultRimTalkId);
-                result.Add(new PanelInfo
+                result.Add(CloneWithAdapter(new PanelInfo
                 {
                     id = DefaultRimTalkId,
                     title = DefaultRimTalkTitle,
                     url = DefaultRimTalkUrl
-                });
+                }));
             }
 
             return result;
+        }
+
+        private static PanelInfo CloneWithAdapter(PanelInfo src)
+        {
+            string adapterUrl = !string.IsNullOrEmpty(src.adapterCssUrl)
+                ? src.adapterCssUrl
+                : ThemeRegistry.GetAdapterCssUrl(src.id);
+
+            return new PanelInfo
+            {
+                id = src.id,
+                title = src.title,
+                url = src.url,
+                sourceMod = src.sourceMod,
+                allowStyleInjection = src.allowStyleInjection,
+                adapterCssUrl = adapterUrl
+            };
         }
 
         private static List<PanelInfo> LoadConfigPanelsSafe()

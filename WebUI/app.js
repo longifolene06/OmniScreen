@@ -15,11 +15,13 @@
   'use strict';
 
   const STORAGE_KEY = 'omniscreen.workspace.v1';
+  const PROFILES_KEY = 'omniscreen.profiles.v1';
   const OMNI_THEME_KEY = 'omniscreen_theme';
+  const OMNI_THEME_SCHEME_KEY = 'omniscreen_theme_scheme';
   const RIMTALK_THEME_KEY = 'rimtalk_webui_theme';
   const OMNI_SYNC_CHILD_KEY = 'omniscreen_sync_child_theme';
   const DEFAULT_THEME_ID = 'rimworld';
-  const THEME_META = {
+  const BUILTIN_THEME_META = {
     rimworld: 'dark',
     discord: 'dark',
     monolyn: 'dark',
@@ -28,6 +30,8 @@
     milira: 'light',
     kurin: 'dark'
   };
+  const THEME_META = Object.assign({}, BUILTIN_THEME_META);
+  const PROFILE_SLOT_COUNT = 3;
 
   const SCHEMA_VERSION = 4;
   const SAVE_DEBOUNCE_MS = 120;
@@ -76,6 +80,27 @@
       syncChildThemeLabel: '联动内嵌子页面配色',
       syncChildThemeTip: '切换配色时自动同步给内嵌的 RimTalk 等同源子窗口',
       resetUiPrefsDoneToast: '已恢复默认 RimWorld 界面外观',
+      healthConnectingTip: '正在连接 RIMAPI 事件总线...',
+      healthConnectedTip: 'RIMAPI 已连接 · 游戏状态: {0}（点击同步面板与主题）',
+      healthDisconnectedTip: 'RIMAPI 连接断开 — 点击重连并同步',
+      lockLayoutOffTip: '锁定窗口布局（防止误拖或缩放）',
+      lockLayoutOnTip: '窗口布局已锁定（点击解锁）',
+      lockLayoutOnToast: '已锁定窗口布局',
+      lockLayoutOffToast: '已解锁窗口布局',
+      ctxStyleInjectOn: '注入主题样式 ✓',
+      ctxStyleInjectOff: '注入主题样式',
+      ctxStyleInjectHint: '关闭后保护小地图/图表等自定义画布不被换肤',
+      profileDefault0: '日常',
+      profileDefault1: '战斗',
+      profileDefault2: '副屏',
+      profileSwitchedToast: '已切换到预设：{0}',
+      profileRenamePrompt: '重命名工作区预设：',
+      exportProfileBtn: '导出',
+      exportProfileTip: '导出当前工作区预设为 JSON',
+      importProfileBtn: '导入',
+      importProfileTip: '从 JSON 文件导入工作区预设',
+      importProfileOkToast: '已导入工作区预设',
+      importProfileErrToast: '导入失败：无效的预设 JSON 文件',
       popoutBtn: '独立小窗 ↗',
       popoutBtnTip: '弹出无地址栏/无书签栏的极简悬浮工作台小窗',
       customModalTitle: '添加自定义窗口',
@@ -158,6 +183,27 @@
       syncChildThemeLabel: 'Sync Embedded Panel Theme',
       syncChildThemeTip: 'Automatically sync color palette with embedded RimTalk and same-origin panels',
       resetUiPrefsDoneToast: 'Restored default RimWorld appearance',
+      healthConnectingTip: 'Connecting to RIMAPI event bus...',
+      healthConnectedTip: 'RIMAPI connected · State: {0} (click to sync)',
+      healthDisconnectedTip: 'RIMAPI disconnected — click to reconnect',
+      lockLayoutOffTip: 'Lock window layout (prevent accidental drag/resize)',
+      lockLayoutOnTip: 'Window layout locked (click to unlock)',
+      lockLayoutOnToast: 'Window layout locked',
+      lockLayoutOffToast: 'Window layout unlocked',
+      ctxStyleInjectOn: 'Inject Theme CSS ✓',
+      ctxStyleInjectOff: 'Inject Theme CSS',
+      ctxStyleInjectHint: 'Disable to preserve custom canvas/minimap visuals',
+      profileDefault0: 'Daily',
+      profileDefault1: 'Combat',
+      profileDefault2: 'Side',
+      profileSwitchedToast: 'Switched to preset: {0}',
+      profileRenamePrompt: 'Rename workspace preset:',
+      exportProfileBtn: 'Export',
+      exportProfileTip: 'Export current workspace preset as JSON',
+      importProfileBtn: 'Import',
+      importProfileTip: 'Import workspace preset from JSON file',
+      importProfileOkToast: 'Workspace preset imported',
+      importProfileErrToast: 'Import failed: invalid preset JSON file',
       popoutBtn: 'Popout ↗',
       popoutBtnTip: 'Open workspace in a minimal chromeless popup window',
       customModalTitle: 'Add Custom Window',
@@ -305,15 +351,28 @@
   let lastChipClickId = null;
   let lastChipClickTime = 0;
   let showSlimTitlebar = false;
+  let layoutLocked = false;
   let currentThemeId =
     document.documentElement.getAttribute('data-theme') || DEFAULT_THEME_ID;
-  if (!THEME_META[currentThemeId]) {
+  if (!THEME_META[currentThemeId] && !/^[a-z0-9_-]{1,64}$/.test(currentThemeId)) {
     currentThemeId = DEFAULT_THEME_ID;
   }
   let syncChildTheme = true;
   try {
     syncChildTheme = window.localStorage.getItem(OMNI_SYNC_CHILD_KEY) !== '0';
   } catch (_) {}
+  const externalThemesMap = new Map(); // themeId -> ThemeManifest
+  let adaptersMap = {}; // panelId -> css string
+  let activeProfileSlot = 0;
+  let profileSlots = null;
+  let lastProgramState = 'unknown';
+  let lastSaveKey = '';
+  let busStatus = 'connecting';
+  let busWorker = null;
+  let busPort = null;
+  let busEventSource = null;
+  let busReconnectTimer = null;
+  const childBusSubs = new Map(); // winId -> Set<topic>
   let isBootstrapping = true;
   let isDormantAfterPopout = false;
   let saveTimerId = null;
@@ -356,19 +415,26 @@
   const snapPreviewEl = document.getElementById('omni-snap-preview');
 
   const panelStripEl = document.getElementById('panel-strip');
+  const btnHealthStatus = document.getElementById('btn-health-status');
   const btnRefreshRegistry = document.getElementById('btn-refresh-registry');
   const btnArrangeCascade = document.getElementById('btn-arrange-cascade');
   const btnArrangeVertical = document.getElementById('btn-arrange-vertical');
   const btnArrangeHorizontal = document.getElementById('btn-arrange-horizontal');
   const btnToggleChrome = document.getElementById('btn-toggle-chrome');
+  const btnLockLayout = document.getElementById('btn-lock-layout');
   const btnAddCustom = document.getElementById('btn-add-custom');
   const btnResetLayout = document.getElementById('btn-reset-layout');
   const btnUiSettings = document.getElementById('btn-ui-settings');
   const btnPopoutWindow = document.getElementById('btn-popout-window');
 
   const uiSettingsPopover = document.getElementById('ui-settings-popover');
+  const themeGridEl = document.getElementById('theme-grid');
   const btnResetUiPrefs = document.getElementById('btn-reset-ui-prefs');
   const chkSyncChildTheme = document.getElementById('chk-sync-child-theme');
+  const profileSlotsEl = document.getElementById('omni-profile-slots');
+  const btnExportProfile = document.getElementById('btn-export-profile');
+  const btnImportProfile = document.getElementById('btn-import-profile');
+  const inputImportProfile = document.getElementById('input-import-profile');
 
   const modalCustom = document.getElementById('modal-custom-page');
   const modalCustomTitleEl = document.getElementById('modal-custom-title');
@@ -388,15 +454,18 @@
   const contextMenuEl = document.getElementById('omni-context-menu');
   const toastEl = document.getElementById('omni-toast');
 
-  function resolvePanelsApiUrl() {
+  function resolveApiBaseUrl() {
     const pathname = window.location.pathname || '';
     const marker = '/api/v1/omniscreen';
     const idx = pathname.toLowerCase().indexOf(marker);
     if (idx >= 0) {
-      const prefix = pathname.slice(0, idx + marker.length);
-      return prefix + '/panels';
+      return pathname.slice(0, idx + marker.length);
     }
-    return '/api/v1/omniscreen/panels';
+    return '/api/v1/omniscreen';
+  }
+
+  function resolvePanelsApiUrl() {
+    return resolveApiBaseUrl() + '/panels';
   }
 
   function normalizeAndValidateUrl(rawUrl) {
@@ -484,12 +553,192 @@
     });
   }
 
+  function applyLayoutLockUI() {
+    document.body.classList.toggle('is-layout-locked', Boolean(layoutLocked));
+    if (btnLockLayout) {
+      btnLockLayout.classList.toggle('is-active', Boolean(layoutLocked));
+      btnLockLayout.setAttribute('aria-pressed', layoutLocked ? 'true' : 'false');
+      btnLockLayout.title = layoutLocked ? t('lockLayoutOnTip') : t('lockLayoutOffTip');
+    }
+  }
+
+  function updateHealthIndicator(state, detail) {
+    busStatus = state;
+    if (!btnHealthStatus) return;
+    btnHealthStatus.classList.remove('is-connected', 'is-connecting', 'is-disconnected');
+    if (state === 'connected') {
+      btnHealthStatus.classList.add('is-connected');
+      btnHealthStatus.title = t('healthConnectedTip', detail || lastProgramState || 'Ready');
+    } else if (state === 'connecting') {
+      btnHealthStatus.classList.add('is-connecting');
+      btnHealthStatus.title = t('healthConnectingTip');
+    } else {
+      btnHealthStatus.classList.add('is-disconnected');
+      btnHealthStatus.title = t('healthDisconnectedTip');
+    }
+  }
+
   function syncThemeCardsUI() {
     document.querySelectorAll('.theme-card[data-theme-option]').forEach(function (card) {
       const isMatch = card.getAttribute('data-theme-option') === currentThemeId;
       card.classList.toggle('active', isMatch);
       card.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
     });
+  }
+
+  function buildTokensCssDeclarations(tokens) {
+    if (!tokens || typeof tokens !== 'object') return '';
+    const lines = [];
+    Object.keys(tokens).forEach(function (k) {
+      const key = String(k).trim();
+      const val = String(tokens[k]).trim();
+      if (/^--[a-zA-Z0-9_-]+$/.test(key) && val && val.indexOf(';') < 0 && val.indexOf('}') < 0) {
+        lines.push('  ' + key + ': ' + val + ';');
+      }
+    });
+    return lines.join('\n');
+  }
+
+  function rebuildDynamicThemeDefsStyle() {
+    const id = 'omni-dynamic-theme-defs';
+    let styleEl = document.getElementById(id);
+    const chunks = [];
+    externalThemesMap.forEach(function (manifest) {
+      if (!manifest || !manifest.id || BUILTIN_THEME_META[manifest.id]) return;
+      const safeId = String(manifest.id).replace(/[^a-zA-Z0-9_-]/g, '');
+      if (!safeId) return;
+      const decls = buildTokensCssDeclarations(manifest.tokens);
+      if (decls) {
+        chunks.push('[data-theme="' + safeId + '"] {\n' + decls + '\n}');
+      }
+      if (manifest.extraCss && typeof manifest.extraCss === 'string') {
+        chunks.push(manifest.extraCss);
+      }
+    });
+    if (chunks.length === 0) {
+      if (styleEl) styleEl.remove();
+      return;
+    }
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = id;
+      document.head.appendChild(styleEl);
+    }
+    styleEl.textContent = chunks.join('\n\n');
+  }
+
+  function renderExternalThemeCards() {
+    if (!themeGridEl) return;
+    themeGridEl.querySelectorAll('.theme-card[data-theme-external="1"]').forEach(function (el) {
+      el.remove();
+    });
+    externalThemesMap.forEach(function (manifest) {
+      if (!manifest || !manifest.id || BUILTIN_THEME_META[manifest.id]) return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'theme-card';
+      btn.setAttribute('data-theme-option', manifest.id);
+      btn.setAttribute('data-theme-external', '1');
+      const label =
+        ACTIVE_LOCALE === 'zh'
+          ? manifest.name || manifest.nameEn || manifest.id
+          : manifest.nameEn || manifest.name || manifest.id;
+      btn.title = label;
+      btn.setAttribute('aria-label', label);
+      btn.setAttribute('aria-pressed', manifest.id === currentThemeId ? 'true' : 'false');
+
+      const bar = document.createElement('div');
+      bar.className = 'theme-swatch-bar';
+      const sw = manifest.swatch || {};
+      if (sw.bg) bar.style.background = sw.bg;
+      if (sw.border) bar.style.borderColor = sw.border;
+      bar.style.borderRadius = sw.btnRadius || '2px';
+
+      const dotsWrap = document.createElement('span');
+      dotsWrap.className = 'ts-dots';
+      const dotColors = Array.isArray(sw.dots) && sw.dots.length > 0
+        ? sw.dots
+        : ['#e6e6e6', '#7b6036'];
+      dotColors.slice(0, 4).forEach(function (colorVal) {
+        const d = document.createElement('span');
+        d.className = 'ts-dot';
+        d.style.background = String(colorVal);
+        dotsWrap.appendChild(d);
+      });
+
+      const miniBtn = document.createElement('span');
+      miniBtn.className = 'ts-btn';
+      if (sw.btnImageUrl) {
+        miniBtn.classList.add('has-image');
+        if (sw.btnBg) miniBtn.style.backgroundColor = String(sw.btnBg);
+        miniBtn.style.backgroundImage = 'url("' + String(sw.btnImageUrl).replace(/"/g, '%22') + '")';
+      } else {
+        if (sw.btnBg) miniBtn.style.background = String(sw.btnBg);
+        if (sw.btnBorder) miniBtn.style.borderColor = String(sw.btnBorder);
+      }
+      if (sw.btnRadius) miniBtn.style.borderRadius = String(sw.btnRadius);
+      if (sw.btnClipPath) miniBtn.style.clipPath = String(sw.btnClipPath);
+
+      bar.appendChild(dotsWrap);
+      bar.appendChild(miniBtn);
+      btn.appendChild(bar);
+
+      const check = document.createElement('span');
+      check.className = 'theme-card-check';
+      check.setAttribute('aria-hidden', 'true');
+      check.innerHTML =
+        '<svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="2 6 5 9 10 3"/></svg>';
+      btn.appendChild(check);
+
+      btn.addEventListener('click', function () {
+        applyTheme(manifest.id, true, false);
+      });
+
+      themeGridEl.appendChild(btn);
+    });
+    syncThemeCardsUI();
+  }
+
+  function getActiveThemeManifest() {
+    if (externalThemesMap.has(currentThemeId)) {
+      return externalThemesMap.get(currentThemeId);
+    }
+    return null;
+  }
+
+  function buildInjectedThemeCss(themeId, manifest, adapterCss) {
+    const parts = [];
+    const safeId = String(themeId || '').replace(/[^a-zA-Z0-9_-]/g, '');
+    const tokens = manifest && manifest.tokens ? manifest.tokens : null;
+    if (tokens) {
+      const decls = buildTokensCssDeclarations(tokens);
+      if (decls) {
+        parts.push(':root, [data-theme="' + safeId + '"] {\n' + decls + '\n}');
+      }
+    }
+    if (manifest && manifest.extraCss && typeof manifest.extraCss === 'string') {
+      parts.push(manifest.extraCss);
+    }
+    // 对非内置主题或未适配按钮的第三方页面补充通用语义表面与按钮覆写规则
+    if (tokens && !BUILTIN_THEME_META[themeId]) {
+      const bgPri = tokens['--bg-primary'] || '';
+      const bgLog = tokens['--bg-log'] || tokens['--bg-canvas'] || bgPri;
+      const textNorm = tokens['--text-normal'] || '';
+      const btnBg = tokens['--btn-bg'] || '';
+      const btnText = tokens['--btn-text'] || '';
+      const btnBorder = tokens['--btn-border'] || '';
+      if (bgPri && textNorm) {
+        parts.push(
+          'body { background-color: ' + bgPri + '; color: ' + textNorm + '; }\n' +
+          (bgLog ? '#dialogue-list, .chat-container { background-color: ' + bgLog + '; }\n' : '') +
+          (btnBg ? 'button:not(.theme-card):not(.layout-card) { background: ' + btnBg + '; color: ' + (btnText || textNorm) + (btnBorder ? '; border-color: ' + btnBorder : '') + '; }' : '')
+        );
+      }
+    }
+    if (adapterCss && typeof adapterCss === 'string' && adapterCss.trim()) {
+      parts.push(adapterCss);
+    }
+    return parts.join('\n\n');
   }
 
   function positionUiSettingsPopover() {
@@ -529,46 +778,130 @@
     }
   }
 
-  function syncSingleIframeTheme(iframe) {
-    if (!syncChildTheme || !iframe) return;
+  function syncSingleIframeTheme(winOrIframe) {
+    if (!winOrIframe) return;
+    const winRecord = winOrIframe && winOrIframe.iframe ? winOrIframe : null;
+    const iframe = winRecord ? winRecord.iframe : winOrIframe;
+    if (!iframe) return;
+
+    const winId = winRecord ? winRecord.id : '';
+    const allowInject = winRecord ? winRecord.styleInject !== false : true;
     const scheme = THEME_META[currentThemeId] || 'dark';
+    const manifest = getActiveThemeManifest();
+    const adapterCss = winId && adaptersMap[winId] ? adaptersMap[winId] : '';
+    const isBuiltin = Boolean(BUILTIN_THEME_META[currentThemeId]);
+
     try {
       const cw = iframe.contentWindow;
       if (!cw) return;
-      try {
-        if (typeof cw.applyTheme === 'function') {
-          cw.applyTheme(currentThemeId, false);
-        } else if (cw.document && cw.document.documentElement) {
-          cw.document.documentElement.setAttribute('data-theme', currentThemeId);
-          cw.document.documentElement.setAttribute('data-color-scheme', scheme);
-        }
-        if (cw.document && cw.document.body) {
-          cw.document.body.classList.add('embedded-mode');
-        }
-      } catch (_) {}
-      cw.postMessage(
-        {
-          type: 'omniscreen:theme-change',
-          theme: currentThemeId,
-          colorScheme: scheme
-        },
-        '*'
-      );
+
+      if (syncChildTheme && allowInject) {
+        try {
+          if (cw.document && cw.document.body) {
+            cw.document.body.classList.add('embedded-mode');
+          }
+          if (isBuiltin && typeof cw.applyTheme === 'function') {
+            cw.applyTheme(currentThemeId, false);
+          } else if (cw.document && cw.document.documentElement) {
+            cw.document.documentElement.setAttribute('data-theme', currentThemeId);
+            cw.document.documentElement.setAttribute('data-color-scheme', scheme);
+          }
+
+          if (cw.document && cw.document.head) {
+            const styleId = 'omniscreen-injected-theme';
+            const existingStyle = cw.document.getElementById(styleId);
+            const hasNativeApply = isBuiltin && typeof cw.applyTheme === 'function';
+            const shouldInject = !hasNativeApply || Boolean(adapterCss);
+
+            if (shouldInject) {
+              const cssText = buildInjectedThemeCss(currentThemeId, manifest, adapterCss);
+              if (cssText.trim()) {
+                const st = existingStyle || cw.document.createElement('style');
+                st.id = styleId;
+                st.textContent = cssText;
+                if (!existingStyle) {
+                  cw.document.head.appendChild(st);
+                }
+              } else if (existingStyle) {
+                existingStyle.remove();
+              }
+            } else if (existingStyle) {
+              existingStyle.remove();
+            }
+          }
+        } catch (_) {}
+
+        cw.postMessage(
+          {
+            type: 'omniscreen:theme-change',
+            theme: currentThemeId,
+            colorScheme: scheme,
+            tokens: manifest && manifest.tokens ? manifest.tokens : null,
+            extraCss: manifest && manifest.extraCss ? manifest.extraCss : '',
+            adapterCss: adapterCss || ''
+          },
+          '*'
+        );
+      } else {
+        try {
+          if (cw.document) {
+            const injected = cw.document.getElementById('omniscreen-injected-theme');
+            if (injected) injected.remove();
+          }
+        } catch (_) {}
+      }
     } catch (_) {}
   }
 
   function broadcastThemeToAllIframes() {
-    if (!syncChildTheme) return;
     windowStack.forEach(function (w) {
       if (w && w.iframe) {
-        syncSingleIframeTheme(w.iframe);
+        syncSingleIframeTheme(w);
       }
     });
   }
 
-  function applyTheme(themeId, persist, fromStorageEvent) {
+  function notifyWindowVisibility(win) {
+    if (!win || !win.iframe) return;
+    const state = document.hidden ? 'hidden' : win.minimized ? 'minimized' : 'visible';
+    const hidden = state !== 'visible';
+    try {
+      const cw = win.iframe.contentWindow;
+      if (!cw) return;
+      cw.postMessage(
+        {
+          type: 'omniscreen:visibility',
+          panelId: win.id,
+          state: state,
+          hidden: hidden
+        },
+        '*'
+      );
+      try {
+        if (cw.document && cw.document.documentElement) {
+          cw.document.documentElement.setAttribute('data-omni-visibility', state);
+          cw.document.dispatchEvent(
+            new CustomEvent('omniscreen:visibility', {
+              detail: { panelId: win.id, state: state, hidden: hidden }
+            })
+          );
+        }
+      } catch (_) {}
+    } catch (_) {}
+  }
+
+  function notifyAllWindowsVisibility() {
+    windowStack.forEach(function (w) {
+      notifyWindowVisibility(w);
+    });
+  }
+
+  function applyTheme(themeId, persist, fromRemoteOrStorage) {
     const normalized = typeof themeId === 'string' ? themeId.trim().toLowerCase() : '';
-    const target = THEME_META[normalized] ? normalized : DEFAULT_THEME_ID;
+    const target =
+      THEME_META[normalized] || externalThemesMap.has(normalized)
+        ? normalized
+        : DEFAULT_THEME_ID;
     const scheme = THEME_META[target] || 'dark';
     currentThemeId = target;
 
@@ -580,10 +913,11 @@
       positionUiSettingsPopover();
     }
 
-    if (persist && !fromStorageEvent) {
+    if (persist && !fromRemoteOrStorage) {
       try {
         window.localStorage.setItem(OMNI_THEME_KEY, target);
-        if (syncChildTheme) {
+        window.localStorage.setItem(OMNI_THEME_SCHEME_KEY, scheme);
+        if (syncChildTheme && BUILTIN_THEME_META[target]) {
           window.localStorage.setItem(RIMTALK_THEME_KEY, target);
         }
       } catch (_) {}
@@ -593,6 +927,13 @@
           url.searchParams.set('theme', target);
           window.history.replaceState(null, '', url.toString());
         }
+      } catch (_) {}
+      try {
+        fetch(resolveApiBaseUrl() + '/theme', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: target })
+        }).catch(function () {});
       } catch (_) {}
     }
 
@@ -830,6 +1171,7 @@
     syncStackOrderAndFocus();
     renderToolbarStrip();
     syncEmptyDesktopWatermark();
+    notifyWindowVisibility(win);
     scheduleSaveWorkspace();
   }
 
@@ -871,6 +1213,7 @@
       windowStack.splice(idx, 1);
     }
     windowsMap.delete(winId);
+    childBusSubs.delete(winId);
 
     try {
       win.iframe.src = 'about:blank';
@@ -894,6 +1237,7 @@
    * 8 向边框与角落自由缩放引擎（PointerEvent + 物理像素取整，对边严格锚定不漂移）
    */
   function startWindowResizeGesture(ev, win, dir, handleEl) {
+    if (layoutLocked) return;
     if (ev.button !== 0) return;
     ev.preventDefault();
     ev.stopPropagation();
@@ -985,6 +1329,7 @@
    * Windows 11 风格窗口移动 + 大屏幕边缘半屏/四分屏 Aero Snap + 拖离自动缩回原尺寸
    */
   function startWindowMoveGesture(ev, win) {
+    if (layoutLocked) return;
     if (ev.button !== 0) return;
     if (ev.target && typeof ev.target.closest === 'function' && ev.target.closest('button')) {
       return;
@@ -1323,6 +1668,7 @@
     };
 
     const onDblClick = function (ev) {
+      if (layoutLocked) return;
       if (ev.target && typeof ev.target.closest === 'function' && ev.target.closest('button')) {
         return;
       }
@@ -1349,7 +1695,8 @@
 
     const onIframeLoad = function () {
       tryAttachSameOriginFocusHook();
-      syncSingleIframeTheme(iframe);
+      syncSingleIframeTheme(winRecord);
+      notifyWindowVisibility(winRecord);
     };
 
     pillZone.addEventListener('pointerdown', onDragDown);
@@ -1377,6 +1724,7 @@
       snapZone: opts.snapZone || null,
       maximized: Boolean(opts.maximized),
       minimized: Boolean(opts.minimized),
+      styleInject: opts.styleInject !== false,
       setTitle: function (nextTitle) {
         currentTitle = nextTitle || winId;
         winRecord.title = currentTitle;
@@ -1727,6 +2075,15 @@
           setWindowMinimized(item.id, true);
         });
       }
+      addMenuItem(
+        liveWin.styleInject !== false ? t('ctxStyleInjectOn') : t('ctxStyleInjectOff'),
+        SVG_EDIT,
+        function () {
+          liveWin.styleInject = liveWin.styleInject === false;
+          syncSingleIframeTheme(liveWin);
+          scheduleSaveWorkspace();
+        }
+      );
       addMenuItem(t('winCloseTip'), SVG_CLOSE, function () {
         closeWindow(item.id);
       });
@@ -1796,7 +2153,8 @@
       freeBox: extra.freeBox || null,
       snapZone: extra.snapZone || null,
       maximized: Boolean(extra.maximized),
-      minimized: Boolean(extra.minimized)
+      minimized: Boolean(extra.minimized),
+      styleInject: extra.styleInject !== undefined ? Boolean(extra.styleInject) : panelDef.allowStyleInjection !== false
     });
 
     syncStackOrderAndFocus();
@@ -2039,7 +2397,8 @@
             typeof raw.title === 'string' && raw.title.trim()
               ? raw.title.trim()
               : id,
-          url: urlCheck.url
+          url: urlCheck.url,
+          allowStyleInjection: raw.allowStyleInjection !== false
         });
       }
 
@@ -2096,7 +2455,8 @@
           freeBox: w.freeBox ? { ...w.freeBox } : { ...w.box },
           snapZone: w.snapZone || null,
           maximized: Boolean(w.maximized),
-          minimized: Boolean(w.minimized)
+          minimized: Boolean(w.minimized),
+          styleInject: w.styleInject !== false
         };
       });
 
@@ -2104,6 +2464,7 @@
         version: SCHEMA_VERSION,
         savedAt: Date.now(),
         showSlimTitlebar: Boolean(showSlimTitlebar),
+        layoutLocked: Boolean(layoutLocked),
         titleOverrides: { ...titleOverrides },
         customPanels: customPanels.map(function (p) {
           return { id: p.id, title: p.title, url: p.url };
@@ -2111,6 +2472,10 @@
         windows: serializedWindows
       };
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+      if (profileSlots && profileSlots[activeProfileSlot]) {
+        profileSlots[activeProfileSlot].workspaceSnapshot = snapshot;
+        saveProfilesStore();
+      }
     } catch (err) {
       console.warn('[OmniScreen] Failed to save workspace to localStorage:', err);
     }
@@ -2259,7 +2624,9 @@
       }
 
       showSlimTitlebar = Boolean(parsed.showSlimTitlebar);
+      layoutLocked = Boolean(parsed.layoutLocked);
       applyChromeModeUI();
+      applyLayoutLockUI();
       titleOverrides = parseSavedTitleOverrides(parsed.titleOverrides);
       customPanels = parseSavedCustomPanels(parsed.customPanels);
       const customById = new Map(
@@ -2306,7 +2673,8 @@
           freeBox: w.freeBox && typeof w.freeBox === 'object' ? w.freeBox : null,
           snapZone: typeof w.snapZone === 'string' ? w.snapZone : null,
           maximized: Boolean(w.maximized),
-          minimized: Boolean(w.minimized)
+          minimized: Boolean(w.minimized),
+          styleInject: w.styleInject !== false
         });
       }
 
@@ -2348,8 +2716,11 @@
       customPanels = [];
       titleOverrides = {};
       showSlimTitlebar = false;
+      layoutLocked = false;
       applyChromeModeUI();
+      applyLayoutLockUI();
       floatCascadeIndex = 0;
+      childBusSubs.clear();
       clearAllWindows();
       try {
         window.localStorage.removeItem(STORAGE_KEY);
@@ -2590,6 +2961,7 @@
     btnRefreshRegistry.addEventListener('click', function () {
       triggerSpinFeedback(btnRefreshRegistry);
       fetchRegisteredPanels(true);
+      fetchThemeRegistry();
     });
 
     btnArrangeCascade.addEventListener('click', function () {
@@ -2602,15 +2974,53 @@
       arrangeWindows('horizontal');
     });
 
-    btnToggleChrome.addEventListener('click', function () {
-      showSlimTitlebar = !showSlimTitlebar;
-      applyChromeModeUI();
-      if (uiSettingsPopover && uiSettingsPopover.classList.contains('open')) {
-        positionUiSettingsPopover();
-      }
-      scheduleSaveWorkspace();
-      showToast(showSlimTitlebar ? t('chromeOnToast') : t('chromeOffToast'));
-    });
+    if (btnToggleChrome) {
+      btnToggleChrome.addEventListener('click', function () {
+        showSlimTitlebar = !showSlimTitlebar;
+        applyChromeModeUI();
+        if (uiSettingsPopover && uiSettingsPopover.classList.contains('open')) {
+          positionUiSettingsPopover();
+        }
+        scheduleSaveWorkspace();
+        showToast(showSlimTitlebar ? t('chromeOnToast') : t('chromeOffToast'));
+      });
+    }
+
+    if (btnLockLayout) {
+      btnLockLayout.addEventListener('click', function () {
+        layoutLocked = !layoutLocked;
+        applyLayoutLockUI();
+        scheduleSaveWorkspace();
+        showToast(layoutLocked ? t('lockLayoutOnToast') : t('lockLayoutOffToast'));
+      });
+    }
+
+    if (btnHealthStatus) {
+      btnHealthStatus.addEventListener('click', function () {
+        updateHealthIndicator('connecting');
+        connectEventBus();
+        fetchRegisteredPanels(true);
+        fetchThemeRegistry();
+        probeHealthOnce();
+      });
+    }
+
+    if (btnExportProfile) {
+      btnExportProfile.addEventListener('click', exportCurrentProfileJson);
+    }
+
+    if (btnImportProfile && inputImportProfile) {
+      btnImportProfile.addEventListener('click', function () {
+        inputImportProfile.value = '';
+        inputImportProfile.click();
+      });
+      inputImportProfile.addEventListener('change', function () {
+        const file = inputImportProfile.files && inputImportProfile.files[0];
+        if (file) {
+          importProfileFromFile(file);
+        }
+      });
+    }
 
     if (btnUiSettings) {
       btnUiSettings.addEventListener('click', toggleUiSettingsPopover);
@@ -2845,6 +3255,27 @@
       }
     });
 
+    // 接收内嵌 bridge.js 子页面发来的主题切换请求与总线订阅
+    window.addEventListener('message', function (ev) {
+      const msg = ev && ev.data;
+      if (!msg || typeof msg !== 'object' || !msg.type) return;
+      if (msg.type === 'omniscreen:request-theme' && typeof msg.theme === 'string') {
+        applyTheme(msg.theme, true, false);
+        return;
+      }
+      if (msg.type === 'omniscreen:bus-subscribe' && typeof msg.topic === 'string') {
+        const sender = ev.source;
+        windowStack.forEach(function (w) {
+          if (w && w.iframe && w.iframe.contentWindow === sender) {
+            if (!childBusSubs.has(w.id)) {
+              childBusSubs.set(w.id, new Set());
+            }
+            childBusSubs.get(w.id).add(msg.topic);
+          }
+        });
+      }
+    });
+
     // 兜底监听：当某个尚未加载完的 iframe 获得浏览器焦点时，自动将其窗口提至顶层
     window.addEventListener('blur', function () {
       closeContextMenu();
@@ -2870,6 +3301,7 @@
         showSnapPreview(null);
         endGlobalDragShield();
       }
+      notifyAllWindowsVisibility();
     });
 
     window.addEventListener('resize', function () {
@@ -2896,20 +3328,418 @@
       if (pendingSave) {
         saveWorkspaceNow();
       }
+      disconnectEventBus();
     });
+  }
+
+  /* ==========================================================================
+     v1.2.0: 外部主题注册表拉取、多工作区预设、全局健康灯与统一事件总线中继
+     ========================================================================== */
+  async function fetchThemeRegistry() {
+    try {
+      const resp = await fetch(resolveApiBaseUrl() + '/themes', {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        cache: 'no-store'
+      });
+      if (!resp.ok) return false;
+      const payload = await resp.json();
+      const data = payload && payload.data ? payload.data : payload;
+      if (!data || typeof data !== 'object') return false;
+
+      if (data.adapters && typeof data.adapters === 'object') {
+        adaptersMap = data.adapters;
+      }
+
+      if (Array.isArray(data.themes)) {
+        externalThemesMap.clear();
+        data.themes.forEach(function (th) {
+          if (!th || typeof th !== 'object' || !th.id) return;
+          const id = String(th.id).trim().toLowerCase();
+          if (!id) return;
+          THEME_META[id] = th.colorScheme === 'light' ? 'light' : 'dark';
+          externalThemesMap.set(id, Object.assign({}, th, { id: id }));
+        });
+        rebuildDynamicThemeDefsStyle();
+        renderExternalThemeCards();
+      }
+
+      const urlHasTheme = new URLSearchParams(window.location.search).has('theme');
+      const localTheme = window.localStorage.getItem(OMNI_THEME_KEY);
+      if (
+        !urlHasTheme &&
+        !localTheme &&
+        typeof data.activeThemeId === 'string' &&
+        (THEME_META[data.activeThemeId] || externalThemesMap.has(data.activeThemeId))
+      ) {
+        applyTheme(data.activeThemeId, false, true);
+      } else {
+        broadcastThemeToAllIframes();
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function defaultProfileName(idx) {
+    return t('profileDefault' + idx);
+  }
+
+  function loadProfilesStore() {
+    try {
+      const raw = window.localStorage.getItem(PROFILES_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.slots) && parsed.slots.length === PROFILE_SLOT_COUNT) {
+          activeProfileSlot = Math.max(
+            0,
+            Math.min(PROFILE_SLOT_COUNT - 1, Number(parsed.activeSlot) || 0)
+          );
+          profileSlots = parsed.slots.map(function (s, i) {
+            return {
+              name: s && typeof s.name === 'string' && s.name.trim() ? s.name.trim().slice(0, 18) : defaultProfileName(i),
+              workspaceSnapshot: s && s.workspaceSnapshot && typeof s.workspaceSnapshot === 'object' ? s.workspaceSnapshot : null
+            };
+          });
+          return;
+        }
+      }
+    } catch (_) {}
+    activeProfileSlot = 0;
+    profileSlots = [0, 1, 2].map(function (i) {
+      return { name: defaultProfileName(i), workspaceSnapshot: null };
+    });
+    try {
+      const currentRaw = window.localStorage.getItem(STORAGE_KEY);
+      if (currentRaw) {
+        profileSlots[0].workspaceSnapshot = JSON.parse(currentRaw);
+      }
+    } catch (_) {}
+    saveProfilesStore();
+  }
+
+  function saveProfilesStore() {
+    if (!profileSlots) return;
+    try {
+      window.localStorage.setItem(
+        PROFILES_KEY,
+        JSON.stringify({
+          activeSlot: activeProfileSlot,
+          slots: profileSlots
+        })
+      );
+    } catch (_) {}
+  }
+
+  function renderProfileSlotsUI() {
+    if (!profileSlotsEl || !profileSlots) return;
+    const pills = profileSlotsEl.querySelectorAll('.omni-profile-pill');
+    pills.forEach(function (btn, idx) {
+      const slot = profileSlots[idx];
+      if (!slot) return;
+      btn.textContent = (idx + 1) + ' ' + slot.name;
+      btn.classList.toggle('is-active', idx === activeProfileSlot);
+      btn.setAttribute('aria-pressed', idx === activeProfileSlot ? 'true' : 'false');
+    });
+  }
+
+  function applyWorkspaceSnapshotObject(snapshotObj) {
+    isBootstrapping = true;
+    try {
+      clearAllWindows();
+      childBusSubs.clear();
+      if (!snapshotObj || !Array.isArray(snapshotObj.windows)) {
+        customPanels = [];
+        titleOverrides = {};
+        showSlimTitlebar = false;
+        layoutLocked = false;
+        applyChromeModeUI();
+        applyLayoutLockUI();
+        applyDefaultLayout();
+      } else {
+        showSlimTitlebar = Boolean(snapshotObj.showSlimTitlebar);
+        layoutLocked = Boolean(snapshotObj.layoutLocked);
+        applyChromeModeUI();
+        applyLayoutLockUI();
+        titleOverrides = parseSavedTitleOverrides(snapshotObj.titleOverrides);
+        customPanels = parseSavedCustomPanels(snapshotObj.customPanels);
+        const customById = new Map(customPanels.map(function (cp) { return [cp.id, cp]; }));
+        snapshotObj.windows.forEach(function (w) {
+          if (!w || !w.id || !w.url) return;
+          const urlCheck = normalizeAndValidateUrl(w.url);
+          if (!urlCheck.ok) return;
+          const isCustom = Boolean(w.isCustom);
+          const cp = isCustom ? customById.get(w.id) : null;
+          createNativeWindowInstance({
+            id: w.id,
+            title: cp ? cp.title : (!isCustom && titleOverrides[w.id]) || w.title || w.id,
+            url: cp ? cp.url : urlCheck.url,
+            isCustom: isCustom,
+            box: {
+              left: Number(w.left),
+              top: Number(w.top),
+              width: Number(w.width),
+              height: Number(w.height)
+            },
+            freeBox: w.freeBox && typeof w.freeBox === 'object' ? w.freeBox : null,
+            snapZone: typeof w.snapZone === 'string' ? w.snapZone : null,
+            maximized: Boolean(w.maximized),
+            minimized: Boolean(w.minimized),
+            styleInject: w.styleInject !== false
+          });
+        });
+        syncStackOrderAndFocus();
+      }
+    } finally {
+      isBootstrapping = false;
+    }
+    renderToolbarStrip();
+    syncEmptyDesktopWatermark();
+    notifyAllWindowsVisibility();
+    saveWorkspaceNow();
+  }
+
+  function switchProfileSlot(idx) {
+    if (!profileSlots || idx < 0 || idx >= PROFILE_SLOT_COUNT || idx === activeProfileSlot) return;
+    saveWorkspaceNow();
+    activeProfileSlot = idx;
+    const targetSnap = profileSlots[idx].workspaceSnapshot;
+    applyWorkspaceSnapshotObject(targetSnap);
+    renderProfileSlotsUI();
+    saveProfilesStore();
+    showToast(t('profileSwitchedToast', profileSlots[idx].name));
+  }
+
+  function renameProfileSlot(idx) {
+    if (!profileSlots || !profileSlots[idx]) return;
+    const next = window.prompt(t('profileRenamePrompt'), profileSlots[idx].name);
+    if (next && next.trim()) {
+      profileSlots[idx].name = next.trim().slice(0, 18);
+      saveProfilesStore();
+      renderProfileSlotsUI();
+    }
+  }
+
+  function exportCurrentProfileJson() {
+    saveWorkspaceNow();
+    const payload = {
+      format: 'omniscreen-profile',
+      version: SCHEMA_VERSION,
+      name: profileSlots && profileSlots[activeProfileSlot] ? profileSlots[activeProfileSlot].name : 'Preset',
+      theme: currentThemeId,
+      workspace: profileSlots && profileSlots[activeProfileSlot] ? profileSlots[activeProfileSlot].workspaceSnapshot : null
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'omniscreen-preset-' + (activeProfileSlot + 1) + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function importProfileFromFile(file) {
+    const reader = new FileReader();
+    reader.onload = function () {
+      try {
+        const parsed = JSON.parse(String(reader.result || ''));
+        const ws = parsed && parsed.workspace ? parsed.workspace : parsed;
+        if (!ws || !Array.isArray(ws.windows)) {
+          throw new Error('Invalid profile');
+        }
+        if (profileSlots && profileSlots[activeProfileSlot] && typeof parsed.name === 'string' && parsed.name.trim()) {
+          profileSlots[activeProfileSlot].name = parsed.name.trim().slice(0, 18);
+        }
+        applyWorkspaceSnapshotObject(ws);
+        if (typeof parsed.theme === 'string' && parsed.theme.trim()) {
+          applyTheme(parsed.theme.trim(), true, false);
+        }
+        renderProfileSlotsUI();
+        saveProfilesStore();
+        showToast(t('importProfileOkToast'));
+      } catch (_) {
+        showToast(t('importProfileErrToast'));
+      }
+    };
+    reader.readAsText(file, 'utf-8');
+  }
+
+  function bindProfileSlotEvents() {
+    if (!profileSlotsEl) return;
+    profileSlotsEl.querySelectorAll('.omni-profile-pill').forEach(function (btn) {
+      const idx = Number(btn.getAttribute('data-profile-slot'));
+      btn.addEventListener('click', function () {
+        switchProfileSlot(idx);
+      });
+      btn.addEventListener('dblclick', function (ev) {
+        ev.preventDefault();
+        renameProfileSlot(idx);
+      });
+      btn.addEventListener('contextmenu', function (ev) {
+        ev.preventDefault();
+        renameProfileSlot(idx);
+      });
+    });
+  }
+
+  function relayBusEventToChildren(topic, payload, ts) {
+    if (!topic) return;
+    if (topic === 'omniscreen:theme' && payload && typeof payload.id === 'string') {
+      if (payload.id !== currentThemeId) {
+        applyTheme(payload.id, false, true);
+      }
+      return;
+    }
+    childBusSubs.forEach(function (topicsSet, winId) {
+      if (!topicsSet.has(topic) && !topicsSet.has('*')) return;
+      const win = windowsMap.get(winId);
+      if (!win || !win.iframe || !win.iframe.contentWindow) return;
+      try {
+        win.iframe.contentWindow.postMessage(
+          { type: 'omniscreen:bus-event', topic: topic, payload: payload, ts: ts || Date.now() },
+          '*'
+        );
+      } catch (_) {}
+    });
+  }
+
+  function handleIncomingBusEvent(eventName, rawData) {
+    let parsed = null;
+    try {
+      parsed = typeof rawData === 'string' ? JSON.parse(rawData) : rawData;
+    } catch (_) {
+      return;
+    }
+    if (!parsed || typeof parsed !== 'object') return;
+
+    if (eventName === 'connected' || eventName === 'heartbeat') {
+      const nextState = parsed.programState || lastProgramState;
+      const saveChanged = Boolean(lastSaveKey && parsed.saveKey && parsed.saveKey !== lastSaveKey);
+      lastProgramState = nextState;
+      if (typeof parsed.saveKey === 'string') lastSaveKey = parsed.saveKey;
+      updateHealthIndicator('connected', nextState);
+      if (saveChanged) {
+        fetchRegisteredPanels(false);
+        fetchThemeRegistry();
+      }
+      return;
+    }
+
+    if (parsed.topic) {
+      relayBusEventToChildren(parsed.topic, parsed.payload, parsed.ts);
+    }
+  }
+
+  function disconnectEventBus() {
+    if (busReconnectTimer) {
+      clearTimeout(busReconnectTimer);
+      busReconnectTimer = null;
+    }
+    if (busPort) {
+      try { busPort.postMessage({ cmd: 'disconnect' }); } catch (_) {}
+      busPort = null;
+    }
+    busWorker = null;
+    if (busEventSource) {
+      try { busEventSource.close(); } catch (_) {}
+      busEventSource = null;
+    }
+  }
+
+  function connectEventBus() {
+    disconnectEventBus();
+    const streamUrl = new URL(resolveApiBaseUrl() + '/stream', window.location.origin).toString();
+    const workerPath = resolveApiBaseUrl() + '/sdk/shared-worker.js';
+    const events = ['connected', 'heartbeat', 'message'];
+
+    if (typeof window.SharedWorker === 'function') {
+      try {
+        busWorker = new SharedWorker(workerPath, { name: 'OmniScreenSseHub' });
+        busPort = busWorker.port;
+        busPort.onmessage = function (ev) {
+          const msg = ev && ev.data;
+          if (!msg || typeof msg !== 'object') return;
+          if (msg.type === 'state') {
+            if (msg.readyState === 1) {
+              updateHealthIndicator('connected', lastProgramState);
+            } else if (msg.readyState === 0) {
+              updateHealthIndicator('connecting');
+            } else if (msg.readyState === 2) {
+              updateHealthIndicator('disconnected');
+            }
+          } else if (msg.type === 'event') {
+            handleIncomingBusEvent(msg.event || 'message', msg.data);
+          }
+        };
+        busPort.start();
+        busPort.postMessage({ cmd: 'subscribe', subId: 'shell-bus', url: streamUrl, events: events });
+        return;
+      } catch (_) {
+        busPort = null;
+        busWorker = null;
+      }
+    }
+
+    if (typeof window.EventSource === 'function') {
+      try {
+        busEventSource = new EventSource(streamUrl);
+        busEventSource.onopen = function () {
+          updateHealthIndicator('connected', lastProgramState);
+        };
+        busEventSource.onerror = function () {
+          updateHealthIndicator('disconnected');
+        };
+        events.forEach(function (evName) {
+          busEventSource.addEventListener(evName, function (ev) {
+            handleIncomingBusEvent(evName, ev.data);
+          });
+        });
+      } catch (_) {
+        updateHealthIndicator('disconnected');
+      }
+    }
+  }
+
+  async function probeHealthOnce() {
+    try {
+      const resp = await fetch(resolveApiBaseUrl() + '/health', { cache: 'no-store' });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const payload = await resp.json();
+      const data = payload && payload.data ? payload.data : payload;
+      if (data && data.programState) {
+        lastProgramState = data.programState;
+      }
+      if (data && typeof data.saveKey === 'string') {
+        lastSaveKey = data.saveKey;
+      }
+      updateHealthIndicator('connected', lastProgramState);
+    } catch (_) {
+      if (busStatus !== 'connected') {
+        updateHealthIndicator('disconnected');
+      }
+    }
   }
 
   /* ==========================================================================
      启动入口
      ========================================================================== */
   async function bootstrap() {
+    loadProfilesStore();
     applyStaticDomTranslations();
     syncThemeCardsUI();
     applyChromeModeUI();
+    applyLayoutLockUI();
+    renderProfileSlotsUI();
+    bindProfileSlotEvents();
     bindUiEvents();
 
     const restoreState = tryRestoreWorkspaceFromStorage();
-    await fetchRegisteredPanels(false);
+    await Promise.all([fetchRegisteredPanels(false), fetchThemeRegistry()]);
+    connectEventBus();
+    probeHealthOnce();
 
     if (restoreState === 'empty-first-run' || restoreState === 'migrated-legacy') {
       applyDefaultLayout();
