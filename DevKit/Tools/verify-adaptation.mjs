@@ -194,11 +194,17 @@ function contrastRatio(fgStr, bgStr) {
 }
 
 function detectOmniScreenEventBusCamelCase() {
-  const candidate = path.resolve(__dirname, '..', 'Source', 'EventBus.cs');
-  if (!fs.existsSync(candidate)) return { found: false, camelCase: null, path: candidate };
-  const text = fs.readFileSync(candidate, 'utf8');
-  const hasCamel = /PropertyNamingPolicy\s*=\s*JsonNamingPolicy\.CamelCase/.test(text);
-  return { found: true, camelCase: hasCamel, path: candidate };
+  const candidates = [
+    path.resolve(__dirname, '..', '..', 'Source', 'EventBus.cs'),
+    path.resolve(__dirname, '..', 'Source', 'EventBus.cs')
+  ];
+  for (const candidate of candidates) {
+    if (!fs.existsSync(candidate)) continue;
+    const text = fs.readFileSync(candidate, 'utf8');
+    const hasCamel = /PropertyNamingPolicy\s*=\s*JsonNamingPolicy\.CamelCase/.test(text);
+    return { found: true, camelCase: hasCamel, path: candidate };
+  }
+  return { found: false, camelCase: null, path: candidates[0] };
 }
 
 function toCamelCase(name) {

@@ -19,7 +19,7 @@
 | C# 面板注册 | `Omniscreen.PanelRegistry.Register(string id, string title, string url)` | OmniScreen (`PanelRegistry.cs`) | RimTalkWebUI (`OmniscreenCompatBridge` 反射调用) | **永久冻结**（命名空间 `Omniscreen`、类名、静态签名大小写敏感） |
 | C# 面板辅助 | `Unregister(id)` / `IsRegistered(id)` / `Clear()` / `GetPanels()` / `ExplicitCount` / `ClearDeclarative()` / `RegisterDeclarative(PanelInfo)` | OmniScreen (`PanelRegistry.cs`) | 未来外部 Mod | 保持向后兼容 |
 | C# 主题注册 | `Omniscreen.ThemeRegistry.Register(ThemeManifest)` / `RegisterFromJson(json, sourceMod)` / `Unregister(id)` / `GetThemes()` / `GetTheme(id)` / `GetActiveThemeId()` / `SetActiveTheme(id, broadcast)` / `RegisterAdapterCss(...)` / `GetAdapters()` | OmniScreen (`ThemeRegistry.cs`) | 外部 UI/主题 Mod、前端 | 只增不删改签名；所有 DTO 均为精确 camelCase |
-| C# 事件总线 | `Omniscreen.EventBus.Publish(string topic, object payload)` / `PublishBinaryFrame(string topic, string mimeType, byte[] data)` / `ClientCount` | OmniScreen (`EventBus.cs`) | 外部监控/状态 Mod | 只增不删改签名；注意当前 `EventBus` 使用 `System.Text.Json` 默认属性名策略（按原样保留属性名），外部传入 DTO 请显式使用 `[JsonPropertyName]` 或 camelCase 字段名 |
+| C# 事件总线 | `Omniscreen.EventBus.Publish(string topic, object payload)` / `PublishBinaryFrame(string topic, string mimeType, byte[] data)` / `ClientCount` | OmniScreen (`EventBus.cs`) | 外部监控/状态 Mod | 只增不删改签名；统一使用 `System.Text.Json` `PropertyNamingPolicy = JsonNamingPolicy.CamelCase`（`DictionaryKeyPolicy = null` 保留字典键原样），标准 C# PascalCase DTO 会自动序列化为 camelCase |
 | C# 声明式扫描 | `<AnyEnabledMod>/OmniScreen/panels.json`、`themes/*.json`、`themes/*.css`、`adapters/*.css` | OmniScreen (`DeclarativeScanner.cs`) | 任意零代码接入 Mod / 社区补丁包 | 加载顺序后者覆盖前者；优先级：显式 C# > 声明式 > `Config/panels.json` > 默认回退 |
 | C# 实机采样 | `Omniscreen.InGameThemeSampler.SampleAndRegisterSafe()` / `GetOrExportTextureAsync(slot, path)` | OmniScreen (`InGameThemeSampler.cs`) | 自身及外部主题消费者 | 主线程导出一次后常驻 `byte[]` PNG 缓存 |
 | C# 主线程调度 | `Omniscreen.MainThreadDispatcher.EnqueueAsync<T>(work, timeoutMs)` | OmniScreen (`MainThreadDispatcher.cs`) | 自身后端服务 | 自动检测主线程避免死锁 |
@@ -32,7 +32,7 @@
 | HTTP 二进制帧 | `GET /api/v1/omniscreen/frame?topic=<topic>` | OmniScreen (`OmniscreenExtension.cs`) | 高频画面订阅方 | 原始 `image/*` 二进制流（零 Base64 开销） |
 | HTTP 健康检查 | `GET /api/v1/omniscreen/health` | OmniScreen (`OmniscreenExtension.cs`) | 顶栏全局健康指示灯、外部探测 | 返回 `{ status, version, programState, tick, saveKey, activeTheme, panelCount, themeCount, busClients }` |
 | 前端 SDK | `GET /api/v1/omniscreen/sdk/bridge.js`、`GET /api/v1/omniscreen/sdk/shared-worker.js` | OmniScreen (`WebUI/sdk/`) | 外部 WebUI Mod | 暴露 `window.OmniScreen`：`getTheme()`/`onThemeChange` 返回 `{ id, colorScheme, tokens }`（非 `.theme`），`openSharedSse` 返回标准 `EventSource` 兼容对象（`addEventListener`/`removeEventListener`/`close`），脱离 OmniScreen 静默降级 |
-| 自动化校验工具 | `Tools/verify-adaptation.mjs` | OmniScreen (`Tools/`) | 适配开发者 / AI Agent | 零外部依赖，三道门禁：Gate 1（静态/ABI/WCAG/SDK 误用）+ Gate 2（`--live` 实机 HTTP/SSE 键名比对 + `Player.log`）+ Gate 3（`--screenshot` 无头浏览器 0 报错与空占位符检测） |
+| 自动化校验工具 | `DevKit/Tools/verify-adaptation.mjs` | OmniScreen (`DevKit/Tools/`) | 适配开发者 / AI Agent | 零外部依赖，三道门禁：Gate 1（静态/ABI/WCAG/SDK 误用）+ Gate 2（`--live` 实机 HTTP/SSE 键名比对 + `Player.log`）+ Gate 3（`--screenshot` 无头浏览器 0 报错与空占位符检测） |
 | URL 参数 | `?theme=<id>`、`?lang=zh\|en`、`?popup=1` | OmniScreen (`index.html`, `app.js`) | 独立小窗、外链、子页面 | 保持向后兼容 |
 | 本地配置回退 | `Mods/Omniscreen/Config/panels.json` | OmniScreen (`PanelRegistry.cs`) | 用户手工配置 / 测试 | JSON 数组 `[{ id, title, url }]`，热加载 |
 | 本地存储 | `localStorage['omniscreen.workspace.v1']` (v4 JSON) | OmniScreen (`app.js`) | OmniScreen 自身 | 含 `layoutLocked` 与每个窗口 `styleInject`；升级自带迁移容错 |
@@ -116,11 +116,12 @@
   - [x] 多套工作区布局预设切换 + 导入/导出 JSON（3 槽预设 `omniscreen.profiles.v1`，支持双击/右键重命名）
   - [x] 触屏/平板自适应（`@media (hover: none), (pointer: coarse)` 自动常驻窄标题栏 + 24px 大热区）
   - [x] 顶栏全局 RIMAPI 健康状态灯（`#btn-health-status` + `GET /health` + SSE 心跳实时更新与点击重连）
-- [x] **“为既有 Mod 添加联动”低成本工作流文档**
-  - [x] 1 页式 [Docs/INTEGRATION_GUIDE.md](./INTEGRATION_GUIDE.md)
-  - [x] 单一通用交互式 AI 适配提示词 [Docs/AI_ADAPTATION_PROMPT.md](./AI_ADAPTATION_PROMPT.md)
+- [x] **“为既有 Mod 添加联动”低成本工作流文档（统一收拢至 `DevKit/`）**
+  - [x] 1 页式 [DevKit/Docs/INTEGRATION_GUIDE.md](./INTEGRATION_GUIDE.md)
+  - [x] 单一通用交互式 AI 适配提示词 [DevKit/Docs/AI_ADAPTATION_PROMPT.md](./AI_ADAPTATION_PROMPT.md)
+  - [x] 零依赖自动化校验脚本 [DevKit/Tools/verify-adaptation.mjs](../Tools/verify-adaptation.mjs)
 - [x] **视觉宣发资产**
-  - [x] Steam 创意工坊正式主题画 [About/Preview.png](../About/Preview.png)（`1280×720`）与高清图标 [About/ModIcon.png](../About/ModIcon.png)（`128×128`）
+  - [x] Steam 创意工坊正式主题画 [About/Preview.png](../../About/Preview.png)（`1280×720`）与高清图标 [About/ModIcon.png](../../About/ModIcon.png)（`128×128`）
 
 ---
 

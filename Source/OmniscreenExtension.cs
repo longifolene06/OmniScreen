@@ -40,6 +40,8 @@ namespace Omniscreen
 
         private static readonly JsonSerializerOptions CamelJsonOptions = new JsonSerializerOptions
         {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            DictionaryKeyPolicy = null,
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
         };
 

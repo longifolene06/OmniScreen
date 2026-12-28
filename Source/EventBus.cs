@@ -112,6 +112,8 @@ namespace Omniscreen
 
         private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions
         {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            DictionaryKeyPolicy = null,
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
         };
 

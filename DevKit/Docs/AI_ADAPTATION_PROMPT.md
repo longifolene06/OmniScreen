@@ -1,6 +1,6 @@
 # OmniScreen AI 辅助适配提示词模板
 
-> 直接一键复制下方唯一提示词代码块发给任意 AI 编程助手（Claude Code / Gemini / Codex / Cursor）即可，无需手动拼接；提示词内置 **四阶段硬门禁闭环工作流** 与仓库自带自动化检验脚本 `Tools/verify-adaptation.mjs`，避免“编译假绿灯 / 字段大小写错配 / 静默吞错”翻车。  
+> 直接一键复制下方唯一提示词代码块发给任意 AI 编程助手（Claude Code / Gemini / Codex / Cursor）即可，无需手动拼接；提示词内置 **四阶段硬门禁闭环工作流** 与仓库自带自动化检验脚本 `DevKit/Tools/verify-adaptation.mjs`，避免“编译假绿灯 / 字段大小写错配 / 静默吞错”翻车。  
 > 相关规范参考：[INTEGRATION_GUIDE.md](./INTEGRATION_GUIDE.md) · [API_CONTRACT_AND_ROADMAP.md](./API_CONTRACT_AND_ROADMAP.md) · 检验工具：[verify-adaptation.mjs](../Tools/verify-adaptation.mjs)
 
 ```text
@@ -80,7 +80,7 @@
 1. 编码前必须先查实机激活的 1.7 RIMAPI.dll（参照 Mods\Omniscreen\Source\Omniscreen.csproj，优先工坊 3593423732\1.7\Assemblies\RIMAPI.dll 或 Mods\RIMAPI\1.7\Assemblies\RIMAPI.dll）。【严禁引用 1.5/1.6 旧版 RIMAPI.dll】——引用 1.6 会导致 dotnet build 0 报错假绿灯，进 1.7 后所有路由因签名不匹配全军覆没！
 2. RIMAPI 2.0（RimWorld 1.7）回调签名是 Task Handler(RIMAPI.Http.RimApiContext context)，【严禁使用 1.6 的 HttpListenerContext / HttpListenerResponse】！编码前请先核对 Mods\Omniscreen\Source\OmniscreenExtension.cs 或反编译 1.7 RIMAPI.dll 确认签名。
 3. 严禁把含 camelCase 字段的对象直接交给 ResponseBuilder.Success（其内置 SnakeCaseContractResolver 会强转 snake_case）；统一使用 System.Text.Json（显式 PropertyNamingPolicy = JsonNamingPolicy.CamelCase）+ ResponseBuilder.SendRawJson。
-4. 【EventBus 序列化大小写陷阱】：Omniscreen v1.2.0 的 EventBus.Publish(topic, payload) 默认按对象原属性名序列化（不自动将 C# PascalCase 转为 camelCase）。传给 EventBus.Publish 的 DTO 必须为所有公开属性显式标注 [JsonPropertyName("camelCase")]，或直接传 camelCase 匿名对象，确保 HTTP 与 EventBus 两条链路输出的 JSON 键名 100% 一致！
+4. 【EventBus 序列化大小写契约】：OmniScreen EventBus.Publish(topic, payload) 使用 System.Text.Json PropertyNamingPolicy = JsonNamingPolicy.CamelCase（DictionaryKeyPolicy = null），标准 C# PascalCase DTO 属性会自动序列化为 camelCase，字典键原样保留。若传入 Dictionary 或需兼容早期未更新的 OmniScreen，请确保字典键为 camelCase（或标注 [JsonPropertyName]），且必须在 Gate 2 (--live) 中实测核对 HTTP 与 EventBus 两条链路的 JSON 键名 100% 一致！
 
 四、实施细则（仅执行我确认的“目标窗口 + 改造方式 + 适配内容”组合）
 - 改造方式：
@@ -99,15 +99,15 @@
 修改并编译完成后，【必须】执行 OmniScreen 自带自动化检验脚本逐关验证；任何一关出现 [FAIL] 均不得交差，必须定位根因修复后重跑全部关卡，直到全部通过：
 
 1. Gate 1 — 静态、ABI、SDK 误用与 WCAG 对比度（离线必跑，必须 0 FAIL）：
-   node "<RimWorldDir>\Mods\Omniscreen\Tools\verify-adaptation.mjs" --mod "<TargetRoot>"
-   （自动核验：UTF-8 无 BOM JSON、32 令牌、WCAG >= 4.5:1、无 Base64、无 Omniscreen.dll 硬引用、无 RIMAPI 1.5/1.6 误引与 HttpListenerContext 残留、EventBus PascalCase/camelCase 冲突、bridge.js .theme/.on 误用、JS 语法。）
+   node "<RimWorldDir>\Mods\Omniscreen\DevKit\Tools\verify-adaptation.mjs" --mod "<TargetRoot>"
+   （自动核验：UTF-8 无 BOM JSON、32 令牌、WCAG >= 4.5:1、无 Base64、无 Omniscreen.dll 硬引用、无 RIMAPI 1.5/1.6 误引与 HttpListenerContext 残留、EventBus 序列化大小写、bridge.js .theme/.on 误用、JS 语法。）
 
 2. Gate 2 — 活体运行时契约校验（若本机 RimWorld 正在运行或可启动沙盒，必跑且必须 0 FAIL）：
-   node "<RimWorldDir>\Mods\Omniscreen\Tools\verify-adaptation.mjs" --mod "<TargetRoot>" --live
+   node "<RimWorldDir>\Mods\Omniscreen\DevKit\Tools\verify-adaptation.mjs" --mod "<TargetRoot>" --live
    （自动核验：面板已注册且返回 200、所有自定义 GET 端点非 404/500、真实 HTTP 响应与真实 EventBus SSE 推送的 JSON 键名大小写与前端 JS 消费逐一匹配、RimWorld Player.log 无 TypeLoadException/MissingMethodException 等红字。）
 
 3. Gate 3 — 无头浏览器渲染与视觉肉眼核验（连运行中服务必跑；若未启动游戏则至少对真实结构 Mock 页面截图自检）：
-   node "<RimWorldDir>\Mods\Omniscreen\Tools\verify-adaptation.mjs" --mod "<TargetRoot>" --live --screenshot "<tmpShotDir>"
+   node "<RimWorldDir>\Mods\Omniscreen\DevKit\Tools\verify-adaptation.mjs" --mod "<TargetRoot>" --live --screenshot "<tmpShotDir>"
    （自动核验：0 console.error、0 未捕获异常、0 HTTP 4xx/5xx、无成排空冒号/undefined/NaN 占位符异常；随后【必须】用读图工具亲眼检查生成的 rimworld 暗色与 ratkin 亮色 PNG 截图，确认真实数据渲染正常、排版与对比度无瑕疵。）
 
 4. 阻塞诚实原则：若当前电脑确实未运行 RimWorld 导致 localhost:8767 不可达，必须先确保 Gate 1 为 0 FAIL，并如实汇报“Gate 2 / Gate 3 待用户启动游戏进入存档后执行上述 --live --screenshot 命令”，【严禁伪造“运行期已通过”】！

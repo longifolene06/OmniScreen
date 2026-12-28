@@ -302,10 +302,10 @@ if (window.OmniScreen) {
 1. **严禁误引旧版 RIMAPI 1.5 / 1.6 DLL**：RimWorld 1.7 运行的是 **RIMAPI 2.0**（使用 `RIMAPI.Http.RimApiContext` / `RimApiResponse`），而本地 `Mods\RIMAPI\1.6\Assemblies\RIMAPI.dll` 仍使用已废弃的 `System.Net.HttpListenerContext`。误引 1.6 会导致 `dotnet build` **假绿灯通过**，但进 1.7 后所有路由因签名不匹配全部 404！
    - 正确引用优先级：优先检查工坊 `3593423732\1.7\Assemblies\RIMAPI.dll` 或 `Mods\RIMAPI\1.7\Assemblies\RIMAPI.dll`（与 `Mods\Omniscreen\Source\Omniscreen.csproj` 保持一致）。
 2. **避开 `ResponseBuilder.Success` 的 `SnakeCaseContractResolver`**：该方法会强制把 `camelCase` 键改写成 `snake_case`。请使用 `System.Text.Json.JsonSerializer`（显式 `PropertyNamingPolicy = JsonNamingPolicy.CamelCase`）配合 `ResponseBuilder.SendRawJson(context.Response, json, HttpStatusCode.OK)`。
-3. **对齐 `Omniscreen.EventBus.Publish` 序列化大小写**：在 OmniScreen v1.2.0 中，`EventBus.Publish(topic, payload)` 默认按对象原有属性名序列化（不自动将 PascalCase 转 camelCase）。若向 `EventBus.Publish` 传入 C# DTO，请显式标注 `[JsonPropertyName("camelCase")]` 或直接使用 camelCase 属性名（如匿名对象 `new { username = ..., text = ... }`），避免前端按 `camelCase` 读取时全部拿到 `undefined`。
+3. **对齐 `Omniscreen.EventBus.Publish` 序列化大小写**：`EventBus.Publish(topic, payload)` 使用 `System.Text.Json` `PropertyNamingPolicy = JsonNamingPolicy.CamelCase`（`DictionaryKeyPolicy = null`），标准 C# PascalCase DTO 属性会自动转为 `camelCase`（字典键原样保留）；若使用自定义字典或需兼容旧版 OmniScreen，请显式保持字典键为 `camelCase` 或标注 `[JsonPropertyName]`，并务必用 `--live` 实测核对总线报文与前端字段一致。
 4. **交付前必跑自动化校验工具**：
    ```powershell
-   node "<RimWorldDir>\Mods\Omniscreen\Tools\verify-adaptation.mjs" --mod "<TargetModRoot>" --live --screenshot "<outDir>"
+   node "<RimWorldDir>\Mods\Omniscreen\DevKit\Tools\verify-adaptation.mjs" --mod "<TargetModRoot>" --live --screenshot "<outDir>"
    ```
 
 ### 3. 零硬依赖 C# 反射桥接（可直接复制粘贴）
