@@ -23,7 +23,10 @@ OmniScreen 启动时会自动扫描所有已启用 Mod 的 `OmniScreen/` 目录�
 ```text
 <YourMod>/
 └── OmniScreen/
-    ├── panels.json            # 可选：声明面板入口
+    ├── panels.json            # 可选：声明面板入口（支持单 Mod 声明多个精选窗口）
+    ├── panels/                # 可选：零 C# 纯静态 WebUI 面板目录（通过 /assets/ 白名单直接托管）
+    │   └── <windowId>/
+    │       └── index.html
     ├── themes/
     │   ├── my-theme.json      # 可选：声明主题色板与令牌
     │   └── my-theme.css       # 可选：与 JSON 同名的附加 CSS
@@ -42,9 +45,17 @@ OmniScreen 启动时会自动扫描所有已启用 Mod 的 `OmniScreen/` 目录�
     "title": "My Mod Monitor",
     "url": "/api/v1/mymod/ui",
     "allowStyleInjection": true
+  },
+  {
+    "id": "vanilla-work-lite",
+    "title": "Work Overview",
+    "url": "/api/v1/omniscreen/assets/Author.MyMod/panels/work/index.html",
+    "allowStyleInjection": true
   }
 ]
 ```
+
+> **零 C# 纯静态面板提示**：若只想把 RimWorld 本体（`Core`）或某 Mod 的 1~2 个窗口做成 WebUI，且 RIMAPI 现有接口已覆盖所需数据，无需编写 C# 扩展 DLL——直接将原生 `index.html / style.css / app.js` 放入 `<YourMod>/OmniScreen/panels/<windowId>/`，在 `panels.json` 中填写 `/api/v1/omniscreen/assets/{packageId}/panels/<windowId>/index.html` 即可自动同源托管。
 
 | 字段 | 必填 | 说明 |
 | :--- | :---: | :--- |
