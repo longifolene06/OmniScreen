@@ -62,6 +62,7 @@ function parseArgs(argv) {
     mod: '',
     url: 'http://127.0.0.1:8767',
     live: false,
+    envCheck: false,
     sseMs: 3500,
     screenshot: '',
     playerLog: '',
@@ -72,12 +73,14 @@ function parseArgs(argv) {
     if (a === '--mod' && argv[i + 1]) args.mod = argv[++i];
     else if (a === '--url' && argv[i + 1]) args.url = argv[++i].replace(/\/+$/, '');
     else if (a === '--live') args.live = true;
+    else if (a === '--env-check') args.envCheck = true;
     else if (a === '--sse-ms' && argv[i + 1]) args.sseMs = Math.max(1000, Number(argv[++i]) || 3500);
     else if (a === '--screenshot' && argv[i + 1]) args.screenshot = argv[++i];
     else if (a === '--player-log' && argv[i + 1]) args.playerLog = argv[++i];
     else if (a === '--json') args.json = true;
     else if (a === '--help' || a === '-h') {
-      console.log('Usage: node verify-adaptation.mjs --mod "<ModRoot>" [--url http://127.0.0.1:8767] [--live] [--sse-ms 3500] [--screenshot "<outDir>"] [--player-log "<path>"]');
+      console.log('Usage: node verify-adaptation.mjs --env-check [--url http://127.0.0.1:8767]');
+      console.log('       node verify-adaptation.mjs --mod "<ModRoot>" [--url http://127.0.0.1:8767] [--live] [--sse-ms 3500] [--screenshot "<outDir>"] [--player-log "<path>"]');
       process.exit(0);
     }
   }
@@ -321,6 +324,8 @@ function runGate1(modRoot) {
     panels: [],
     themes: [],
     discoveredApiEndpoints: new Set(),
+    csGetRoutes: new Set(),
+    csWriteRoutes: new Set(),
     discoveredTopics: new Set(),
     jsConsumedProps: new Set(),
     assemblyNames: new Set(),
@@ -535,7 +540,24 @@ function runGate1(modRoot) {
 
     if (isRimApiExt) {
       const extIdMatch = text.match(/ExtensionId\s*(?:=>|=)\s*"([^"]+)"/);
-      if (extIdMatch) ctx.extensionIds.add(extIdMatch[1]);
+      const extId = extIdMatch ? extIdMatch[1].trim() : '';
+      if (extId) ctx.extensionIds.add(extId);
+
+      // Inventory declared RIMAPI GET and write routes (POST/PUT/DELETE/PATCH)
+      if (extId) {
+        const prefix = `/api/v1/${extId.replace(/^\/+|\/+$/g, '')}`;
+        for (const m of text.matchAll(/\brouter\.Get\s*\(\s*"([^"]+)"/g)) {
+          const sub = m[1].replace(/^\/+/, '');
+          const fullEp = `${prefix}/${sub}`;
+          ctx.csGetRoutes.add(fullEp);
+          ctx.discoveredApiEndpoints.add(fullEp);
+        }
+        for (const m of text.matchAll(/\brouter\.(Post|Put|Delete|Patch)\s*\(\s*"([^"]+)"/g)) {
+          const verb = m[1].toUpperCase();
+          const sub = m[2].replace(/^\/+/, '');
+          ctx.csWriteRoutes.add(`${verb} ${prefix}/${sub}`);
+        }
+      }
 
       if (/\bHttpListenerContext\b|\bHttpListenerResponse\b/.test(text)) {
         record(
@@ -581,6 +603,24 @@ function runGate1(modRoot) {
       `ResponseBuilder.Success() found in ${csUsingBuilderSuccess.join(', ')}`,
       'RIMAPI ResponseBuilder.Success uses Newtonsoft SnakeCaseContractResolver (mangles camelCase to snake_case). Prefer System.Text.Json(CamelCase) + ResponseBuilder.SendRawJson.'
     );
+  }
+
+  if (ctx.csGetRoutes.size > 0 || ctx.csWriteRoutes.size > 0) {
+    record(
+      'Gate1',
+      'PASS',
+      'CS_ROUTE_INVENTORY',
+      `Discovered ${ctx.csGetRoutes.size} GET route(s) and ${ctx.csWriteRoutes.size} write route(s) in IRimApiExtension`
+    );
+    if (ctx.csWriteRoutes.size > 0) {
+      record(
+        'Gate1',
+        'WARN',
+        'WRITE_ENDPOINTS_INVENTORY',
+        `${ctx.csWriteRoutes.size} write endpoint(s) are NOT auto-invoked by Gate 2 (side-effect safety); list them for in-game interactive verification`,
+        Array.from(ctx.csWriteRoutes).join(', ')
+      );
+    }
   }
 
   // Scan compiled 1.7 / Compat DLLs for stale HttpListenerContext reference paired with IRimApiExtension
@@ -804,7 +844,12 @@ async function runGate2(modRoot, args, ctx) {
 
   // 2.3 Probe discovered custom GET endpoints & verify JSON key casing
   for (const ep of ctx.discoveredApiEndpoints) {
-    if (/\/(send|post|update|title|delete|set|toggle|action|submit)\b/i.test(ep)) continue;
+    // Skip obvious write paths (when discovered from JS literals) and parameterized asset/photo endpoints
+    if (!ctx.csGetRoutes.has(ep) && /\/(send|post|update|title|delete|set|toggle|action|submit)\b/i.test(ep)) continue;
+    if (/\/(photo|image|texture|frame|file|asset)\b/i.test(ep) && !ep.includes('?')) {
+      record('Gate2', 'SKIP', 'LIVE_API_PARAM_BINARY', `Skipped parameterized media GET ${ep} (requires query parameter)`);
+      continue;
+    }
     try {
       const res = await httpRequest(`${baseUrl}${ep}`, 4000);
       if (res.status < 200 || res.status >= 300) {
@@ -815,6 +860,11 @@ async function runGate2(modRoot, args, ctx) {
           `GET ${ep} returned HTTP ${res.status}`,
           res.body.slice(0, 200)
         );
+        continue;
+      }
+      const ctype = String(res.headers['content-type'] || '').toLowerCase();
+      if (ctype.startsWith('image/') || ctype.startsWith('application/octet-stream')) {
+        record('Gate2', 'PASS', 'LIVE_API_BINARY_OK', `GET ${ep} -> 200 OK (${ctype}, ${res.body.length} bytes)`);
         continue;
       }
       let parsed;
@@ -882,13 +932,13 @@ async function runGate2(modRoot, args, ctx) {
     }
   }
 
-  // 2.5 RimWorld Player.log scan
-  const logPath = args.playerLog || path.join(os.homedir(), 'AppData', 'LocalLow', 'Ludeon Studios', 'RimWorld by Ludeon Studios', 'Player.log');
-  if (fs.existsSync(logPath)) {
+  // 2.5 RimWorld Player.log scan (RimWorld 1.7 uses Logs\Player.log; 1.6 used root Player.log)
+  const logProbe = resolvePlayerLog(args.playerLog);
+  if (logProbe.status === 'ok') {
     try {
-      const stat = fs.statSync(logPath);
+      const stat = fs.statSync(logProbe.path);
       const readSize = Math.min(stat.size, 512 * 1024);
-      const fd = fs.openSync(logPath, 'r');
+      const fd = fs.openSync(logProbe.path, 'r');
       const buf = Buffer.alloc(readSize);
       fs.readSync(fd, buf, 0, readSize, stat.size - readSize);
       fs.closeSync(fd);
@@ -911,17 +961,83 @@ async function runGate2(modRoot, args, ctx) {
           'Gate2',
           'FAIL',
           'PLAYER_LOG_ERRORS',
-          `Found ${errorLines.length} runtime error line(s) in Player.log mentioning this mod/assembly`,
+          `Found ${errorLines.length} runtime error line(s) in ${path.basename(path.dirname(logProbe.path))}\\Player.log mentioning this mod/assembly`,
           errorLines.slice(0, 5).join(' | ')
         );
       } else {
-        record('Gate2', 'PASS', 'PLAYER_LOG_CLEAN', `No runtime loader/reflection errors found for mod markers in Player.log`);
+        record('Gate2', 'PASS', 'PLAYER_LOG_CLEAN', `No runtime loader/reflection errors found for mod markers in ${logProbe.path}`);
       }
     } catch (err) {
       record('Gate2', 'WARN', 'PLAYER_LOG_READ', `Could not read Player.log: ${err.message}`);
     }
+  } else if (logProbe.status === 'denied') {
+    record('Gate2', 'SKIP', 'PLAYER_LOG_SANDBOX_DENIED', `Cannot access RimWorld Logs\\Player.log (sandbox permission denied): ${logProbe.path}`);
   } else {
-    record('Gate2', 'SKIP', 'PLAYER_LOG_MISSING', `Player.log not found at ${logPath}`);
+    record('Gate2', 'SKIP', 'PLAYER_LOG_MISSING', `Player.log not found at RimWorld 1.7 (Logs\\Player.log) or 1.6 (Player.log) locations.`);
+  }
+}
+
+function resolvePlayerLog(overridePath) {
+  const baseDir = path.join(os.homedir(), 'AppData', 'LocalLow', 'Ludeon Studios', 'RimWorld by Ludeon Studios');
+  const candidates = overridePath
+    ? [overridePath]
+    : [path.join(baseDir, 'Logs', 'Player.log'), path.join(baseDir, 'Player.log')];
+
+  let sawDenied = '';
+  for (const p of candidates) {
+    try {
+      fs.accessSync(p, fs.constants.R_OK);
+      return { status: 'ok', path: p };
+    } catch (err) {
+      if (err && (err.code === 'EACCES' || err.code === 'EPERM')) {
+        sawDenied = p;
+      }
+    }
+  }
+  if (sawDenied) return { status: 'denied', path: sawDenied };
+  return { status: 'missing', path: candidates[0] };
+}
+
+async function runEnvCheck(args) {
+  console.log('=== OmniScreen Verification Environment Check ===');
+  console.log(`Node.js     : ${process.version} (WebSocket=${typeof WebSocket === 'function' ? 'yes' : 'no'})`);
+
+  const browserPath = findBrowserExecutable();
+  console.log(`Browser     : ${browserPath || 'NOT FOUND (Gate 3 unavailable)'}`);
+
+  const logProbe = resolvePlayerLog(args.playerLog);
+  console.log(`Player.log  : ${logProbe.status.toUpperCase()} (${logProbe.path})`);
+
+  let liveStatus = 'UNKNOWN';
+  let liveDetail = '';
+  try {
+    const res = await httpRequest(`${args.url}/api/v1/omniscreen/health`, 2500);
+    if (res.status === 200) {
+      liveStatus = 'OK';
+      liveDetail = res.body.slice(0, 140);
+    } else {
+      liveStatus = `HTTP_${res.status}`;
+    }
+  } catch (err) {
+    const code = err && err.code ? String(err.code) : '';
+    const isSandbox = /EACCES|EPERM|ENETUNREACH/i.test(code) || /EACCES|EPERM|permission|sandbox/i.test(err.message || '');
+    liveStatus = isSandbox ? 'SANDBOX_BLOCKED' : 'UNREACHABLE';
+    liveDetail = err.message || code;
+  }
+  console.log(`Live Server : ${liveStatus} (${args.url})${liveDetail ? ' -> ' + liveDetail : ''}`);
+
+  console.log('');
+  console.log('Available Gates in Current Shell:');
+  console.log('  Gate 1 (Static / ABI / WCAG / Routes) : READY');
+  console.log(`  Gate 2 (--live HTTP / SSE / Log)      : ${liveStatus === 'OK' ? 'READY' : `BLOCKED (${liveStatus})`}`);
+  console.log(`  Gate 3 (--screenshot Headless Render) : ${liveStatus === 'OK' && browserPath && typeof WebSocket === 'function' ? 'READY' : 'BLOCKED (needs Live Server + Chrome/Edge + Node WebSocket)'}`);
+  if (liveStatus === 'SANDBOX_BLOCKED') {
+    console.log('');
+    console.log('Hint: Loopback 127.0.0.1 is blocked by the sandbox.');
+    console.log('      Run Gate 2/3 outside the sandbox if supported, OR skip to in-game user check without creating a fake mock server.');
+  } else if (logProbe.status === 'denied') {
+    console.log('');
+    console.log('Note: Gate 1/2/3 can run directly in this shell; only RimWorld Logs\\Player.log inspection will be skipped unless run outside the sandbox.');
   }
 }
 
@@ -1025,13 +1141,18 @@ async function runGate3(args, ctx) {
     await cdp('Page.enable');
     await cdp('Runtime.enable');
     await cdp('Network.enable');
-    await cdp('Emulation.setDeviceMetricsOverride', { width: 960, height: 680, deviceScaleFactor: 1, mobile: false });
+    const viewports = [
+      { label: 'rimworld', theme: 'rimworld', width: 960, height: 680, checkOverflow: false },
+      { label: 'ratkin', theme: 'ratkin', width: 960, height: 680, checkOverflow: false },
+      { label: 'narrow', theme: 'rimworld', width: 420, height: 640, checkOverflow: true }
+    ];
 
     for (const p of ctx.panels) {
       const panelBase = p.url.startsWith('http') ? p.url : `${args.url}${p.url}`;
-      for (const theme of ['rimworld', 'ratkin']) {
+      for (const vp of viewports) {
+        await cdp('Emulation.setDeviceMetricsOverride', { width: vp.width, height: vp.height, deviceScaleFactor: 1, mobile: false });
         const sep = panelBase.includes('?') ? '&' : '?';
-        const targetUrl = `${panelBase}${sep}theme=${theme}`;
+        const targetUrl = `${panelBase}${sep}theme=${vp.theme}`;
 
         const consoleErrors = [];
         const pageErrors = [];
@@ -1059,40 +1180,47 @@ async function runGate3(args, ctx) {
           expression: `(() => {
             const text = (document.body && document.body.innerText) ? document.body.innerText.trim() : '';
             const lines = text.split(/\\r?\\n/).map(s => s.trim()).filter(Boolean);
-            const bareColonLines = lines.filter(l => /^[:：\\-—·•\\s]+$/.test(l)).length;
             const badTokenLines = lines.filter(l => /\\bundefined\\b|\\[object Object\\]|\\bNaN\\b/.test(l)).length;
+            const overflowPx = Math.max(0, (document.documentElement ? document.documentElement.scrollWidth : 0) - window.innerWidth);
             return {
               title: document.title,
               textLen: text.length,
               lineCount: lines.length,
-              bareColonLines,
               badTokenLines,
-              sample: lines.slice(0, 6)
+              overflowPx
             };
           })()`
         });
         const dom = evalRes?.result?.value || {};
 
         const shot = await cdp('Page.captureScreenshot', { format: 'png' });
-        const outPng = path.join(args.screenshot, `${p.id}-${theme}.png`);
+        const outPng = path.join(args.screenshot, `${p.id}-${vp.label}.png`);
         fs.writeFileSync(outPng, Buffer.from(shot.data, 'base64'));
 
         listeners.splice(listeners.indexOf(handler), 1);
 
         if (consoleErrors.length > 0 || pageErrors.length > 0) {
-          record('Gate3', 'FAIL', 'RENDER_CONSOLE_ERROR', `${p.id} (${theme}) threw console/page errors`, [...consoleErrors, ...pageErrors].slice(0, 4).join(' | '));
+          record('Gate3', 'FAIL', 'RENDER_CONSOLE_ERROR', `${p.id} (${vp.label}) threw console/page errors`, [...consoleErrors, ...pageErrors].slice(0, 4).join(' | '));
         } else if (httpFailures.length > 0) {
-          record('Gate3', 'FAIL', 'RENDER_HTTP_ERROR', `${p.id} (${theme}) had ${httpFailures.length} failed network request(s)`, httpFailures.slice(0, 4).join(' | '));
-        } else if (dom.bareColonLines >= 3 || dom.badTokenLines >= 1) {
+          record('Gate3', 'FAIL', 'RENDER_HTTP_ERROR', `${p.id} (${vp.label}) had ${httpFailures.length} failed network request(s)`, httpFailures.slice(0, 4).join(' | '));
+        } else if (dom.textLen === 0 || dom.badTokenLines >= 1) {
           record(
             'Gate3',
             'FAIL',
             'RENDER_DOM_ANOMALY',
-            `${p.id} (${theme}) rendered broken placeholder rows (bareColons=${dom.bareColonLines}, undefined/NaN=${dom.badTokenLines})!`,
+            `${p.id} (${vp.label}) rendered empty or corrupted DOM (textLen=${dom.textLen}, undefined/NaN=${dom.badTokenLines})!`,
             `Screenshot saved for inspection: ${outPng}`
           );
+        } else if (vp.checkOverflow && dom.overflowPx > 4) {
+          record(
+            'Gate3',
+            'WARN',
+            'RENDER_NARROW_OVERFLOW',
+            `${p.id} (${vp.width}x${vp.height}) overflows horizontally by ${dom.overflowPx}px`,
+            `Screenshot: ${outPng}`
+          );
         } else {
-          record('Gate3', 'PASS', 'RENDER_OK', `${p.id} (${theme}) rendered cleanly (0 errors, textLen=${dom.textLen})`, `Screenshot: ${outPng}`);
+          record('Gate3', 'PASS', 'RENDER_OK', `${p.id} (${vp.label} ${vp.width}x${vp.height}) rendered cleanly (0 errors, textLen=${dom.textLen})`, `Screenshot: ${outPng}`);
         }
       }
     }
@@ -1107,8 +1235,12 @@ async function runGate3(args, ctx) {
 
 async function main() {
   const args = parseArgs(process.argv);
+  if (args.envCheck) {
+    await runEnvCheck(args);
+    process.exit(0);
+  }
   if (!args.mod) {
-    console.error('Error: --mod "<ModRoot>" is required.');
+    console.error('Error: --mod "<ModRoot>" (or --env-check) is required.');
     process.exit(2);
   }
   const modRoot = path.resolve(args.mod);

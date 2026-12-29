@@ -231,7 +231,7 @@ body.embedded-mode .standalone-only {
 | | `--radius-badge` | 角标 / 标签胶囊圆角 | `1px` |
 | | `--radius-card` | 卡片圆角 | `1px` |
 
-> **提示**：你的 CSS 始终建议附带 fallback，例如 `color: var(--text-normal, #e6e6e6);`，保证独立运行且未加载 OmniScreen 时外观同样完整。
+> **提示**：你的 CSS 始终建议附带 fallback，例如 `color: var(--text-normal, #e6e6e6);`，保证独立运行且未加载 OmniScreen 时外观同样完整。若需在 JS 中对动态业务颜色（如玩家名/状态标签）做暗/亮主题对比度校正，建议调整 HSL/Lab 亮度或配置暗/亮双色板，避免直接向纯白 `(255,255,255)` 线性混色提亮导致彩色文本发灰漂白。
 
 ### 3. `window.OmniScreen` JS API 表
 
