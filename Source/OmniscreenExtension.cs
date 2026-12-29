@@ -80,8 +80,9 @@ namespace Omniscreen
             router.Get("adapters", HandleGetAdaptersAsync);
             router.Post("rescan", HandleRescanAsync);
 
-            // 3. 实机贴图与 Mod 资产白名单 API
+            // 3. 实机贴图、Mod 图标与 Mod 资产白名单 API
             router.Get("texture", HandleGetTextureAsync);
+            router.Get("mod-icon", HandleGetModIconAsync);
             router.Get("assets/{pkg}/{p1}", HandleGetModAssetAsync);
             router.Get("assets/{pkg}/{p1}/{p2}", HandleGetModAssetAsync);
             router.Get("assets/{pkg}/{p1}/{p2}/{p3}", HandleGetModAssetAsync);
@@ -109,7 +110,7 @@ namespace Omniscreen
             // 7. 兜底相对静态资源（必须最后注册，避免拦截具名 API 路由）
             router.Get("{file}", HandleGetExtensionRelativeAssetAsync);
 
-            Log.Message("[OmniScreen] 已挂载 RIMAPI v1.2.0 路由: ui, panels, themes, theme, adapters, rescan, assets, texture, stream/bus, bus/publish, frame, health, sdk");
+            Log.Message("[OmniScreen] 已挂载 RIMAPI v1.2.0 路由: ui, panels, themes, theme, adapters, rescan, assets, mod-icon, texture, stream/bus, bus/publish, frame, health, sdk");
         }
 
         private static async Task HandleGetPanelsAsync(RimApiContext context)
@@ -275,6 +276,52 @@ namespace Omniscreen
             catch (Exception ex)
             {
                 await SendErrorJsonAsync(context.Response, HttpStatusCode.InternalServerError, ex.Message);
+            }
+        }
+
+        private static async Task HandleGetModIconAsync(RimApiContext context)
+        {
+            try
+            {
+                string pkgId = context.Request?.QueryString?["packageId"];
+                if (string.IsNullOrWhiteSpace(pkgId))
+                    pkgId = context.Request?.QueryString?["id"];
+
+                if (string.IsNullOrWhiteSpace(pkgId))
+                {
+                    await SendErrorJsonAsync(context.Response, HttpStatusCode.BadRequest, "Missing packageId query parameter.");
+                    return;
+                }
+
+                string iconPath = DeclarativeScanner.ResolveModIconFilePath(pkgId);
+                if (string.IsNullOrEmpty(iconPath) || !File.Exists(iconPath))
+                {
+                    await SendErrorJsonAsync(context.Response, HttpStatusCode.NotFound, "Mod icon not found.");
+                    return;
+                }
+
+                string ext = Path.GetExtension(iconPath);
+                byte[] content = await File.ReadAllBytesAsync(iconPath);
+                string etag = ComputeETag(content);
+                context.Response.Headers.Set("ETag", etag);
+                context.Response.Headers.Set("Cache-Control", "public, max-age=600");
+
+                if (MatchesIfNoneMatch(context.Request, etag))
+                {
+                    context.Response.StatusCode = (int)HttpStatusCode.NotModified;
+                    context.Response.ContentType = ResolveContentType(ext);
+                    await context.Response.SendAsync(Array.Empty<byte>());
+                    return;
+                }
+
+                context.Response.StatusCode = (int)HttpStatusCode.OK;
+                context.Response.ContentType = ResolveContentType(ext);
+                await context.Response.SendAsync(content);
+            }
+            catch (Exception ex)
+            {
+                Log.Warning($"[OmniScreen] 读取 Mod 图标失败: {ex.Message}");
+                await SendErrorJsonAsync(context.Response, HttpStatusCode.InternalServerError, "Failed to serve mod icon.");
             }
         }
 

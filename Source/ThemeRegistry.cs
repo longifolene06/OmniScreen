@@ -34,6 +34,8 @@ namespace Omniscreen
         public string nameEn { get; set; }
         public string colorScheme { get; set; }
         public string sourceMod { get; set; }
+        public string sourceModName { get; set; }
+        public string sourceModIconUrl { get; set; }
         public bool isBuiltin { get; set; }
         public ThemeSwatchInfo swatch { get; set; }
         public Dictionary<string, string> tokens { get; set; }
@@ -188,6 +190,8 @@ namespace Omniscreen
                         nameEn = string.IsNullOrEmpty(nameEn) ? (string.IsNullOrEmpty(name) ? id : name) : nameEn,
                         colorScheme = string.Equals(colorScheme, "light", StringComparison.OrdinalIgnoreCase) ? "light" : "dark",
                         sourceMod = effectiveSource,
+                        sourceModName = TryGetString(root, "sourceModName")?.Trim(),
+                        sourceModIconUrl = TryGetString(root, "sourceModIconUrl")?.Trim(),
                         isBuiltin = false,
                         swatch = swatch,
                         tokens = tokens,
@@ -480,6 +484,8 @@ namespace Omniscreen
                 nameEn = cleanNameEn,
                 colorScheme = cleanScheme,
                 sourceMod = cleanSource,
+                sourceModName = string.IsNullOrWhiteSpace(input.sourceModName) ? null : input.sourceModName.Trim(),
+                sourceModIconUrl = string.IsNullOrWhiteSpace(input.sourceModIconUrl) ? null : input.sourceModIconUrl.Trim(),
                 isBuiltin = isBuiltin,
                 swatch = CloneSwatch(input.swatch),
                 tokens = input.tokens != null
@@ -497,13 +503,15 @@ namespace Omniscreen
             if (src == null)
                 return null;
 
-            return new ThemeManifest
+            var clone = new ThemeManifest
             {
                 id = src.id,
                 name = src.name,
                 nameEn = src.nameEn,
                 colorScheme = src.colorScheme,
                 sourceMod = src.sourceMod,
+                sourceModName = src.sourceModName,
+                sourceModIconUrl = src.sourceModIconUrl,
                 isBuiltin = src.isBuiltin,
                 swatch = CloneSwatch(src.swatch),
                 tokens = src.tokens != null
@@ -512,6 +520,49 @@ namespace Omniscreen
                 extraCss = src.extraCss,
                 cssUrl = src.cssUrl
             };
+
+            EnrichSourceModMeta(clone);
+            return clone;
+        }
+
+        private static void EnrichSourceModMeta(ThemeManifest manifest)
+        {
+            if (manifest == null)
+                return;
+
+            if (manifest.isBuiltin)
+            {
+                if (string.IsNullOrWhiteSpace(manifest.sourceModName))
+                    manifest.sourceModName = "OmniScreen";
+                if (string.IsNullOrWhiteSpace(manifest.sourceModIconUrl))
+                    manifest.sourceModIconUrl = "/api/v1/omniscreen/mod-icon?packageId=Longifolene.Omniscreen";
+                return;
+            }
+
+            if (string.Equals(manifest.id, InGameLiveThemeId, StringComparison.OrdinalIgnoreCase))
+            {
+                if (string.IsNullOrWhiteSpace(manifest.sourceModName))
+                    manifest.sourceModName = "RimWorld";
+                if (string.IsNullOrWhiteSpace(manifest.sourceModIconUrl) &&
+                    !string.IsNullOrEmpty(DeclarativeScanner.ResolveModIconFilePath("Ludeon.RimWorld")))
+                {
+                    manifest.sourceModIconUrl = "/api/v1/omniscreen/mod-icon?packageId=Ludeon.RimWorld";
+                }
+                return;
+            }
+
+            if (!string.IsNullOrWhiteSpace(manifest.sourceMod))
+            {
+                if (string.IsNullOrWhiteSpace(manifest.sourceModName))
+                {
+                    manifest.sourceModName = DeclarativeScanner.ResolveModDisplayName(manifest.sourceMod) ?? manifest.sourceMod;
+                }
+                if (string.IsNullOrWhiteSpace(manifest.sourceModIconUrl) &&
+                    !string.IsNullOrEmpty(DeclarativeScanner.ResolveModIconFilePath(manifest.sourceMod)))
+                {
+                    manifest.sourceModIconUrl = "/api/v1/omniscreen/mod-icon?packageId=" + Uri.EscapeDataString(manifest.sourceMod);
+                }
+            }
         }
 
         private static ThemeSwatchInfo CloneSwatch(ThemeSwatchInfo src)

@@ -163,6 +163,201 @@ namespace Omniscreen
             return null;
         }
 
+        /// <summary>
+        /// 按 packageId 查找已启用 Mod 的显示名称。
+        /// </summary>
+        public static string ResolveModDisplayName(string packageId)
+        {
+            if (string.IsNullOrWhiteSpace(packageId))
+                return null;
+
+            string effectivePkg = NormalizeModIconPackageAlias(packageId);
+            ModContentPack mod = FindRunningMod(effectivePkg);
+            if (mod != null && !string.IsNullOrWhiteSpace(mod.Name))
+                return mod.Name.Trim();
+
+            if (string.Equals(effectivePkg, "Longifolene.Omniscreen", StringComparison.OrdinalIgnoreCase))
+                return "OmniScreen";
+
+            return null;
+        }
+
+        /// <summary>
+        /// 按 packageId 查找 Mod 图标文件的安全绝对路径（严格限制在目标 Mod 根目录内）：
+        /// 优先级：About/ModIcon.* -> About.xml &lt;modIconPath&gt; -> OmniScreen/icon.* -> About/Preview.*。
+        /// </summary>
+        public static string ResolveModIconFilePath(string packageId)
+        {
+            if (string.IsNullOrWhiteSpace(packageId))
+                return null;
+
+            string effectivePkg = NormalizeModIconPackageAlias(packageId);
+            ModContentPack mod = FindRunningMod(effectivePkg);
+            if (mod == null && string.Equals(effectivePkg, "Longifolene.Omniscreen", StringComparison.OrdinalIgnoreCase))
+            {
+                mod = OmniscreenMod.ModContent;
+            }
+
+            if (mod == null || string.IsNullOrEmpty(mod.RootDir) || !Directory.Exists(mod.RootDir))
+                return null;
+
+            string rootFull;
+            try
+            {
+                rootFull = Path.GetFullPath(mod.RootDir);
+                if (!rootFull.EndsWith(Path.DirectorySeparatorChar.ToString()))
+                {
+                    rootFull += Path.DirectorySeparatorChar;
+                }
+            }
+            catch
+            {
+                return null;
+            }
+
+            string aboutDir = FindSubdirectoryCaseInsensitive(mod.RootDir, "About");
+
+            // 1. 标准 RimWorld ModIcon.*
+            if (!string.IsNullOrEmpty(aboutDir))
+            {
+                string directIcon = FindImageByBaseName(aboutDir, "ModIcon", rootFull);
+                if (!string.IsNullOrEmpty(directIcon))
+                    return directIcon;
+
+                // 2. About/About.xml 中声明的 <modIconPath>
+                string aboutXml = FindFileCaseInsensitive(aboutDir, "About.xml");
+                if (!string.IsNullOrEmpty(aboutXml))
+                {
+                    string modIconRel = TryReadModIconPathFromAboutXml(aboutXml);
+                    if (!string.IsNullOrEmpty(modIconRel))
+                    {
+                        string texIcon = ResolveTextureIconInsideMod(mod.RootDir, rootFull, modIconRel);
+                        if (!string.IsNullOrEmpty(texIcon))
+                            return texIcon;
+                    }
+                }
+            }
+
+            // 3. OmniScreen/ 目录下的可选自定义图标
+            string omniDir = FindSubdirectoryCaseInsensitive(mod.RootDir, "OmniScreen");
+            if (!string.IsNullOrEmpty(omniDir))
+            {
+                string omniIcon = FindImageByBaseName(omniDir, "icon", rootFull);
+                if (!string.IsNullOrEmpty(omniIcon))
+                    return omniIcon;
+
+                string assetsDir = FindSubdirectoryCaseInsensitive(omniDir, "assets");
+                if (!string.IsNullOrEmpty(assetsDir))
+                {
+                    string assetIcon = FindImageByBaseName(assetsDir, "icon", rootFull);
+                    if (!string.IsNullOrEmpty(assetIcon))
+                        return assetIcon;
+                }
+            }
+
+            // 4. 兜底 About/Preview.*（适用于如 Core 或未单独制作 ModIcon 的 Mod）
+            if (!string.IsNullOrEmpty(aboutDir))
+            {
+                string previewIcon = FindImageByBaseName(aboutDir, "Preview", rootFull);
+                if (!string.IsNullOrEmpty(previewIcon))
+                    return previewIcon;
+            }
+
+            return null;
+        }
+
+        private static string NormalizeModIconPackageAlias(string packageId)
+        {
+            string trimmed = packageId.Trim();
+            if (string.Equals(trimmed, "OmniScreen", StringComparison.OrdinalIgnoreCase))
+                return "Longifolene.Omniscreen";
+
+            if (string.Equals(trimmed, "RimWorld Live", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(trimmed, "RimWorld", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(trimmed, "Core", StringComparison.OrdinalIgnoreCase))
+                return "Ludeon.RimWorld";
+
+            return trimmed;
+        }
+
+        private static string FindImageByBaseName(string dir, string baseName, string rootFull)
+        {
+            string[] exts = { ".png", ".webp", ".jpg", ".jpeg", ".svg" };
+            for (int i = 0; i < exts.Length; i++)
+            {
+                string found = FindFileCaseInsensitive(dir, baseName + exts[i]);
+                if (!string.IsNullOrEmpty(found) && IsInsideRoot(found, rootFull))
+                    return found;
+            }
+            return null;
+        }
+
+        private static string TryReadModIconPathFromAboutXml(string aboutXmlPath)
+        {
+            try
+            {
+                string xml = File.ReadAllText(aboutXmlPath, Encoding.UTF8);
+                int openIdx = xml.IndexOf("<modIconPath>", StringComparison.OrdinalIgnoreCase);
+                if (openIdx < 0)
+                    return null;
+
+                int start = openIdx + "<modIconPath>".Length;
+                int closeIdx = xml.IndexOf("</modIconPath>", start, StringComparison.OrdinalIgnoreCase);
+                if (closeIdx <= start)
+                    return null;
+
+                string raw = xml.Substring(start, closeIdx - start).Trim().Replace('\\', '/').TrimStart('/');
+                if (string.IsNullOrEmpty(raw) || raw.Contains("..") || raw.IndexOf(':') >= 0 || raw.IndexOf('\0') >= 0)
+                    return null;
+
+                return raw;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static string ResolveTextureIconInsideMod(string modRootDir, string rootFull, string modIconRel)
+        {
+            string[] prefixes = { "Textures", "1.7/Textures", "Common/Textures" };
+            string[] exts = { ".png", ".webp", ".jpg", ".jpeg", "" };
+
+            for (int p = 0; p < prefixes.Length; p++)
+            {
+                string baseRel = prefixes[p] + "/" + modIconRel;
+                for (int e = 0; e < exts.Length; e++)
+                {
+                    string candidateRel = baseRel + exts[e];
+                    string[] segments = candidateRel.Split(new[] { '/' }, StringSplitOptions.RemoveEmptyEntries);
+                    try
+                    {
+                        string full = Path.GetFullPath(Path.Combine(modRootDir, Path.Combine(segments)));
+                        if (IsInsideRoot(full, rootFull) && File.Exists(full))
+                            return full;
+                    }
+                    catch
+                    {
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        private static bool IsInsideRoot(string filePath, string rootFull)
+        {
+            try
+            {
+                string full = Path.GetFullPath(filePath);
+                return full.StartsWith(rootFull, StringComparison.OrdinalIgnoreCase);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         private static ModContentPack FindRunningMod(string packageId)
         {
             try

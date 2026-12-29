@@ -428,7 +428,11 @@
   const btnPopoutWindow = document.getElementById('btn-popout-window');
 
   const uiSettingsPopover = document.getElementById('ui-settings-popover');
+  const themeGroupsEl = document.getElementById('theme-groups');
   const themeGridEl = document.getElementById('theme-grid');
+  const themeExtDividerEl = document.getElementById('theme-ext-divider');
+  const themeExtGroupsEl = document.getElementById('theme-ext-groups');
+  const omniBuiltinModIconEl = document.getElementById('omni-builtin-mod-icon');
   const btnResetUiPrefs = document.getElementById('btn-reset-ui-prefs');
   const chkSyncChildTheme = document.getElementById('chk-sync-child-theme');
   const profileSlotsEl = document.getElementById('omni-profile-slots');
@@ -584,6 +588,140 @@
       card.classList.toggle('active', isMatch);
       card.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
     });
+    if (themeGroupsEl) {
+      themeGroupsEl.querySelectorAll('.theme-mod-group').forEach(function (grp) {
+        grp.classList.toggle('has-active', Boolean(grp.querySelector('.theme-card.active')));
+      });
+    }
+  }
+
+  function hydrateBuiltinModIcon() {
+    if (!omniBuiltinModIconEl || omniBuiltinModIconEl.dataset.modIconHydrated === '1') return;
+    omniBuiltinModIconEl.dataset.modIconHydrated = '1';
+    const iconUrl = resolveApiBaseUrl() + '/mod-icon?packageId=Longifolene.Omniscreen';
+    const probe = new Image();
+    probe.onload = function () {
+      if (omniBuiltinModIconEl) {
+        omniBuiltinModIconEl.src = iconUrl;
+      }
+    };
+    probe.src = iconUrl;
+  }
+
+  function buildModMonogram(label) {
+    const clean = String(label || '').trim();
+    if (!clean) return 'M';
+    const segs = clean.split(/[\s._\-/]+/).filter(Boolean);
+    if (segs.length >= 2) {
+      const a = Array.from(segs[0])[0] || '';
+      const b = Array.from(segs[1])[0] || '';
+      if (/^[a-zA-Z0-9]$/.test(a) && /^[a-zA-Z0-9]$/.test(b)) {
+        return (a + b).toUpperCase();
+      }
+    }
+    const chars = Array.from(clean);
+    if (/^[a-zA-Z0-9]$/.test(chars[0] || '')) {
+      return chars.slice(0, 2).join('').toUpperCase();
+    }
+    return chars[0] || 'M';
+  }
+
+  function createThemeSwatchCard(manifest) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'theme-card';
+    btn.setAttribute('data-theme-option', manifest.id);
+    btn.setAttribute('data-theme-external', '1');
+    const label =
+      ACTIVE_LOCALE === 'zh'
+        ? manifest.name || manifest.nameEn || manifest.id
+        : manifest.nameEn || manifest.name || manifest.id;
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('aria-pressed', manifest.id === currentThemeId ? 'true' : 'false');
+
+    const bar = document.createElement('div');
+    bar.className = 'theme-swatch-bar';
+    const sw = manifest.swatch || {};
+    if (sw.bg) bar.style.background = sw.bg;
+    if (sw.border) bar.style.borderColor = sw.border;
+    bar.style.borderRadius = sw.btnRadius || '2px';
+
+    const dotsWrap = document.createElement('span');
+    dotsWrap.className = 'ts-dots';
+    const dotColors = Array.isArray(sw.dots) && sw.dots.length > 0
+      ? sw.dots
+      : ['#e6e6e6', '#7b6036'];
+    dotColors.slice(0, 4).forEach(function (colorVal) {
+      const d = document.createElement('span');
+      d.className = 'ts-dot';
+      d.style.background = String(colorVal);
+      dotsWrap.appendChild(d);
+    });
+
+    const miniBtn = document.createElement('span');
+    miniBtn.className = 'ts-btn';
+    if (sw.btnImageUrl) {
+      miniBtn.classList.add('has-image');
+      if (sw.btnBg) miniBtn.style.backgroundColor = String(sw.btnBg);
+      miniBtn.style.backgroundImage = 'url("' + String(sw.btnImageUrl).replace(/"/g, '%22') + '")';
+    } else {
+      if (sw.btnBg) miniBtn.style.background = String(sw.btnBg);
+      if (sw.btnBorder) miniBtn.style.borderColor = String(sw.btnBorder);
+    }
+    if (sw.btnRadius) miniBtn.style.borderRadius = String(sw.btnRadius);
+    if (sw.btnClipPath) miniBtn.style.clipPath = String(sw.btnClipPath);
+
+    bar.appendChild(dotsWrap);
+    bar.appendChild(miniBtn);
+    btn.appendChild(bar);
+
+    const check = document.createElement('span');
+    check.className = 'theme-card-check';
+    check.setAttribute('aria-hidden', 'true');
+    check.innerHTML =
+      '<svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="2 6 5 9 10 3"/></svg>';
+    btn.appendChild(check);
+
+    btn.addEventListener('click', function () {
+      applyTheme(manifest.id, true, false);
+    });
+
+    return btn;
+  }
+
+  function createModIconBadge(label, iconUrl) {
+    const col = document.createElement('div');
+    col.className = 'theme-mod-icon-col';
+
+    const box = document.createElement('div');
+    box.className = 'theme-mod-icon';
+    box.title = label;
+    box.setAttribute('aria-label', label);
+
+    const renderFallback = function () {
+      box.textContent = '';
+      box.classList.add('is-fallback');
+      const span = document.createElement('span');
+      span.className = 'theme-mod-icon-fallback';
+      span.textContent = buildModMonogram(label);
+      box.appendChild(span);
+    };
+
+    if (iconUrl) {
+      const img = document.createElement('img');
+      img.src = iconUrl;
+      img.alt = label;
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.addEventListener('error', renderFallback, { once: true });
+      box.appendChild(img);
+    } else {
+      renderFallback();
+    }
+
+    col.appendChild(box);
+    return col;
   }
 
   function buildTokensCssDeclarations(tokens) {
@@ -627,76 +765,81 @@
     styleEl.textContent = chunks.join('\n\n');
   }
 
+  function syncExtThemesScrollState() {
+    if (!themeExtGroupsEl || themeExtGroupsEl.hidden) return;
+    const isScrollable = themeExtGroupsEl.scrollHeight > themeExtGroupsEl.clientHeight + 1;
+    themeExtGroupsEl.classList.toggle('is-scrollable', isScrollable);
+  }
+
   function renderExternalThemeCards() {
-    if (!themeGridEl) return;
-    themeGridEl.querySelectorAll('.theme-card[data-theme-external="1"]').forEach(function (el) {
-      el.remove();
-    });
+    hydrateBuiltinModIcon();
+    if (!themeExtGroupsEl) return;
+    themeExtGroupsEl.textContent = '';
+
+    const grouped = new Map(); // groupKey -> { key, label, iconUrl, themes: [] }
     externalThemesMap.forEach(function (manifest) {
       if (!manifest || !manifest.id || BUILTIN_THEME_META[manifest.id]) return;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'theme-card';
-      btn.setAttribute('data-theme-option', manifest.id);
-      btn.setAttribute('data-theme-external', '1');
-      const label =
-        ACTIVE_LOCALE === 'zh'
-          ? manifest.name || manifest.nameEn || manifest.id
-          : manifest.nameEn || manifest.name || manifest.id;
-      btn.title = label;
-      btn.setAttribute('aria-label', label);
-      btn.setAttribute('aria-pressed', manifest.id === currentThemeId ? 'true' : 'false');
 
-      const bar = document.createElement('div');
-      bar.className = 'theme-swatch-bar';
-      const sw = manifest.swatch || {};
-      if (sw.bg) bar.style.background = sw.bg;
-      if (sw.border) bar.style.borderColor = sw.border;
-      bar.style.borderRadius = sw.btnRadius || '2px';
+      const isLive = manifest.id === 'ingame-live';
+      const rawSource = String(manifest.sourceMod || '').trim();
+      const groupKey = isLive
+        ? '__ingame_live__'
+        : (rawSource ? rawSource.toLowerCase() : '__external_' + manifest.id);
 
-      const dotsWrap = document.createElement('span');
-      dotsWrap.className = 'ts-dots';
-      const dotColors = Array.isArray(sw.dots) && sw.dots.length > 0
-        ? sw.dots
-        : ['#e6e6e6', '#7b6036'];
-      dotColors.slice(0, 4).forEach(function (colorVal) {
-        const d = document.createElement('span');
-        d.className = 'ts-dot';
-        d.style.background = String(colorVal);
-        dotsWrap.appendChild(d);
-      });
-
-      const miniBtn = document.createElement('span');
-      miniBtn.className = 'ts-btn';
-      if (sw.btnImageUrl) {
-        miniBtn.classList.add('has-image');
-        if (sw.btnBg) miniBtn.style.backgroundColor = String(sw.btnBg);
-        miniBtn.style.backgroundImage = 'url("' + String(sw.btnImageUrl).replace(/"/g, '%22') + '")';
-      } else {
-        if (sw.btnBg) miniBtn.style.background = String(sw.btnBg);
-        if (sw.btnBorder) miniBtn.style.borderColor = String(sw.btnBorder);
+      let entry = grouped.get(groupKey);
+      if (!entry) {
+        const label = isLive
+          ? (ACTIVE_LOCALE === 'zh' ? 'RimWorld · 实机当前皮肤' : 'RimWorld · Live UI')
+          : (manifest.sourceModName || rawSource || manifest.name || manifest.id);
+        let iconUrl = manifest.sourceModIconUrl || '';
+        if (!iconUrl) {
+          if (isLive) {
+            iconUrl = resolveApiBaseUrl() + '/mod-icon?packageId=Ludeon.RimWorld';
+          } else if (rawSource && rawSource.toLowerCase() !== 'external') {
+            iconUrl = resolveApiBaseUrl() + '/mod-icon?packageId=' + encodeURIComponent(rawSource);
+          }
+        }
+        entry = {
+          key: isLive ? 'Ludeon.RimWorld' : (rawSource || manifest.id),
+          label: label,
+          iconUrl: iconUrl,
+          themes: []
+        };
+        grouped.set(groupKey, entry);
       }
-      if (sw.btnRadius) miniBtn.style.borderRadius = String(sw.btnRadius);
-      if (sw.btnClipPath) miniBtn.style.clipPath = String(sw.btnClipPath);
-
-      bar.appendChild(dotsWrap);
-      bar.appendChild(miniBtn);
-      btn.appendChild(bar);
-
-      const check = document.createElement('span');
-      check.className = 'theme-card-check';
-      check.setAttribute('aria-hidden', 'true');
-      check.innerHTML =
-        '<svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="2 6 5 9 10 3"/></svg>';
-      btn.appendChild(check);
-
-      btn.addEventListener('click', function () {
-        applyTheme(manifest.id, true, false);
-      });
-
-      themeGridEl.appendChild(btn);
+      entry.themes.push(manifest);
     });
+
+    const hasExternal = grouped.size > 0;
+    if (themeExtDividerEl) themeExtDividerEl.hidden = !hasExternal;
+    themeExtGroupsEl.hidden = !hasExternal;
+
+    if (hasExternal) {
+      const frag = document.createDocumentFragment();
+      grouped.forEach(function (group) {
+        const groupEl = document.createElement('div');
+        groupEl.className = 'theme-mod-group';
+        groupEl.setAttribute('data-mod-group', group.key);
+
+        groupEl.appendChild(createModIconBadge(group.label, group.iconUrl));
+
+        const gridEl = document.createElement('div');
+        gridEl.className = 'theme-grid';
+        gridEl.setAttribute('role', 'group');
+        gridEl.setAttribute('aria-label', group.label);
+
+        group.themes.forEach(function (manifest) {
+          gridEl.appendChild(createThemeSwatchCard(manifest));
+        });
+
+        groupEl.appendChild(gridEl);
+        frag.appendChild(groupEl);
+      });
+      themeExtGroupsEl.appendChild(frag);
+    }
+
     syncThemeCardsUI();
+    window.requestAnimationFrame(syncExtThemesScrollState);
   }
 
   function getActiveThemeManifest() {
@@ -775,6 +918,7 @@
     }
     if (nextOpen) {
       positionUiSettingsPopover();
+      syncExtThemesScrollState();
     }
   }
 
@@ -3730,6 +3874,7 @@
     loadProfilesStore();
     applyStaticDomTranslations();
     syncThemeCardsUI();
+    hydrateBuiltinModIcon();
     applyChromeModeUI();
     applyLayoutLockUI();
     renderProfileSlotsUI();

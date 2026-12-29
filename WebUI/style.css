@@ -1372,7 +1372,7 @@ body.is-layout-locked .omni-slim-titlebar .omni-win-btn {
   top: 46px;
   right: 12px;
   bottom: auto;
-  width: 332px;
+  width: 356px;
   max-width: calc(100vw - 24px);
   max-height: calc(100vh - 60px);
   overflow-y: auto;
@@ -1427,13 +1427,139 @@ body.is-layout-locked .omni-slim-titlebar .omni-win-btn {
   opacity: 0.75;
 }
 
-/* 预留右上 4px 空间防止 .theme-card-check 圆钩角标被裁剪 */
+/* 预留上/右空间防止 .theme-card-check 圆钩角标被滚动容器裁剪 */
 .layout-grid,
 .theme-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  padding: 3px 4px 0 0;
+  padding: 5px 6px 2px 0;
+}
+
+/* 按来源 Mod 分组的配色容器 */
+.theme-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.theme-mod-group {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+}
+
+.theme-mod-group > .theme-grid {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.theme-mod-icon-col {
+  flex: 0 0 36px;
+  width: 36px;
+  padding-top: 5px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.theme-mod-icon {
+  position: sticky;
+  top: 5px;
+  width: 36px;
+  height: 36px;
+  padding: 2px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-btn);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.theme-mod-group.has-active .theme-mod-icon {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 1px var(--brand);
+}
+
+.theme-mod-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: 1px;
+}
+
+[data-theme="rimworld"] .theme-mod-icon,
+[data-theme="monolyn"] .theme-mod-icon,
+[data-theme="cyberpunk"] .theme-mod-icon,
+[data-theme="rimworld"] .theme-mod-icon img,
+[data-theme="monolyn"] .theme-mod-icon img,
+[data-theme="cyberpunk"] .theme-mod-icon img {
+  border-radius: 0;
+}
+
+.theme-mod-icon-fallback {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text-header);
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+.theme-groups-subdivider {
+  height: 1px;
+  background: var(--border-divider);
+  opacity: 0.72;
+  margin: 1px 0;
+}
+
+.theme-groups-subdivider[hidden],
+.theme-ext-groups[hidden] {
+  display: none !important;
+}
+
+/* 外置 Mod 主题独立限高滚动区（约 2~3 行，不把下方联动/预设栏顶出视口） */
+.theme-ext-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 148px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0;
+}
+
+.theme-ext-groups.is-scrollable {
+  margin-right: -7px;
+  padding-right: 2px;
+}
+
+.theme-ext-groups::-webkit-scrollbar {
+  width: 5px;
+}
+
+.theme-ext-groups::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.theme-ext-groups::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 3px;
+}
+
+.theme-ext-groups::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+.theme-ext-groups .theme-mod-group + .theme-mod-group {
+  padding-top: 6px;
+  border-top: 1px solid var(--border-divider);
 }
 
 .layout-card,
