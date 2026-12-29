@@ -21,4 +21,8 @@
   <Omniscreen_RegisteredPanelsTitle>3. 目前已生效面板清單 (/api/v1/omniscreen/panels):</Omniscreen_RegisteredPanelsTitle>
   <Omniscreen_NoPanels>  暫無可用面板。</Omniscreen_NoPanels>
 
+  <Omniscreen_ShowMainButtonLabel>在遊戲底部列（選單鍵左側）顯示 OmniScreen 快捷入口按鈕</Omniscreen_ShowMainButtonLabel>
+  <Omniscreen_MainBtn_OpenWebUI>開啟本機網頁</Omniscreen_MainBtn_OpenWebUI>
+  <Omniscreen_MainBtn_OpenSettings>進入設定</Omniscreen_MainBtn_OpenSettings>
+
 </LanguageData>

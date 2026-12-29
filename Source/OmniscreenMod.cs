@@ -21,12 +21,14 @@ namespace Omniscreen
     public sealed class OmniscreenSettings : ModSettings
     {
         public bool enableFallbackPanels = true;
+        public bool showMainButton = true;
         public string activeThemeId = "rimworld";
 
         public override void ExposeData()
         {
             base.ExposeData();
             Scribe_Values.Look(ref enableFallbackPanels, "enableFallbackPanels", true);
+            Scribe_Values.Look(ref showMainButton, "showMainButton", true);
             Scribe_Values.Look(ref activeThemeId, "activeThemeId", "rimworld");
         }
     }
@@ -80,13 +82,14 @@ namespace Omniscreen
 
             if (Settings != null)
             {
+                listing.CheckboxLabeled("Omniscreen_ShowMainButtonLabel".Translate(), ref Settings.showMainButton);
                 listing.CheckboxLabeled("Omniscreen_FallbackToggleLabel".Translate(), ref Settings.enableFallbackPanels);
             }
 
             listing.GapLine();
 
             // 1. 本机入口
-            string localUrl = $"http://localhost:{port}/api/v1/omniscreen/ui";
+            string localUrl = GetLocalWorkspaceUrl();
             listing.Label("Omniscreen_LocalUrlTitle".Translate());
             listing.TextEntry(localUrl);
             if (listing.ButtonText("Omniscreen_OpenLocalBtn".Translate()))
@@ -264,7 +267,18 @@ namespace Omniscreen
             return result;
         }
 
-        private static void OpenUrlInBrowser(string url)
+        public static string GetLocalWorkspaceUrl()
+        {
+            int port = GetRimApiPort();
+            return $"http://localhost:{port}/api/v1/omniscreen/ui";
+        }
+
+        public static void OpenLocalWorkspaceInBrowser()
+        {
+            OpenUrlInBrowser(GetLocalWorkspaceUrl());
+        }
+
+        public static void OpenUrlInBrowser(string url)
         {
             try
             {

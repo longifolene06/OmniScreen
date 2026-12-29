@@ -21,4 +21,8 @@
   <Omniscreen_RegisteredPanelsTitle>3. Активные панели (/api/v1/omniscreen/panels):</Omniscreen_RegisteredPanelsTitle>
   <Omniscreen_NoPanels>  Нет доступных панелей.</Omniscreen_NoPanels>
 
+  <Omniscreen_ShowMainButtonLabel>Показать кнопку OmniScreen на нижней панели (слева от Меню)</Omniscreen_ShowMainButtonLabel>
+  <Omniscreen_MainBtn_OpenWebUI>Открыть локальную веб-страницу</Omniscreen_MainBtn_OpenWebUI>
+  <Omniscreen_MainBtn_OpenSettings>Настройки мода</Omniscreen_MainBtn_OpenSettings>
+
 </LanguageData>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  验证状态：已验证（对照 Data/Core/Defs/Misc/MainButtonDefs/MainButtons.xml）
+  AI 辅助生成
+  说明：在底部主按钮栏菜单键（order=500）左侧添加 OmniScreen 快捷入口（order=499），
+        点击弹出两个选项：打开本地网页 / 进入设置。
+-->
+<Defs>
+  <MainButtonDef>
+    <defName>Omniscreen_MainButton</defName>
+    <label>OmniScreen</label>
+    <description>Open the OmniScreen multi-window WebUI workspace in your browser or configure OmniScreen settings.</description>
+    <workerClass>Omniscreen.MainButtonWorker_Omniscreen</workerClass>
+    <order>499</order>
+    <validWithoutMap>true</validWithoutMap>
+    <canBeTutorDenied>false</canBeTutorDenied>
+    <minimized>true</minimized>
+    <iconPath>UI/Buttons/MainButtons/OmniScreen</iconPath>
+  </MainButtonDef>
+</Defs>
