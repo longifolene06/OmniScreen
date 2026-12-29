@@ -77,6 +77,8 @@ OmniScreen 启动时会自动扫描所有已启用 Mod 的 `OmniScreen/` 目录�
 
 ### 2. 主题声明：`OmniScreen/themes/<id>.json`
 
+> **克制准入建议**：仅建议专门的 UI 皮肤 / 视觉主题 Mod（如 YART、RimThemes 等具独立贴图或鲜明美术风格的 Mod）向 OmniScreen 注册全局主题；普通功能型 Mod 只需让自身面板复用 OmniScreen 的 32 个标准 CSS 令牌即可，避免向全局主题选择器塞入雷同配色。
+
 ```json
 {
   "id": "my-theme",

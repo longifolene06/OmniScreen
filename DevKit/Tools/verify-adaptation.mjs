@@ -420,6 +420,9 @@ function runGate1(modRoot) {
           if (ok) {
             record('Gate1', 'PASS', 'PANELS_JSON', `Validated ${ctx.panels.length} panel(s) in OmniScreen/panels.json`);
           }
+          if (ctx.panels.length > 3) {
+            record('Gate1', 'WARN', 'PANELS_BLOAT', `panels.json registers ${ctx.panels.length} panels; keep toolbar focused on 1-2 high-value persistent panels unless genuinely needed.`);
+          }
         }
       } catch (err) {
         record('Gate1', 'FAIL', 'PANELS_JSON_PARSE', `Invalid JSON in OmniScreen/panels.json: ${err.message}`);
