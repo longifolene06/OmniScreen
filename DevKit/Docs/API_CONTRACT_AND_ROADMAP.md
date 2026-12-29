@@ -9,7 +9,7 @@
 
 ---
 
-## 一、已生效的跨 Mod 耦合点总表（v1.2.0 完整契约）
+## 一、已生效的跨 Mod 耦合点总表（v1.3.0 完整契约）
 
 ### 1.1 公开稳定契约（Frozen — 修改会破坏外部 Mod 或用户存档/缓存）
 
@@ -17,14 +17,14 @@
 | :--- | :--- | :--- | :--- | :--- |
 | Mod 标识 | `packageId = Longifolene.Omniscreen` | OmniScreen (`About.xml`) | RimTalkWebUI (`loadAfter` & `ModLister` 检测)、Steam Workshop | **永久冻结**（显示名用 `OmniScreen`，包名不变） |
 | C# 面板注册 | `Omniscreen.PanelRegistry.Register(string id, string title, string url)` | OmniScreen (`PanelRegistry.cs`) | RimTalkWebUI (`OmniscreenCompatBridge` 反射调用) | **永久冻结**（命名空间 `Omniscreen`、类名、静态签名大小写敏感） |
-| C# 面板辅助 | `Unregister(id)` / `IsRegistered(id)` / `Clear()` / `GetPanels()` / `ExplicitCount` / `ClearDeclarative()` / `RegisterDeclarative(PanelInfo)` | OmniScreen (`PanelRegistry.cs`) | 未来外部 Mod | 保持向后兼容 |
+| C# 面板辅助 | `Unregister(id)` / `IsRegistered(id)` / `Clear()` / `GetPanels()` / `ExplicitCount` / `ClearDeclarative()` / `RegisterDeclarative(PanelInfo)`（v1.3.0 新增可选字段 `PanelInfo.GroupId` / `GroupTitle` / `DefaultDock: PanelDockSpec`） | OmniScreen (`PanelRegistry.cs`) | 未来外部 Mod | 保持向后兼容；只增可选字段 |
 | C# 主题注册 | `Omniscreen.ThemeRegistry.Register(ThemeManifest)` / `RegisterFromJson(json, sourceMod)` / `Unregister(id)` / `GetThemes()` / `GetTheme(id)` / `GetActiveThemeId()` / `SetActiveTheme(id, broadcast)` / `RegisterAdapterCss(...)` / `GetAdapters()` | OmniScreen (`ThemeRegistry.cs`) | 外部 UI/主题 Mod、前端 | 只增不删改签名；所有 DTO 均为精确 camelCase |
 | C# 事件总线 | `Omniscreen.EventBus.Publish(string topic, object payload)` / `PublishBinaryFrame(string topic, string mimeType, byte[] data)` / `ClientCount` | OmniScreen (`EventBus.cs`) | 外部监控/状态 Mod | 只增不删改签名；统一使用 `System.Text.Json` `PropertyNamingPolicy = JsonNamingPolicy.CamelCase`（`DictionaryKeyPolicy = null` 保留字典键原样），标准 C# PascalCase DTO 会自动序列化为 camelCase |
 | C# 声明式扫描 | `<AnyEnabledMod>/OmniScreen/panels.json`、`themes/*.json`、`themes/*.css`、`adapters/*.css` | OmniScreen (`DeclarativeScanner.cs`) | 任意零代码接入 Mod / 社区补丁包 | 加载顺序后者覆盖前者；优先级：显式 C# > 声明式 > `Config/panels.json` > 默认回退 |
 | C# 实机采样 | `Omniscreen.InGameThemeSampler.SampleAndRegisterSafe()` / `GetOrExportTextureAsync(slot, path)` | OmniScreen (`InGameThemeSampler.cs`) | 自身及外部主题消费者 | 主线程导出一次后常驻 `byte[]` PNG 缓存 |
 | C# 主线程调度 | `Omniscreen.MainThreadDispatcher.EnqueueAsync<T>(work, timeoutMs)` | OmniScreen (`MainThreadDispatcher.cs`) | 自身后端服务 | 自动检测主线程避免死锁 |
 | HTTP 入口 | `GET /api/v1/omniscreen/ui`（及 `/ui/...` 静态资源） | OmniScreen (`OmniscreenExtension.cs`) | RimTalkWebUI 设置页快捷按钮、用户书签 | **永久冻结** |
-| HTTP 面板表 | `GET /api/v1/omniscreen/panels` → `[{ id, title, url, sourceMod?, allowStyleInjection?, adapterCssUrl? }]` | OmniScreen (`OmniscreenExtension.cs`) | OmniScreen 前端、第三方工具 | 只增字段，不删改 `id/title/url`（全端点采用 `System.Text.Json` 原样输出 camelCase，规避 RIMAPI `SnakeCaseContractResolver`） |
+| HTTP 面板表 | `GET /api/v1/omniscreen/panels` → `[{ id, title, url, sourceMod?, allowStyleInjection?, adapterCssUrl?, groupId?, groupTitle?, defaultDock?: { target, side, ratio?, openTogether?, collapsible?, collapsed? } }]` | OmniScreen (`OmniscreenExtension.cs`) | OmniScreen 前端、第三方工具 | 只增字段，不删改 `id/title/url`（全端点采用 `System.Text.Json` 原样输出 camelCase，规避 RIMAPI `SnakeCaseContractResolver`） |
 | HTTP 主题 | `GET /api/v1/omniscreen/themes`、`GET/POST /api/v1/omniscreen/theme`、`GET /api/v1/omniscreen/adapters`、`POST /api/v1/omniscreen/rescan` | OmniScreen (`OmniscreenExtension.cs`) | 前端、外部 Mod、跨设备同步 | 稳定契约；`ThemeManifest` 含可选只增字段 `sourceModName`、`sourceModIconUrl`（供设置面板按 Mod 图标分组） |
 | HTTP Mod 图标 | `GET /api/v1/omniscreen/mod-icon?packageId=<pkg>` | OmniScreen (`OmniscreenExtension.cs`) | OmniScreen 前端主题分组 | 仅按 `About/ModIcon.*` → `About.xml <modIconPath>` → `OmniScreen/icon.*` 严格根目录白名单解析（不回退 `About/Preview.*`），返回原始图片二进制 + `ETag`/`304` + `Cache-Control: public, max-age=600` |
 | HTTP 资产托管 | `GET /api/v1/omniscreen/assets/{packageId}/{relPath}` | OmniScreen (`OmniscreenExtension.cs`) | 外部主题包 CSS/图片、零 C# 静态面板 | 原始二进制 + `ETag`/`304`；代码文件（`.html/.js/.css/.json`）发 `Cache-Control: no-cache` 确保热更即时生效，图片/字体发 `public, max-age=300`；仅暴露各 Mod `OmniScreen/` 白名单目录 |
@@ -32,25 +32,26 @@
 | HTTP 事件总线 | `GET /api/v1/omniscreen/stream`（别名 `GET /api/v1/omniscreen/bus`，支持 `?topics=a,b`）、`POST /api/v1/omniscreen/bus/publish` | OmniScreen (`OmniscreenExtension.cs`) | OmniScreen 外壳、`bridge.js` 独立页面 | 分块 SSE（`connected` / `message` / `heartbeat`）；因 RIMAPI WatsonWebserver 无原生 WS 升级，采用 SSE 复用 + 二进制帧 URL 通知 |
 | HTTP 二进制帧 | `GET /api/v1/omniscreen/frame?topic=<topic>` | OmniScreen (`OmniscreenExtension.cs`) | 高频画面订阅方 | 原始 `image/*` 二进制流（零 Base64 开销） |
 | HTTP 健康检查 | `GET /api/v1/omniscreen/health` | OmniScreen (`OmniscreenExtension.cs`) | 顶栏全局健康指示灯、外部探测 | 返回 `{ status, version, programState, tick, saveKey, activeTheme, panelCount, themeCount, busClients }` |
-| 前端 SDK | `GET /api/v1/omniscreen/sdk/bridge.js`、`GET /api/v1/omniscreen/sdk/shared-worker.js` | OmniScreen (`WebUI/sdk/`) | 外部 WebUI Mod | 暴露 `window.OmniScreen`：`getTheme()`/`onThemeChange` 返回 `{ id, colorScheme, tokens }`（非 `.theme`），`openSharedSse` 返回标准 `EventSource` 兼容对象（`addEventListener`/`removeEventListener`/`close`），脱离 OmniScreen 静默降级 |
-| 自动化校验工具 | `DevKit/Tools/verify-adaptation.mjs` | OmniScreen (`DevKit/Tools/`) | 适配开发者 / AI Agent | 零外部依赖，三道门禁：Gate 1（静态/ABI/WCAG/SDK 误用）+ Gate 2（`--live` 实机 HTTP/SSE 键名比对 + `Player.log`）+ Gate 3（`--screenshot` 无头浏览器 0 报错与空占位符检测） |
+| 前端 SDK | `GET /api/v1/omniscreen/sdk/bridge.js`、`GET /api/v1/omniscreen/sdk/shared-worker.js` | OmniScreen (`WebUI/sdk/`) | 外部 WebUI Mod | 暴露 `window.OmniScreen`（v1.3.0）：`getTheme()`/`onThemeChange` 返回 `{ id, colorScheme, tokens }`（非 `.theme`），`openSharedSse` 返回标准 `EventSource` 兼容对象（`addEventListener`/`removeEventListener`/`close`），新增 `getDockState()`/`onDockChange(cb)`，脱离 OmniScreen 静默降级 |
+| 自动化校验工具 | `DevKit/Tools/verify-adaptation.mjs` | OmniScreen (`DevKit/Tools/`) | 适配开发者 / AI Agent | 零外部依赖，三道门禁：Gate 1（静态/ABI/WCAG/SDK 误用/`defaultDock` 校验/静默丢图检测）+ Gate 2（`--live` 实机 HTTP/SSE 键名比对 + `Player.log`）+ Gate 3（`--screenshot` 无头浏览器 0 报错、坏图检测与空占位符检测） |
 | URL 参数 | `?theme=<id>`、`?lang=zh\|en`、`?popup=1` | OmniScreen (`index.html`, `app.js`) | 独立小窗、外链、子页面 | 保持向后兼容 |
 | 本地配置回退 | `Mods/Omniscreen/Config/panels.json` | OmniScreen (`PanelRegistry.cs`) | 用户手工配置 / 测试 | JSON 数组 `[{ id, title, url }]`，热加载 |
-| 本地存储 | `localStorage['omniscreen.workspace.v1']` (v4 JSON) | OmniScreen (`app.js`) | OmniScreen 自身 | 含 `layoutLocked` 与每个窗口 `styleInject`；升级自带迁移容错 |
+| 本地存储 | `localStorage['omniscreen.workspace.v1']` (v5 复合分屏/标签树 JSON) | OmniScreen (`app.js`) | OmniScreen 自身 | 含 `frames[]`（分屏/标签递归树）、`paneMeta`（含 `homeDock` 归位记忆与 `styleInject`）、`layoutLocked`；无损自动迁移 v1–v4 存档并清理下线僵尸面板 |
 | 本地存储 | `localStorage['omniscreen.profiles.v1']` | OmniScreen (`app.js`) | OmniScreen 自身 | 3 槽工作区预设（`{ activeSlot, slots: [{ name, workspaceSnapshot }] }`） |
 | 本地存储 | `localStorage['omniscreen_theme']`、`localStorage['omniscreen_theme_scheme']`、`localStorage['omniscreen_sync_child_theme']` | OmniScreen (`index.html`, `app.js`, `bridge.js`) | 首屏脚本 / 主逻辑 / SDK | 7 套内置 ID + `ingame-live` + 外部主题 ID |
 
-### 1.2 前端跨帧通用约定（v1.2.0 正式契约）
+### 1.2 前端跨帧通用约定（v1.3.0 正式契约）
 
 | 通道 | 精确格式 / 约定 | 方向 | 说明 |
 | :--- | :--- | :--- | :--- |
 | `postMessage` | `{ type: 'omniscreen:theme-change', theme, colorScheme, tokens?, extraCss?, adapterCss? }` | OmniScreen → 子 `iframe` | 通用主题与样式下发 |
 | `postMessage` | `{ type: 'omniscreen:request-theme', theme }` | 子 `iframe` (`bridge.js`) → OmniScreen | 子页面反向请求全局切换主题 |
-| `postMessage` | `{ type: 'omniscreen:visibility', panelId, state: 'visible'\|'minimized'\|'hidden', hidden }` | OmniScreen → 子 `iframe` | 生命周期降频通知 |
+| `postMessage` | `{ type: 'omniscreen:visibility', panelId, state: 'visible'\|'minimized'\|'hidden', hidden }` | OmniScreen → 子 `iframe` | 生命周期降频通知（含复合分屏折叠态与非激活标签页） |
+| `postMessage` | `{ type: 'omniscreen:dock-change', panelId, docked: boolean, mode: 'standalone'\|'split'\|'tab', frameId }` | OmniScreen → 子 `iframe` | v1.3.0 拼接/拆离状态通知（便于子页面按需隐藏重复顶栏或调整紧凑布局） |
 | `postMessage` | `{ type: 'omniscreen:bus-subscribe', topic }` | 子 `iframe` (`bridge.js`) → OmniScreen | 向外壳订阅总线主题（零额外 HTTP 连接） |
 | `postMessage` | `{ type: 'omniscreen:bus-event', topic, payload, ts }` | OmniScreen → 子 `iframe` | 外壳单连接中继事件给子页面 |
 | 样式注入节点 | `<style id="omniscreen-injected-theme">`（外壳注入）/ `<style id="omniscreen-sdk-theme">`（SDK 兜底） | 同源子 `iframe` `head` | 按窗口 `styleInject` 开关控制；保护自定义画布 |
-| DOM 属性 | `<html data-theme="<id>" data-color-scheme="dark\|light" data-omni-visibility="visible\|minimized\|hidden">` | OmniScreen / `bridge.js` | 统一主题与可见性钩子 |
+| DOM 属性 | `<html data-theme="<id>" data-color-scheme="dark\|light" data-omni-visibility="visible\|minimized\|hidden" data-omni-docked="true\|false" data-omni-dock-mode="standalone\|split\|tab">` | OmniScreen / `bridge.js` | 统一主题、可见性与拼接态钩子 |
 | 内嵌精简类名 | `document.body.classList.add('embedded-mode')` | OmniScreen / `bridge.js` | 通知子页面隐藏冗余外框与独立小窗按钮 |
 | CSS 语义变量 | 32 个标准变量：`--bg-primary` / `--bg-header` / `--bg-secondary` / `--bg-card` / `--bg-canvas` / `--bg-log` / `--bg-tertiary` / `--border-*` / `--text-*` / `--brand*` / `--green` / `--yellow` / `--red` / `--btn-*` / `--radius-*` | 共同约定 | 见 [INTEGRATION_GUIDE.md](./INTEGRATION_GUIDE.md) 完整表 |
 
@@ -81,11 +82,12 @@
 | Mod 图标（用于主题分组等） | **已落地**：`GET /api/v1/omniscreen/mod-icon?packageId=<pkg>` | 原始图片二进制 + `ETag`/`304` + 缓存（仅 `About/ModIcon.*` / `<modIconPath>` / `OmniScreen/icon.*`，不回退 `Preview.*`） |
 | 其他 Mod 静态图 / 主题素材 | **已落地**：`GET /api/v1/omniscreen/assets/{packageId}/{relPath}` | 原始二进制 + `ETag`/`304` + 缓存 |
 | 游戏内任意 UI / 内存贴图 | **已落地**：`GET /api/v1/omniscreen/texture?slot=...` / `?path=...` | 原始 PNG + `ETag`/`304` + 内存缓存 |
+| 远程公开图源（如 Steam UGC 预览图） | **直接透传安全 `http(s)://` URL**（前端 `<img referrerpolicy="no-referrer">`）或由 Mod 本地缓存代理 | 禁止用 `!StartsWith("http")` 静默过滤为空导致横幅消失 |
 | 高频动态画面（小地图/雷达） | **已落地**：`EventBus.PublishBinaryFrame` + `GET /api/v1/omniscreen/frame?topic=...` | SSE 仅发轻量通知 `{ topic, seq, mimeType, bytes, url }`，前端按需拉取原始二进制 |
 
 ---
 
-## 二、未完成功能与解耦路线图（Backlog — v1.2.0 已全部完成）
+## 二、未完成功能与解耦路线图（Backlog — v1.3.0 已全部完成）
 
 > 勾选状态：`[ ]` 未开始 · `[~]` 设计中 · `[x]` 已完成
 
@@ -124,6 +126,15 @@
   - [x] 零依赖自动化校验脚本 [DevKit/Tools/verify-adaptation.mjs](../Tools/verify-adaptation.mjs)
 - [x] **视觉宣发资产**
   - [x] Steam 创意工坊正式主题画 [About/Preview.png](../../About/Preview.png)（`1280×720`）与高清图标 [About/ModIcon.png](../../About/ModIcon.png)（`128×128`）
+
+### Phase 4 — 原生复合分屏、标签页拼接与媒体保真升级（v1.3.0）
+
+- [x] **纯原生递归分屏 + 条件标签栏引擎（`WebUI/dock-tree.js` + `WebUI/app.js` Schema v5）**
+  - 零第三方库依赖、保持 4K 原生 ClearType 锐度与单窗格 100% 无顶栏纯净体验；
+  - 支持 5 区磁吸窗口拼合（左/右/上/下分屏 + 中央合并标签页）、可拖分割线 + 一键折叠/展开导轨（`◀`/`▶` + 自动推送 `visibility: minimized`）、右上角 `≡` 拖出/点击拆离独立窗口、独立窗口一键 **`归位`** 拼回原宿主；
+  - 支持 `panels.json` 声明 `groupId` / `groupTitle` / `defaultDock` 实现多关联窗口一键联动复合打开。
+- [x] **媒体全分支保真工作流与坏图/丢图自动拦截**
+  - 强化 `AI_ADAPTATION_PROMPT.md`、`INTEGRATION_GUIDE.md` 与 `verify-adaptation.mjs`（新增 `defaultDock` 静态校验、C# `!StartsWith("http")` 静默丢图检测与 Gate 3 `<img>` 加载失败检测）。
 
 ---
 

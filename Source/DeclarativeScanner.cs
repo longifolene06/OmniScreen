@@ -419,13 +419,20 @@ namespace Omniscreen
                                 allowStyleInjection = false;
                         }
 
+                        string groupId = TryGetString(elem, "groupId")?.Trim();
+                        string groupTitle = TryGetString(elem, "groupTitle")?.Trim();
+                        PanelDockSpec defaultDock = ParseDockSpec(elem);
+
                         PanelRegistry.RegisterDeclarative(new PanelInfo
                         {
                             id = id,
                             title = string.IsNullOrEmpty(title) ? id : title,
                             url = url,
                             sourceMod = pkgId,
-                            allowStyleInjection = allowStyleInjection
+                            allowStyleInjection = allowStyleInjection,
+                            groupId = string.IsNullOrEmpty(groupId) ? null : groupId,
+                            groupTitle = string.IsNullOrEmpty(groupTitle) ? null : groupTitle,
+                            defaultDock = defaultDock
                         });
                         registered++;
                     }
@@ -437,6 +444,52 @@ namespace Omniscreen
             }
 
             return registered;
+        }
+
+        private static PanelDockSpec ParseDockSpec(JsonElement panelElem)
+        {
+            if (!panelElem.TryGetProperty("defaultDock", out JsonElement dockElem) || dockElem.ValueKind != JsonValueKind.Object)
+                return null;
+
+            string target = TryGetString(dockElem, "target")?.Trim();
+            string side = TryGetString(dockElem, "side")?.Trim();
+
+            double? ratio = null;
+            if (dockElem.TryGetProperty("ratio", out JsonElement ratioElem) && ratioElem.ValueKind == JsonValueKind.Number &&
+                ratioElem.TryGetDouble(out double rVal) && !double.IsNaN(rVal) && !double.IsInfinity(rVal))
+            {
+                ratio = Math.Max(0.15, Math.Min(0.85, rVal));
+            }
+
+            bool? openTogether = TryGetBool(dockElem, "openTogether");
+            bool? collapsible = TryGetBool(dockElem, "collapsible");
+            bool? collapsed = TryGetBool(dockElem, "collapsed");
+
+            if (string.IsNullOrEmpty(target) && string.IsNullOrEmpty(side) && !ratio.HasValue &&
+                !openTogether.HasValue && !collapsible.HasValue && !collapsed.HasValue)
+            {
+                return null;
+            }
+
+            return new PanelDockSpec
+            {
+                target = string.IsNullOrEmpty(target) ? null : target,
+                side = string.IsNullOrEmpty(side) ? null : side.ToLowerInvariant(),
+                ratio = ratio,
+                openTogether = openTogether,
+                collapsible = collapsible,
+                collapsed = collapsed
+            };
+        }
+
+        private static bool? TryGetBool(JsonElement obj, string propName)
+        {
+            if (!obj.TryGetProperty(propName, out JsonElement prop))
+                return null;
+
+            if (prop.ValueKind == JsonValueKind.True) return true;
+            if (prop.ValueKind == JsonValueKind.False) return false;
+            return null;
         }
 
         private static int ScanThemesDir(string omniDir, string pkgId)

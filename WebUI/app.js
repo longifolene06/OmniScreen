@@ -33,7 +33,8 @@
   const THEME_META = Object.assign({}, BUILTIN_THEME_META);
   const PROFILE_SLOT_COUNT = 3;
 
-  const SCHEMA_VERSION = 4;
+  const SCHEMA_VERSION = 5;
+  const DockTree = window.OmniDockTree;
   const SAVE_DEBOUNCE_MS = 120;
   const MIN_WINDOW_WIDTH = 160;
   const MIN_WINDOW_HEIGHT = 100;
@@ -142,6 +143,22 @@
       ctxResetName: '恢复默认名称',
       ctxRestoreWin: '恢复显示窗口',
       ctxRemoveCustom: '删除此自定义页面',
+      dockLeft: '左拼分屏',
+      dockRight: '右拼分屏',
+      dockTop: '上拼分屏',
+      dockBottom: '下拼分屏',
+      dockTab: '合并为标签页',
+      paneDetachTip: '按住拖出为独立窗口，或点击直接拆出',
+      paneDockBackTip: '归位：重新拼回 {0}',
+      paneCollapseTip: '折叠此窗格',
+      paneExpandTip: '展开此窗格',
+      ctxDetachPane: '拆出为独立窗口',
+      ctxDockBack: '归位到 {0}',
+      ctxDockRightWith: '右拼到 {0}',
+      ctxMergeTabWith: '合并为标签页到 {0}',
+      paneDockedToast: '已拼合窗口',
+      paneDetachedToast: '已拆出为独立窗口',
+      paneDockedBackToast: '已归位',
       renamedToast: '窗口名称已更新',
       syncedPanelsToast: '已同步注册面板列表（共 {0} 项）',
       fetchPanelsFailedToast: '拉取面板列表失败，请确认 RIMAPI 服务正在运行',
@@ -245,6 +262,22 @@
       ctxResetName: 'Restore Default Name',
       ctxRestoreWin: 'Restore Window',
       ctxRemoveCustom: 'Delete Custom Page',
+      dockLeft: 'Dock Left',
+      dockRight: 'Dock Right',
+      dockTop: 'Dock Top',
+      dockBottom: 'Dock Bottom',
+      dockTab: 'Merge as Tab',
+      paneDetachTip: 'Drag out as separate window, or click to detach',
+      paneDockBackTip: 'Dock back into {0}',
+      paneCollapseTip: 'Collapse pane',
+      paneExpandTip: 'Expand pane',
+      ctxDetachPane: 'Detach as Separate Window',
+      ctxDockBack: 'Dock Back into {0}',
+      ctxDockRightWith: 'Dock Right of {0}',
+      ctxMergeTabWith: 'Merge as Tab into {0}',
+      paneDockedToast: 'Windows docked',
+      paneDetachedToast: 'Detached into separate window',
+      paneDockedBackToast: 'Docked back',
       renamedToast: 'Window renamed',
       syncedPanelsToast: 'Synced panel registry ({0} panels)',
       fetchPanelsFailedToast: 'Failed to fetch panel list — verify RIMAPI server is running',
@@ -341,6 +374,38 @@
     '<path d="M11.4 2.6a1.4 1.4 0 0 1 2 2L5.6 12.4l-2.8.7.7-2.8 7.9-7.7Z" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>' +
     '</svg>';
 
+  const SVG_DETACH =
+    '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
+    '<path d="M3 4.5h10M3 8h10M3 11.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>' +
+    '</svg>';
+
+  const SVG_DOCK_BACK =
+    '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
+    '<rect x="2.2" y="2.8" width="11.6" height="10.4" rx="1.2" stroke="currentColor" stroke-width="1.3"/>' +
+    '<path d="M7.5 3v10" stroke="currentColor" stroke-width="1.2" opacity="0.65"/>' +
+    '<path d="M11.8 8H8.8M10.4 6.3 8.6 8l1.8 1.7" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '</svg>';
+
+  const SVG_CHEVRON_LEFT =
+    '<svg viewBox="0 0 12 12" fill="none" aria-hidden="true">' +
+    '<path d="M7.5 2.5 4 6l3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '</svg>';
+
+  const SVG_CHEVRON_RIGHT =
+    '<svg viewBox="0 0 12 12" fill="none" aria-hidden="true">' +
+    '<path d="M4.5 2.5 8 6l-3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '</svg>';
+
+  const SVG_CHEVRON_UP =
+    '<svg viewBox="0 0 12 12" fill="none" aria-hidden="true">' +
+    '<path d="M2.5 7.5 6 4l3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '</svg>';
+
+  const SVG_CHEVRON_DOWN =
+    '<svg viewBox="0 0 12 12" fill="none" aria-hidden="true">' +
+    '<path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '</svg>';
+
   /* ==========================================================================
      核心运行时状态
      ========================================================================== */
@@ -381,10 +446,13 @@
   let toastTimerId = null;
   let floatCascadeIndex = 0;
 
-  // winId -> WinRecord
-  const windowsMap = new Map();
-  // 从底到顶排列的窗口顺序栈（栈尾即最顶层焦点窗口）
-  const windowStack = [];
+  // frameId -> FrameRecord（桌面顶级浮动/吸附窗口容器，内部可承载单窗格、分屏或标签页树）
+  const framesMap = new Map();
+  // 从底到顶排列的 Frame Z 轴栈（栈尾即最顶层焦点窗口）
+  const frameStack = [];
+  // panelId -> PaneRecord（所有当前打开的面板实体，含独立、分屏、标签页）
+  const panesMap = new Map();
+  let frameSeq = 1;
 
   // 全局防 iframe 吞鼠标事件护盾
   const dragShieldReasons = new Set();
@@ -414,6 +482,8 @@
   const emptyDesktopEl = document.getElementById('omni-desktop-empty');
   const wmActionsEl = document.getElementById('omni-wm-actions');
   const snapPreviewEl = document.getElementById('omni-snap-preview');
+  const dockPreviewEl = document.getElementById('omni-dock-preview');
+  const dockPreviewBadgeEl = document.getElementById('omni-dock-preview-badge');
 
   const panelStripEl = document.getElementById('panel-strip');
   const btnHealthStatus = document.getElementById('btn-health-status');
@@ -901,6 +971,31 @@
     }
   }
 
+  const STANDARD_32_TOKEN_NAMES = [
+    '--bg-primary', '--bg-header', '--bg-secondary', '--bg-card', '--bg-canvas', '--bg-log', '--bg-tertiary',
+    '--border-subtle', '--border-strong', '--border-divider',
+    '--text-normal', '--text-header', '--text-muted',
+    '--brand', '--brand-hover', '--brand-text',
+    '--green', '--yellow', '--red',
+    '--btn-bg', '--btn-bg-hover', '--btn-border', '--btn-border-hover', '--btn-text',
+    '--btn-primary-bg', '--btn-primary-bg-hover', '--btn-primary-border', '--btn-primary-text',
+    '--radius-btn', '--radius-panel', '--radius-badge', '--radius-card'
+  ];
+
+  function collectActiveStandardTokens(manifest) {
+    if (manifest && manifest.tokens && typeof manifest.tokens === 'object') {
+      return manifest.tokens;
+    }
+    const cs = window.getComputedStyle(document.documentElement);
+    const out = {};
+    for (let i = 0; i < STANDARD_32_TOKEN_NAMES.length; i++) {
+      const k = STANDARD_32_TOKEN_NAMES[i];
+      const v = cs.getPropertyValue(k).trim();
+      if (v) out[k] = v;
+    }
+    return out;
+  }
+
   function syncSingleIframeTheme(winOrIframe) {
     if (!winOrIframe) return;
     const winRecord = winOrIframe && winOrIframe.iframe ? winOrIframe : null;
@@ -911,6 +1006,8 @@
     const allowInject = winRecord ? winRecord.styleInject !== false : true;
     const scheme = THEME_META[currentThemeId] || 'dark';
     const manifest = getActiveThemeManifest();
+    const effectiveTokens = collectActiveStandardTokens(manifest);
+    const effectiveManifest = manifest || { id: currentThemeId, tokens: effectiveTokens, extraCss: '' };
     const adapterCss = winId && adaptersMap[winId] ? adaptersMap[winId] : '';
     const isBuiltin = Boolean(BUILTIN_THEME_META[currentThemeId]);
 
@@ -937,7 +1034,7 @@
             const shouldInject = !hasNativeApply || Boolean(adapterCss);
 
             if (shouldInject) {
-              const cssText = buildInjectedThemeCss(currentThemeId, manifest, adapterCss);
+              const cssText = buildInjectedThemeCss(currentThemeId, effectiveManifest, adapterCss);
               if (cssText.trim()) {
                 const st = existingStyle || cw.document.createElement('style');
                 st.id = styleId;
@@ -959,7 +1056,7 @@
             type: 'omniscreen:theme-change',
             theme: currentThemeId,
             colorScheme: scheme,
-            tokens: manifest && manifest.tokens ? manifest.tokens : null,
+            tokens: effectiveTokens,
             extraCss: manifest && manifest.extraCss ? manifest.extraCss : '',
             adapterCss: adapterCss || ''
           },
@@ -977,24 +1074,35 @@
   }
 
   function broadcastThemeToAllIframes() {
-    windowStack.forEach(function (w) {
-      if (w && w.iframe) {
-        syncSingleIframeTheme(w);
+    panesMap.forEach(function (pane) {
+      if (pane && pane.iframe) {
+        syncSingleIframeTheme(pane);
       }
     });
   }
 
-  function notifyWindowVisibility(win) {
-    if (!win || !win.iframe) return;
-    const state = document.hidden ? 'hidden' : win.minimized ? 'minimized' : 'visible';
+  function computePaneVisibilityState(pane) {
+    if (document.hidden) return 'hidden';
+    if (!pane) return 'hidden';
+    const frame = pane.frameId ? framesMap.get(pane.frameId) : null;
+    if (!frame || frame.minimized) return 'minimized';
+    if (DockTree && !DockTree.isPanelVisibleInTree(frame.tree, pane.id)) {
+      return 'minimized';
+    }
+    return 'visible';
+  }
+
+  function notifyPaneVisibility(pane) {
+    if (!pane || !pane.iframe) return;
+    const state = computePaneVisibilityState(pane);
     const hidden = state !== 'visible';
     try {
-      const cw = win.iframe.contentWindow;
+      const cw = pane.iframe.contentWindow;
       if (!cw) return;
       cw.postMessage(
         {
           type: 'omniscreen:visibility',
-          panelId: win.id,
+          panelId: pane.id,
           state: state,
           hidden: hidden
         },
@@ -1005,7 +1113,7 @@
           cw.document.documentElement.setAttribute('data-omni-visibility', state);
           cw.document.dispatchEvent(
             new CustomEvent('omniscreen:visibility', {
-              detail: { panelId: win.id, state: state, hidden: hidden }
+              detail: { panelId: pane.id, state: state, hidden: hidden }
             })
           );
         }
@@ -1013,9 +1121,58 @@
     } catch (_) {}
   }
 
+  function syncPaneDockState(pane) {
+    if (!pane || !pane.iframe) return;
+    const frame = pane.frameId ? framesMap.get(pane.frameId) : null;
+    const mode =
+      frame && DockTree ? DockTree.getPanelDockModeInTree(frame.tree, pane.id) : 'standalone';
+    const docked = mode !== 'standalone';
+    try {
+      const cw = pane.iframe.contentWindow;
+      if (!cw) return;
+      cw.postMessage(
+        {
+          type: 'omniscreen:dock-change',
+          panelId: pane.id,
+          docked: docked,
+          mode: mode,
+          frameId: pane.frameId || ''
+        },
+        '*'
+      );
+      try {
+        if (cw.document && cw.document.documentElement) {
+          cw.document.documentElement.setAttribute('data-omni-docked', docked ? 'true' : 'false');
+          cw.document.documentElement.setAttribute('data-omni-dock-mode', mode);
+          cw.document.dispatchEvent(
+            new CustomEvent('omniscreen:dock-change', {
+              detail: { panelId: pane.id, docked: docked, mode: mode, frameId: pane.frameId || '' }
+            })
+          );
+        }
+      } catch (_) {}
+    } catch (_) {}
+  }
+
+  function notifyFrameVisibility(frame) {
+    if (!frame || !DockTree) return;
+    DockTree.collectPanelIds(frame.tree).forEach(function (pid) {
+      const p = panesMap.get(pid);
+      if (p) notifyPaneVisibility(p);
+    });
+  }
+
+  function syncFrameDockStates(frame) {
+    if (!frame || !DockTree) return;
+    DockTree.collectPanelIds(frame.tree).forEach(function (pid) {
+      const p = panesMap.get(pid);
+      if (p) syncPaneDockState(p);
+    });
+  }
+
   function notifyAllWindowsVisibility() {
-    windowStack.forEach(function (w) {
-      notifyWindowVisibility(w);
+    panesMap.forEach(function (pane) {
+      notifyPaneVisibility(pane);
     });
   }
 
@@ -1205,180 +1362,535 @@
     snapPreviewEl.hidden = false;
   }
 
+  function showDockPreview(dropInfo) {
+    if (!dockPreviewEl) return;
+    if (!dropInfo || !dropInfo.previewRect) {
+      dockPreviewEl.hidden = true;
+      return;
+    }
+    const host = getHostBounds();
+    const r = dropInfo.previewRect;
+    const aligned = snapBoxToDevicePixels({
+      left: r.left - host.left,
+      top: r.top - host.top,
+      width: Math.max(40, r.width),
+      height: Math.max(40, r.height)
+    });
+    dockPreviewEl.style.left = aligned.left + 'px';
+    dockPreviewEl.style.top = aligned.top + 'px';
+    dockPreviewEl.style.width = aligned.width + 'px';
+    dockPreviewEl.style.height = aligned.height + 'px';
+    if (dockPreviewBadgeEl) {
+      const keyMap = {
+        left: 'dockLeft',
+        right: 'dockRight',
+        top: 'dockTop',
+        bottom: 'dockBottom',
+        tab: 'dockTab'
+      };
+      dockPreviewBadgeEl.textContent = t(keyMap[dropInfo.side] || 'dockTab');
+    }
+    dockPreviewEl.hidden = false;
+  }
+
+  function findDockTargetAtPoint(clientX, clientY, excludedFrameId, excludedPanelId) {
+    if (!DockTree) return null;
+    for (let i = frameStack.length - 1; i >= 0; i--) {
+      const frame = frameStack[i];
+      if (!frame || frame.minimized) continue;
+      if (excludedFrameId && frame.id === excludedFrameId) continue;
+
+      const fRect = frame.el.getBoundingClientRect();
+      if (
+        clientX < fRect.left ||
+        clientX > fRect.right ||
+        clientY < fRect.top ||
+        clientY > fRect.bottom
+      ) {
+        continue;
+      }
+
+      const leafEls = frame.bodyEl ? frame.bodyEl.querySelectorAll('.omni-pane-leaf') : [];
+      for (let j = 0; j < leafEls.length; j++) {
+        const leafEl = leafEls[j];
+        const parentSlot = leafEl.closest ? leafEl.closest('.omni-split-slot.is-collapsed') : null;
+        if (parentSlot) continue;
+        const activePid = leafEl.dataset.activePanelId || '';
+        if (!activePid || (excludedPanelId && activePid === excludedPanelId)) continue;
+        const lRect = leafEl.getBoundingClientRect();
+        const zone = DockTree.resolveDockDropZone(clientX, clientY, lRect);
+        if (zone) {
+          return {
+            targetFrame: frame,
+            targetPanelId: activePid,
+            side: zone.side,
+            previewRect: zone.previewRect
+          };
+        }
+      }
+      // 命中顶层可见窗口但不在可拼合区域内，不再穿透到底层遮挡窗口
+      return null;
+    }
+    return null;
+  }
+
+  function appendPreservingIframe(parent, child) {
+    if (!parent || !child) return;
+    if (child.parentNode === parent) return;
+    if (child.isConnected && parent.isConnected && typeof parent.moveBefore === 'function') {
+      try {
+        parent.moveBefore(child, null);
+        return;
+      } catch (_) {}
+    }
+    parent.appendChild(child);
+  }
+
+  function computeCompositeFloatingBox(direction) {
+    const host = getHostBounds();
+    const maxFitW = Math.max(MIN_WINDOW_WIDTH, host.width - 16);
+    const maxFitH = Math.max(MIN_WINDOW_HEIGHT, host.height - 16);
+    const isVert = direction === 'vertical';
+    const width = Math.min(
+      maxFitW,
+      Math.round(Math.max(420, Math.min(isVert ? 920 : 1120, host.width * (isVert ? 0.72 : 0.86))))
+    );
+    const height = Math.min(
+      maxFitH,
+      Math.round(Math.max(300, Math.min(isVert ? 740 : 680, host.height * (isVert ? 0.84 : 0.80))))
+    );
+    const step = floatCascadeIndex++;
+    const offset = (step % 5) * 24;
+    const baseLeft = Math.max(8, Math.round((host.width - width) * 0.5) - 12);
+    const baseTop = Math.max(8, Math.round((host.height - height) * 0.45) - 12);
+    const left = Math.min(Math.max(8, baseLeft + offset), Math.max(8, host.width - width - 8));
+    const top = Math.min(Math.max(8, baseTop + offset), Math.max(8, host.height - height - 8));
+    return snapBoxToDevicePixels({ left: left, top: top, width: width, height: height });
+  }
+
   /* ==========================================================================
-     原生窗口管理器核心：层级栈 / 几何写入 / 8 向缩放 / 拖拽吸附 / 最小化 / 最大化
+     原生复合窗口管理器核心：Frame 容器栈 / 递归分屏与标签树 / 8 向缩放 / 拖拽吸附与磁吸拼合
      ========================================================================== */
-  function getTopmostVisibleWindow() {
-    for (let i = windowStack.length - 1; i >= 0; i--) {
-      if (!windowStack[i].minimized) {
-        return windowStack[i];
+  function getTopmostVisibleFrame() {
+    for (let i = frameStack.length - 1; i >= 0; i--) {
+      if (!frameStack[i].minimized) {
+        return frameStack[i];
       }
     }
     return null;
   }
 
-  function applyWindowGeometry(win, rawBox) {
+  function applyFrameGeometry(frame, rawBox) {
     const aligned = snapBoxToDevicePixels(rawBox);
-    win.box = aligned;
-    win.el.style.left = aligned.left + 'px';
-    win.el.style.top = aligned.top + 'px';
-    win.el.style.width = aligned.width + 'px';
-    win.el.style.height = aligned.height + 'px';
+    frame.box = aligned;
+    frame.el.style.left = aligned.left + 'px';
+    frame.el.style.top = aligned.top + 'px';
+    frame.el.style.width = aligned.width + 'px';
+    frame.el.style.height = aligned.height + 'px';
   }
 
-  function syncWindowStateClasses(win) {
-    win.el.classList.toggle('is-minimized', Boolean(win.minimized));
-    win.el.classList.toggle('is-maximized', Boolean(win.maximized));
-    win.el.classList.toggle('is-snapped', Boolean(win.snapZone && !win.maximized));
-    if (win.snapZone && !win.maximized) {
-      win.el.dataset.snapZone = win.snapZone;
+  function syncFrameStateClasses(frame) {
+    frame.el.classList.toggle('is-minimized', Boolean(frame.minimized));
+    frame.el.classList.toggle('is-maximized', Boolean(frame.maximized));
+    frame.el.classList.toggle('is-snapped', Boolean(frame.snapZone && !frame.maximized));
+    if (frame.snapZone && !frame.maximized) {
+      frame.el.dataset.snapZone = frame.snapZone;
     } else {
-      delete win.el.dataset.snapZone;
+      delete frame.el.dataset.snapZone;
     }
-    if (typeof win.syncMaxButtons === 'function') {
-      win.syncMaxButtons();
+    if (typeof frame.syncMaxButtons === 'function') {
+      frame.syncMaxButtons();
     }
   }
 
   function syncStackOrderAndFocus() {
-    const topVisible = getTopmostVisibleWindow();
-    for (let i = 0; i < windowStack.length; i++) {
-      const w = windowStack[i];
-      const isTop = w === topVisible;
-      w.el.style.zIndex = String(BASE_WINDOW_Z + i);
-      w.el.classList.toggle('is-focused', isTop);
-      if (typeof w.syncFocusShield === 'function') {
-        w.syncFocusShield(isTop);
+    const topVisible = getTopmostVisibleFrame();
+    for (let i = 0; i < frameStack.length; i++) {
+      const f = frameStack[i];
+      const isTop = f === topVisible;
+      f.el.style.zIndex = String(BASE_WINDOW_Z + i);
+      f.el.classList.toggle('is-focused', isTop);
+      if (typeof f.syncFocusShields === 'function') {
+        f.syncFocusShields(isTop);
       }
     }
   }
 
-  /**
-   * 激活并将指定窗口提升至最顶层。
-   * 若该窗口本身已经是当前最顶层的可见窗口，则执行零 DOM 改动，绝不干扰子页面内的文字拖选或双击。
-   */
-  function focusWindow(winId) {
+  function focusFrame(frameId) {
     closeContextMenu();
     closeUiSettingsPopover();
-    const win = windowsMap.get(winId);
-    if (!win || win.minimized) return;
+    const frame = framesMap.get(frameId);
+    if (!frame || frame.minimized) return;
 
-    const currentTop = getTopmostVisibleWindow();
-    if (currentTop === win && windowStack[windowStack.length - 1] === win) {
+    const currentTop = getTopmostVisibleFrame();
+    if (currentTop === frame && frameStack[frameStack.length - 1] === frame) {
       return;
     }
 
-    const idx = windowStack.indexOf(win);
+    const idx = frameStack.indexOf(frame);
     if (idx >= 0) {
-      windowStack.splice(idx, 1);
+      frameStack.splice(idx, 1);
     }
-    windowStack.push(win);
+    frameStack.push(frame);
 
     syncStackOrderAndFocus();
     renderToolbarStrip();
     scheduleSaveWorkspace();
   }
 
-  function setWindowMinimized(winId, minimized) {
-    const win = windowsMap.get(winId);
-    if (!win) return;
-    win.minimized = Boolean(minimized);
-    syncWindowStateClasses(win);
+  function setFrameMinimized(frameId, minimized) {
+    const frame = framesMap.get(frameId);
+    if (!frame) return;
+    frame.minimized = Boolean(minimized);
+    syncFrameStateClasses(frame);
 
-    if (!win.minimized) {
-      const idx = windowStack.indexOf(win);
-      if (idx >= 0) windowStack.splice(idx, 1);
-      windowStack.push(win);
+    if (!frame.minimized) {
+      const idx = frameStack.indexOf(frame);
+      if (idx >= 0) frameStack.splice(idx, 1);
+      frameStack.push(frame);
     }
 
     syncStackOrderAndFocus();
     renderToolbarStrip();
     syncEmptyDesktopWatermark();
-    notifyWindowVisibility(win);
+    notifyFrameVisibility(frame);
     scheduleSaveWorkspace();
   }
 
-  function toggleWindowMaximize(winId) {
-    const win = windowsMap.get(winId);
-    if (!win) return;
+  function toggleFrameMaximize(frameId) {
+    const frame = framesMap.get(frameId);
+    if (!frame) return;
 
-    focusWindow(winId);
+    focusFrame(frameId);
 
-    if (win.maximized) {
-      win.maximized = false;
-      win.snapZone = null;
-      const restoreBox = win.freeBox || computeDefaultFloatingBox(0);
-      applyWindowGeometry(win, restoreBox);
+    if (frame.maximized) {
+      frame.maximized = false;
+      frame.snapZone = null;
+      const restoreBox = frame.freeBox || computeDefaultFloatingBox(0);
+      applyFrameGeometry(frame, restoreBox);
     } else {
-      if (!win.snapZone) {
-        win.freeBox = { ...win.box };
+      if (!frame.snapZone) {
+        frame.freeBox = { ...frame.box };
       }
-      win.maximized = true;
-      win.snapZone = 'maximized';
+      frame.maximized = true;
+      frame.snapZone = 'maximized';
       const fullRect = computeZoneRectByName('maximized');
-      applyWindowGeometry(win, fullRect);
+      applyFrameGeometry(frame, fullRect);
     }
 
-    syncWindowStateClasses(win);
+    syncFrameStateClasses(frame);
     scheduleSaveWorkspace();
   }
 
-  function closeWindow(winId) {
-    const win = windowsMap.get(winId);
-    if (!win) return;
-
-    if (typeof win.cleanup === 'function') {
-      win.cleanup();
+  function destroyFrameShellOnly(frame) {
+    if (!frame) return;
+    if (typeof frame.cleanup === 'function') {
+      frame.cleanup();
     }
-
-    const idx = windowStack.indexOf(win);
+    const idx = frameStack.indexOf(frame);
     if (idx >= 0) {
-      windowStack.splice(idx, 1);
+      frameStack.splice(idx, 1);
     }
-    windowsMap.delete(winId);
-    childBusSubs.delete(winId);
+    framesMap.delete(frame.id);
+    frame.el.remove();
+  }
 
+  function destroyPaneRecord(pane) {
+    if (!pane) return;
+    if (typeof pane.cleanup === 'function') {
+      pane.cleanup();
+    }
+    panesMap.delete(pane.id);
+    childBusSubs.delete(pane.id);
     try {
-      win.iframe.src = 'about:blank';
+      pane.iframe.src = 'about:blank';
     } catch (_) {}
-    win.el.remove();
+    pane.contentEl.remove();
+  }
 
+  function closeFrame(frameId) {
+    const frame = framesMap.get(frameId);
+    if (!frame) return;
+
+    const panelIds = DockTree ? DockTree.collectPanelIds(frame.tree) : [];
+    panelIds.forEach(function (pid) {
+      const p = panesMap.get(pid);
+      if (p) destroyPaneRecord(p);
+    });
+
+    destroyFrameShellOnly(frame);
+    syncDockBackButtonsAllFrames();
     syncStackOrderAndFocus();
     renderToolbarStrip();
     syncEmptyDesktopWatermark();
     scheduleSaveWorkspace();
   }
 
-  function reloadWindowIframe(winId) {
-    const win = windowsMap.get(winId);
-    if (!win || !win.iframe) return false;
-    win.reload();
+  function closePane(panelId) {
+    const pane = panesMap.get(panelId);
+    if (!pane) return;
+    const frame = pane.frameId ? framesMap.get(pane.frameId) : null;
+
+    destroyPaneRecord(pane);
+
+    if (frame && DockTree) {
+      const nextTree = DockTree.removePanelFromTree(frame.tree, panelId);
+      if (!nextTree) {
+        destroyFrameShellOnly(frame);
+      } else {
+        frame.tree = nextTree;
+        rebuildFrameDom(frame);
+      }
+    }
+
+    syncDockBackButtonsAllFrames();
+    syncStackOrderAndFocus();
+    renderToolbarStrip();
+    syncEmptyDesktopWatermark();
+    scheduleSaveWorkspace();
+  }
+
+  function reloadPaneIframe(panelId) {
+    const pane = panesMap.get(panelId);
+    if (!pane || !pane.iframe) return false;
+    pane.reload();
     return true;
+  }
+
+  function reloadFrameAllPanes(frameId) {
+    const frame = framesMap.get(frameId);
+    if (!frame || !DockTree) return;
+    DockTree.collectPanelIds(frame.tree).forEach(function (pid) {
+      reloadPaneIframe(pid);
+    });
+  }
+
+  function resolveEffectiveHomeDock(pane) {
+    if (!pane) return null;
+    if (pane.homeDock && pane.homeDock.targetId && pane.homeDock.targetId !== pane.id) {
+      return pane.homeDock;
+    }
+    const reg = getRegisteredPanelById(pane.id);
+    if (reg && reg.defaultDock && reg.defaultDock.target) {
+      const targetReg = getRegisteredPanelById(reg.defaultDock.target);
+      const targetId = targetReg ? targetReg.id : reg.defaultDock.target;
+      if (targetId && targetId !== pane.id) {
+        return {
+          targetId: targetId,
+          side: DockTree ? DockTree.normalizeSide(reg.defaultDock.side) : 'right',
+          ratio: DockTree ? DockTree.clampRatio(reg.defaultDock.ratio, 0.45) : 0.45
+        };
+      }
+    }
+    return null;
+  }
+
+  function canPaneDockBack(pane) {
+    if (!pane || !pane.frameId) return false;
+    const frame = framesMap.get(pane.frameId);
+    if (!frame || !DockTree || DockTree.isCompositeTree(frame.tree)) return false;
+    const hint = resolveEffectiveHomeDock(pane);
+    if (!hint || !hint.targetId) return false;
+    const targetPane = panesMap.get(hint.targetId);
+    if (!targetPane || !targetPane.frameId || targetPane.frameId === pane.frameId) return false;
+    return framesMap.has(targetPane.frameId);
+  }
+
+  function syncDockBackButtonsAllFrames() {
+    framesMap.forEach(function (frame) {
+      if (typeof frame.syncDockBackButtons === 'function') {
+        frame.syncDockBackButtons();
+      }
+    });
+  }
+
+  function dockPaneIntoTarget(sourcePanelId, targetPanelId, rawSide, rawRatio, opts) {
+    if (!DockTree || !sourcePanelId || !targetPanelId || sourcePanelId === targetPanelId) {
+      return false;
+    }
+    const sourcePane = panesMap.get(sourcePanelId);
+    const targetPane = panesMap.get(targetPanelId);
+    if (!sourcePane || !targetPane) return false;
+
+    const sourceFrame = sourcePane.frameId ? framesMap.get(sourcePane.frameId) : null;
+    const targetFrame = targetPane.frameId ? framesMap.get(targetPane.frameId) : null;
+    if (!targetFrame) return false;
+
+    const side = DockTree.normalizeSide(rawSide);
+    const ratio = DockTree.clampRatio(rawRatio, 0.5);
+    const wasTargetSingle = !DockTree.isCompositeTree(targetFrame.tree);
+
+    if (sourceFrame && sourceFrame !== targetFrame) {
+      const nextSourceTree = DockTree.removePanelFromTree(sourceFrame.tree, sourcePanelId);
+      if (!nextSourceTree) {
+        // 先将 sourcePane 从 sourceFrame 移除前不销毁 pane.contentEl，待 targetFrame 接管后再移除空外壳
+        sourceFrame.tree = null;
+      } else {
+        sourceFrame.tree = nextSourceTree;
+      }
+    }
+
+    targetFrame.tree = DockTree.dockPanelIntoTree(
+      targetFrame.tree,
+      targetPanelId,
+      sourcePanelId,
+      side,
+      ratio,
+      opts
+    );
+    sourcePane.frameId = targetFrame.id;
+    sourcePane.homeDock = { targetId: targetPanelId, side: side, ratio: ratio };
+
+    // 如果目标窗口原本是独立小窗且做左右/上下分屏，适当放宽一次尺寸以免两侧被挤得过窄
+    if (
+      wasTargetSingle &&
+      side !== 'tab' &&
+      !targetFrame.maximized &&
+      !targetFrame.snapZone &&
+      !(opts && opts.keepTargetSize)
+    ) {
+      const host = getHostBounds();
+      const nextBox = { ...targetFrame.box };
+      if (side === 'left' || side === 'right') {
+        const wantedW = Math.min(
+          Math.max(MIN_WINDOW_WIDTH, host.width - 16),
+          Math.max(nextBox.width, Math.min(1080, Math.round(host.width * 0.82)))
+        );
+        if (wantedW > nextBox.width) {
+          nextBox.width = wantedW;
+          nextBox.left = Math.max(8, Math.min(nextBox.left, host.width - wantedW - 8));
+        }
+      } else {
+        const wantedH = Math.min(
+          Math.max(MIN_WINDOW_HEIGHT, host.height - 16),
+          Math.max(nextBox.height, Math.min(720, Math.round(host.height * 0.80)))
+        );
+        if (wantedH > nextBox.height) {
+          nextBox.height = wantedH;
+          nextBox.top = Math.max(8, Math.min(nextBox.top, host.height - wantedH - 8));
+        }
+      }
+      applyFrameGeometry(targetFrame, nextBox);
+      targetFrame.freeBox = { ...targetFrame.box };
+    }
+
+    if (targetFrame.minimized) {
+      targetFrame.minimized = false;
+      syncFrameStateClasses(targetFrame);
+    }
+
+    rebuildFrameDom(targetFrame);
+
+    if (sourceFrame && sourceFrame !== targetFrame) {
+      if (!sourceFrame.tree) {
+        destroyFrameShellOnly(sourceFrame);
+      } else {
+        rebuildFrameDom(sourceFrame);
+      }
+    }
+
+    syncDockBackButtonsAllFrames();
+    syncStackOrderAndFocus();
+    focusFrame(targetFrame.id);
+    renderToolbarStrip();
+    syncEmptyDesktopWatermark();
+    scheduleSaveWorkspace();
+
+    if (!(opts && opts.silent)) {
+      showToast(opts && opts.toastText ? opts.toastText : t('paneDockedToast'));
+    }
+    return true;
+  }
+
+  function detachPaneToNewFrame(panelId, dropBox, opts) {
+    if (!DockTree || !panelId) return null;
+    const pane = panesMap.get(panelId);
+    if (!pane) return null;
+    const sourceFrame = pane.frameId ? framesMap.get(pane.frameId) : null;
+    if (!sourceFrame || !DockTree.isCompositeTree(sourceFrame.tree)) {
+      return sourceFrame;
+    }
+
+    const hint = DockTree.findDetachDockHint(sourceFrame.tree, panelId);
+    if (hint) {
+      pane.homeDock = hint;
+    }
+
+    const nextSourceTree = DockTree.removePanelFromTree(sourceFrame.tree, panelId);
+    if (!nextSourceTree) return sourceFrame;
+
+    sourceFrame.tree = nextSourceTree;
+
+    const host = getHostBounds();
+    let finalBox = dropBox;
+    if (!finalBox) {
+      const defW = Math.min(Math.max(320, Math.round(sourceFrame.box.width * 0.56)), Math.max(MIN_WINDOW_WIDTH, host.width - 24));
+      const defH = Math.min(Math.max(260, Math.round(sourceFrame.box.height * 0.88)), Math.max(MIN_WINDOW_HEIGHT, host.height - 24));
+      const candidateLeft = sourceFrame.box.left + Math.min(sourceFrame.box.width - 60, Math.round(sourceFrame.box.width * 0.52));
+      const candidateTop = sourceFrame.box.top + 26;
+      finalBox = {
+        left: Math.max(8, Math.min(candidateLeft, host.width - defW - 8)),
+        top: Math.max(8, Math.min(candidateTop, host.height - defH - 8)),
+        width: defW,
+        height: defH
+      };
+    }
+
+    const newFrame = createFrameRecord({
+      tree: DockTree.makeLeaf([panelId], panelId),
+      box: finalBox,
+      snapZone: opts && opts.snapZone ? opts.snapZone : null,
+      maximized: false,
+      minimized: false
+    });
+
+    rebuildFrameDom(newFrame);
+    rebuildFrameDom(sourceFrame);
+    syncDockBackButtonsAllFrames();
+    syncStackOrderAndFocus();
+    renderToolbarStrip();
+    syncEmptyDesktopWatermark();
+    scheduleSaveWorkspace();
+
+    if (!(opts && opts.silent)) {
+      showToast(t('paneDetachedToast'));
+    }
+    return newFrame;
+  }
+
+  function dockBackPane(panelId) {
+    const pane = panesMap.get(panelId);
+    if (!pane || !canPaneDockBack(pane)) return false;
+    const hint = resolveEffectiveHomeDock(pane);
+    if (!hint) return false;
+    return dockPaneIntoTarget(panelId, hint.targetId, hint.side, hint.ratio, {
+      toastText: t('paneDockedBackToast')
+    });
   }
 
   /**
    * 8 向边框与角落自由缩放引擎（PointerEvent + 物理像素取整，对边严格锚定不漂移）
    */
-  function startWindowResizeGesture(ev, win, dir, handleEl) {
+  function startFrameResizeGesture(ev, frame, dir, handleEl) {
     if (layoutLocked) return;
     if (ev.button !== 0) return;
     ev.preventDefault();
     ev.stopPropagation();
 
-    focusWindow(win.id);
+    focusFrame(frame.id);
 
-    if (win.maximized || win.snapZone) {
-      win.maximized = false;
-      win.snapZone = null;
-      syncWindowStateClasses(win);
+    if (frame.maximized || frame.snapZone) {
+      frame.maximized = false;
+      frame.snapZone = null;
+      syncFrameStateClasses(frame);
     }
 
     const startClientX = ev.clientX;
     const startClientY = ev.clientY;
-    const startLeft = win.box.left;
-    const startTop = win.box.top;
-    const startWidth = win.box.width;
-    const startHeight = win.box.height;
+    const startLeft = frame.box.left;
+    const startTop = frame.box.top;
+    const startWidth = frame.box.width;
+    const startHeight = frame.box.height;
     const startRight = startLeft + startWidth;
     const startBottom = startTop + startHeight;
 
@@ -1416,12 +1928,11 @@
         nextHeight = Math.max(MIN_WINDOW_HEIGHT, Math.min(maxH, startHeight + dy));
       } else if (dir.indexOf('n') >= 0) {
         const maxTop = startBottom - MIN_WINDOW_HEIGHT;
-        // 顶边不越过顶部工具栏 (0)，保证顶部悬浮抓手永远在视野内可抓握
         nextTop = Math.max(0, Math.min(maxTop, startTop + dy));
         nextHeight = startBottom - nextTop;
       }
 
-      applyWindowGeometry(win, {
+      applyFrameGeometry(frame, {
         left: nextLeft,
         top: nextTop,
         width: nextWidth,
@@ -1438,7 +1949,7 @@
           handleEl.releasePointerCapture(pointerId);
         } catch (_) {}
       }
-      win.freeBox = { ...win.box };
+      frame.freeBox = { ...frame.box };
       endGlobalDragShield('window-resize');
       scheduleSaveWorkspace();
     };
@@ -1449,9 +1960,9 @@
   }
 
   /**
-   * Windows 11 风格窗口移动 + 大屏幕边缘半屏/四分屏 Aero Snap + 拖离自动缩回原尺寸
+   * Windows 11 风格窗口移动 + 大屏幕边缘半屏/四分屏 Aero Snap + 单窗格磁吸拼合到其他窗口
    */
-  function startWindowMoveGesture(ev, win) {
+  function startFrameMoveGesture(ev, frame) {
     if (layoutLocked) return;
     if (ev.button !== 0) return;
     if (ev.target && typeof ev.target.closest === 'function' && ev.target.closest('button')) {
@@ -1461,29 +1972,34 @@
     ev.preventDefault();
     ev.stopPropagation();
 
-    focusWindow(win.id);
+    focusFrame(frame.id);
 
     const startClientX = ev.clientX;
     const startClientY = ev.clientY;
-    let baseBox = { ...win.box };
-    const wasSnappedOrMax = Boolean(win.snapZone || win.maximized);
+    let baseBox = { ...frame.box };
+    const wasSnappedOrMax = Boolean(frame.snapZone || frame.maximized);
     let hasUnsnapped = !wasSnappedOrMax;
+    let hasMovedEnough = false;
     let activeSnapZone = null;
+    let activeDockDrop = null;
+
+    const singlePaneIds = DockTree ? DockTree.collectPanelIds(frame.tree) : [];
+    const canDockWholeFrame = singlePaneIds.length === 1;
 
     beginGlobalDragShield('window-move', 'move');
 
     const onMove = function (moveEv) {
       const dx = moveEv.clientX - startClientX;
       const dy = moveEv.clientY - startClientY;
+      if (!hasMovedEnough && dx * dx + dy * dy > 49) {
+        hasMovedEnough = true;
+      }
 
-      // Windows 经典行为：半屏吸附或最大化窗口被拖离超过 7px 时，在空中缩回原浮动尺寸并按鼠标横向比例锚定
       if (!hasUnsnapped) {
-        if (dx * dx + dy * dy <= 49) {
-          return;
-        }
+        if (!hasMovedEnough) return;
         hasUnsnapped = true;
         const host = getHostBounds();
-        const saved = win.freeBox || computeDefaultFloatingBox(0);
+        const saved = frame.freeBox || computeDefaultFloatingBox(0);
         const restoredW = Math.min(saved.width, Math.round(host.width * 0.92));
         const restoredH = Math.min(saved.height, Math.round(host.height * 0.92));
         const ratioX = Math.max(
@@ -1493,9 +2009,9 @@
         const anchorLeft = startClientX - host.left - restoredW * ratioX;
         const anchorTop = Math.max(0, startClientY - host.top - 10);
 
-        win.maximized = false;
-        win.snapZone = null;
-        syncWindowStateClasses(win);
+        frame.maximized = false;
+        frame.snapZone = null;
+        syncFrameStateClasses(frame);
 
         baseBox = {
           left: anchorLeft,
@@ -1514,15 +2030,40 @@
       );
       const nextTop = Math.max(0, Math.min(host.height - minVisH, baseBox.top + dy));
 
-      applyWindowGeometry(win, {
+      applyFrameGeometry(frame, {
         left: nextLeft,
         top: nextTop,
         width: baseBox.width,
         height: baseBox.height
       });
 
+      if (moveEv.altKey || !hasMovedEnough) {
+        activeSnapZone = null;
+        activeDockDrop = null;
+        showSnapPreview(null);
+        showDockPreview(null);
+        return;
+      }
+
       activeSnapZone = resolveBigScreenSnapZone(moveEv.clientX, moveEv.clientY);
-      showSnapPreview(activeSnapZone);
+      if (activeSnapZone) {
+        activeDockDrop = null;
+        showDockPreview(null);
+        showSnapPreview(activeSnapZone);
+      } else if (canDockWholeFrame) {
+        showSnapPreview(null);
+        activeDockDrop = findDockTargetAtPoint(
+          moveEv.clientX,
+          moveEv.clientY,
+          frame.id,
+          singlePaneIds[0]
+        );
+        showDockPreview(activeDockDrop);
+      } else {
+        activeDockDrop = null;
+        showDockPreview(null);
+        showSnapPreview(null);
+      }
     };
 
     const onUp = function () {
@@ -1531,21 +2072,32 @@
       window.removeEventListener('pointercancel', onUp, true);
 
       showSnapPreview(null);
+      showDockPreview(null);
       endGlobalDragShield('window-move');
 
+      if (activeDockDrop && canDockWholeFrame) {
+        dockPaneIntoTarget(
+          singlePaneIds[0],
+          activeDockDrop.targetPanelId,
+          activeDockDrop.side,
+          0.5
+        );
+        return;
+      }
+
       if (activeSnapZone) {
-        win.freeBox = {
+        frame.freeBox = {
           left: baseBox.left,
           top: baseBox.top,
           width: baseBox.width,
           height: baseBox.height
         };
-        win.maximized = false;
-        win.snapZone = activeSnapZone.name;
-        applyWindowGeometry(win, activeSnapZone);
-        syncWindowStateClasses(win);
+        frame.maximized = false;
+        frame.snapZone = activeSnapZone.name;
+        applyFrameGeometry(frame, activeSnapZone);
+        syncFrameStateClasses(frame);
       } else if (hasUnsnapped) {
-        win.freeBox = { ...win.box };
+        frame.freeBox = { ...frame.box };
       }
 
       scheduleSaveWorkspace();
@@ -1556,172 +2108,177 @@
     window.addEventListener('pointercancel', onUp, true);
   }
 
-  /* ==========================================================================
-     单个窗口 DOM 构建器（零多余包装层，内置同源一键穿透置顶 + 跨域后台捕手）
-     ========================================================================== */
-  function buildWindowActionButtons(winId, getUrl, registerMaxSync) {
-    const frag = document.createDocumentFragment();
+  /**
+   * 复合窗口内窗格拖出（≡ 手柄 / 标签页撕离）：
+   * - 拖到其他窗格的 5 区磁吸热区 -> 重新分屏或合并为标签页；
+   * - 拖到大屏四边 -> 拆出并直接半屏吸附；
+   * - 拖到空白桌面 -> 拆出为鼠标落点处的独立浮动窗口；
+   * - 点击 ≡（位移 <= 6px）-> 一键拆出为并排独立窗口。
+   */
+  function startPaneDetachDragGesture(ev, pane, sourceFrame, opts) {
+    if (layoutLocked) return;
+    if (ev.button !== 0) return;
+    ev.preventDefault();
+    ev.stopPropagation();
 
-    function makeBtn(cls, tipKey, svg, onClick) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'omni-win-btn' + (cls ? ' ' + cls : '');
-      b.title = t(tipKey);
-      b.innerHTML = svg;
-      b.addEventListener('pointerdown', function (ev) {
-        ev.stopPropagation();
-      });
-      b.addEventListener('click', function (ev) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        onClick(b);
-      });
-      return b;
-    }
+    focusFrame(sourceFrame.id);
 
-    const btnRename = makeBtn('', 'ctxRename', SVG_EDIT, function () {
-      openEditModalForWindowId(winId);
-    });
+    const startClientX = ev.clientX;
+    const startClientY = ev.clientY;
+    let dragged = false;
+    let activeDockDrop = null;
+    let activeSnapZone = null;
 
-    const btnReload = makeBtn('', 'winReloadTip', SVG_REFRESH, function (btn) {
-      triggerSpinFeedback(btn);
-      reloadWindowIframe(winId);
-    });
-
-    const btnExternal = makeBtn('', 'winExternalTip', SVG_EXTERNAL, function () {
-      const url = getUrl();
-      if (url) {
-        window.open(url, '_blank', 'noopener');
+    const onMove = function (moveEv) {
+      const dx = moveEv.clientX - startClientX;
+      const dy = moveEv.clientY - startClientY;
+      if (!dragged) {
+        if (dx * dx + dy * dy <= 36) return;
+        dragged = true;
+        beginGlobalDragShield('pane-detach', 'grabbing');
       }
-    });
 
-    const btnMin = makeBtn('', 'winMinimizeTip', SVG_MINIMIZE, function () {
-      setWindowMinimized(winId, true);
-    });
+      if (moveEv.altKey) {
+        activeDockDrop = null;
+        activeSnapZone = null;
+        showDockPreview(null);
+        showSnapPreview(null);
+        return;
+      }
 
-    const btnMax = makeBtn('', 'winMaximizeTip', SVG_MAXIMIZE, function () {
-      toggleWindowMaximize(winId);
-    });
+      activeSnapZone = resolveBigScreenSnapZone(moveEv.clientX, moveEv.clientY);
+      if (activeSnapZone) {
+        activeDockDrop = null;
+        showDockPreview(null);
+        showSnapPreview(activeSnapZone);
+        return;
+      }
 
-    const btnClose = makeBtn('is-close', 'winCloseTip', SVG_CLOSE, function () {
-      closeWindow(winId);
-    });
+      showSnapPreview(null);
+      activeDockDrop = findDockTargetAtPoint(moveEv.clientX, moveEv.clientY, null, pane.id);
+      showDockPreview(activeDockDrop);
+    };
 
-    frag.appendChild(btnRename);
-    frag.appendChild(btnReload);
-    frag.appendChild(btnExternal);
-    frag.appendChild(btnMin);
-    frag.appendChild(btnMax);
-    frag.appendChild(btnClose);
+    const onUp = function (upEv) {
+      window.removeEventListener('pointermove', onMove, true);
+      window.removeEventListener('pointerup', onUp, true);
+      window.removeEventListener('pointercancel', onUp, true);
 
-    registerMaxSync(function () {
-      const win = windowsMap.get(winId);
-      const isMax = Boolean(win && win.maximized);
-      btnMax.innerHTML = isMax ? SVG_RESTORE : SVG_MAXIMIZE;
-      btnMax.title = isMax ? t('winRestoreTip') : t('winMaximizeTip');
-    });
+      showDockPreview(null);
+      showSnapPreview(null);
+      if (dragged) {
+        endGlobalDragShield('pane-detach');
+      }
 
-    return frag;
+      if (!dragged) {
+        if (opts && opts.onClickWithoutDrag) {
+          opts.onClickWithoutDrag();
+        }
+        return;
+      }
+
+      if (activeDockDrop) {
+        dockPaneIntoTarget(pane.id, activeDockDrop.targetPanelId, activeDockDrop.side, 0.5);
+        return;
+      }
+
+      if (activeSnapZone) {
+        detachPaneToNewFrame(pane.id, activeSnapZone, { snapZone: activeSnapZone.name });
+        return;
+      }
+
+      const host = getHostBounds();
+      const paneRect = pane.contentEl.getBoundingClientRect();
+      const w = Math.max(
+        MIN_WINDOW_WIDTH,
+        Math.min(Math.round(paneRect.width || 520), Math.max(MIN_WINDOW_WIDTH, host.width - 24))
+      );
+      const h = Math.max(
+        MIN_WINDOW_HEIGHT,
+        Math.min(Math.round(paneRect.height || 480), Math.max(MIN_WINDOW_HEIGHT, host.height - 24))
+      );
+      const left = Math.max(
+        8,
+        Math.min(upEv.clientX - host.left - Math.round(w * 0.5), host.width - w - 8)
+      );
+      const top = Math.max(
+        8,
+        Math.min(upEv.clientY - host.top - 16, host.height - h - 8)
+      );
+      detachPaneToNewFrame(pane.id, { left: left, top: top, width: w, height: h });
+    };
+
+    window.addEventListener('pointermove', onMove, true);
+    window.addEventListener('pointerup', onUp, true);
+    window.addEventListener('pointercancel', onUp, true);
   }
 
-  function createNativeWindowInstance(opts) {
-    const winId = opts.id;
-    let currentTitle = opts.title || winId;
+  /**
+   * 复合分屏分割线拖拽（零 iframe 重载，60fps 实时更新 flexBasis + ratio）
+   */
+  function startSplitSashDragGesture(ev, frame, splitNode, branchEl, slotFirstEl, sashEl) {
+    if (layoutLocked) return;
+    if (ev.button !== 0) return;
+    if (ev.target && typeof ev.target.closest === 'function' && ev.target.closest('button')) {
+      return;
+    }
+
+    ev.preventDefault();
+    ev.stopPropagation();
+    focusFrame(frame.id);
+
+    const isHorizontal = splitNode.direction !== 'vertical';
+    const branchRect = branchEl.getBoundingClientRect();
+    const totalSize = isHorizontal ? branchRect.width : branchRect.height;
+    if (totalSize < 40) return;
+
+    sashEl.classList.add('is-dragging');
+    beginGlobalDragShield('split-sash', isHorizontal ? 'ew-resize' : 'ns-resize');
+
+    const onMove = function (moveEv) {
+      const pos = isHorizontal
+        ? moveEv.clientX - branchRect.left
+        : moveEv.clientY - branchRect.top;
+      const nextRatio = DockTree.clampRatio(pos / totalSize, splitNode.ratio);
+      splitNode.ratio = nextRatio;
+      slotFirstEl.style.flexBasis = (nextRatio * 100).toFixed(3) + '%';
+    };
+
+    const onUp = function () {
+      window.removeEventListener('pointermove', onMove, true);
+      window.removeEventListener('pointerup', onUp, true);
+      window.removeEventListener('pointercancel', onUp, true);
+      sashEl.classList.remove('is-dragging');
+      endGlobalDragShield('split-sash');
+      scheduleSaveWorkspace();
+    };
+
+    window.addEventListener('pointermove', onMove, true);
+    window.addEventListener('pointerup', onUp, true);
+    window.addEventListener('pointercancel', onUp, true);
+  }
+
+  /* ==========================================================================
+     PaneRecord 构建器（持久 iframe + 同源零延迟点击置顶 + 跨域后台捕手）
+     ========================================================================== */
+  function createPaneRecord(opts) {
+    const panelId = opts.id;
+    let currentTitle = opts.title || panelId;
     let currentUrl = opts.url;
 
-    const section = document.createElement('section');
-    section.className = 'omni-window';
-    section.dataset.winId = winId;
+    const contentEl = document.createElement('div');
+    contentEl.className = 'omni-pane-content';
+    contentEl.dataset.panelId = panelId;
 
-    // 1. 8 向外置边框与转角缩放热区
-    const handleCleanups = [];
-    RESIZE_DIRECTIONS.forEach(function (dir) {
-      const h = document.createElement('div');
-      h.className = 'omni-resize-handle is-' + dir;
-      h.dataset.dir = dir;
-      const onDown = function (ev) {
-        const w = windowsMap.get(winId);
-        if (w) startWindowResizeGesture(ev, w, dir, h);
-      };
-      h.addEventListener('pointerdown', onDown);
-      handleCleanups.push(function () {
-        h.removeEventListener('pointerdown', onDown);
-      });
-      section.appendChild(h);
-    });
-
-    // 2. 可选 26px 极简经典窗口标题栏（默认隐藏，顶栏按钮可一键全局开启）
-    const slimBar = document.createElement('div');
-    slimBar.className = 'omni-slim-titlebar';
-    const slimTitle = document.createElement('span');
-    slimTitle.className = 'omni-slim-title';
-    slimTitle.textContent = currentTitle;
-    const slimActions = document.createElement('div');
-    slimActions.className = 'omni-slim-actions';
-    slimBar.appendChild(slimTitle);
-    slimBar.appendChild(slimActions);
-
-    // 3. 默认模式：顶部正中央 58x4px 灵动悬浮抓手（按住直接拖走，悬停展开胶囊按钮）
-    const pillZone = document.createElement('div');
-    pillZone.className = 'omni-float-pill-zone';
-    pillZone.title = t('pillDragTip');
-
-    const pillBar = document.createElement('div');
-    pillBar.className = 'omni-pill-bar';
-
-    const pillDrawer = document.createElement('div');
-    pillDrawer.className = 'omni-pill-drawer';
-    const pillTitle = document.createElement('span');
-    pillTitle.className = 'omni-pill-title';
-    pillTitle.textContent = currentTitle;
-    const pillSep = document.createElement('span');
-    pillSep.className = 'omni-pill-sep';
-
-    pillDrawer.appendChild(pillTitle);
-    pillDrawer.appendChild(pillSep);
-    pillZone.appendChild(pillBar);
-    pillZone.appendChild(pillDrawer);
-
-    // 4. 跨域非焦点后台窗口点击置顶捕手层（同源窗口走 contentWindow 零阻挡捕获，保持此层隐藏）
     const focusShield = document.createElement('div');
     focusShield.className = 'omni-inactive-focus-shield';
 
-    // 5. 纯净无边框子页面 iframe
     const iframe = document.createElement('iframe');
     iframe.className = 'omni-panel-iframe';
     iframe.setAttribute('allow', 'clipboard-read; clipboard-write; autoplay; fullscreen');
 
-    let syncPillMax = null;
-    let syncSlimMax = null;
-
-    pillDrawer.appendChild(
-      buildWindowActionButtons(
-        winId,
-        function () {
-          return currentUrl;
-        },
-        function (fn) {
-          syncPillMax = fn;
-        }
-      )
-    );
-
-    slimActions.appendChild(
-      buildWindowActionButtons(
-        winId,
-        function () {
-          return currentUrl;
-        },
-        function (fn) {
-          syncSlimMax = fn;
-        }
-      )
-    );
-
-    section.appendChild(slimBar);
-    section.appendChild(pillZone);
-    section.appendChild(focusShield);
-    section.appendChild(iframe);
+    contentEl.appendChild(focusShield);
+    contentEl.appendChild(iframe);
 
     let innerFocusHooked = false;
     let cleanupInnerHook = null;
@@ -1737,10 +2294,11 @@
     }
 
     function syncFocusShield(isTopVisible) {
+      const parentFrame = paneRecord.frameId ? framesMap.get(paneRecord.frameId) : null;
       const topState =
         typeof isTopVisible === 'boolean'
           ? isTopVisible
-          : getTopmostVisibleWindow() === winRecord;
+          : Boolean(parentFrame && getTopmostVisibleFrame() === parentFrame);
       const shouldCatch = !innerFocusHooked && !topState;
       focusShield.classList.toggle('is-catching', shouldCatch);
     }
@@ -1754,7 +2312,9 @@
           return;
         }
         const onInnerPointer = function () {
-          focusWindow(winId);
+          if (paneRecord.frameId) {
+            focusFrame(paneRecord.frameId);
+          }
         };
         cw.addEventListener('pointerdown', onInnerPointer, true);
         cw.addEventListener('mousedown', onInnerPointer, true);
@@ -1786,8 +2346,644 @@
       iframe.src = currentUrl;
     }
 
+    const onShieldPointerDown = function () {
+      if (paneRecord.frameId) {
+        focusFrame(paneRecord.frameId);
+      }
+      focusShield.classList.remove('is-catching');
+    };
+
+    const onIframeLoad = function () {
+      tryAttachSameOriginFocusHook();
+      syncSingleIframeTheme(paneRecord);
+      syncPaneDockState(paneRecord);
+      notifyPaneVisibility(paneRecord);
+    };
+
+    focusShield.addEventListener('pointerdown', onShieldPointerDown, true);
+    iframe.addEventListener('load', onIframeLoad);
+
+    const paneRecord = {
+      id: panelId,
+      title: currentTitle,
+      url: currentUrl,
+      isCustom: Boolean(opts.isCustom),
+      styleInject: opts.styleInject !== false,
+      frameId: opts.frameId || '',
+      homeDock: opts.homeDock && typeof opts.homeDock === 'object' ? { ...opts.homeDock } : null,
+      contentEl: contentEl,
+      focusShield: focusShield,
+      iframe: iframe,
+      setTitle: function (nextTitle) {
+        currentTitle = nextTitle || panelId;
+        paneRecord.title = currentTitle;
+        const f = paneRecord.frameId ? framesMap.get(paneRecord.frameId) : null;
+        if (f) {
+          if (typeof f.syncTitle === 'function') f.syncTitle();
+          // 更新标签页文字与折叠导轨文字（不重建 iframe）
+          const tabLbl = f.el.querySelector(
+            '.omni-tab-item[data-tab-panel-id="' + CSS.escape(panelId) + '"] .omni-tab-label'
+          );
+          if (tabLbl) tabLbl.textContent = currentTitle;
+          const railLbl = f.el.querySelector(
+            '.omni-collapsed-rail[data-rail-panel-id="' + CSS.escape(panelId) + '"] span'
+          );
+          if (railLbl) railLbl.textContent = currentTitle;
+        }
+      },
+      setUrl: function (nextUrl) {
+        if (nextUrl && nextUrl !== currentUrl) {
+          currentUrl = nextUrl;
+          paneRecord.url = nextUrl;
+          iframe.src = nextUrl;
+        }
+      },
+      reload: reloadIframe,
+      syncFocusShield: syncFocusShield,
+      cleanup: function () {
+        detachInnerHook();
+        focusShield.removeEventListener('pointerdown', onShieldPointerDown, true);
+        iframe.removeEventListener('load', onIframeLoad);
+      }
+    };
+
+    panesMap.set(panelId, paneRecord);
+    iframe.src = currentUrl;
+    tryAttachSameOriginFocusHook();
+    return paneRecord;
+  }
+
+  /* ==========================================================================
+     FrameRecord 容器与递归树渲染器（单窗格零多余外壳 / 分屏带折叠分割线 / 2+ 标签栏）
+     ========================================================================== */
+  function makeWinBtn(cls, tip, svg, onClick) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'omni-win-btn' + (cls ? ' ' + cls : '');
+    if (tip) b.title = tip;
+    b.innerHTML = svg;
+    b.addEventListener('pointerdown', function (ev) {
+      ev.stopPropagation();
+    });
+    b.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      onClick(b);
+    });
+    return b;
+  }
+
+  function computeFrameDisplayTitle(frame) {
+    if (!frame || !DockTree) return 'OmniScreen';
+    const ids = DockTree.collectPanelIds(frame.tree);
+    if (ids.length === 0) return 'OmniScreen';
+    if (ids.length === 1) {
+      const p = panesMap.get(ids[0]);
+      return (p && p.title) || ids[0];
+    }
+
+    // 若同属同一个 groupId 且声明了 groupTitle，优先展示紧凑分组名
+    let sharedGroupId = null;
+    let sharedGroupTitle = '';
+    let allSameGroup = true;
+    const titles = [];
+    ids.forEach(function (pid) {
+      const p = panesMap.get(pid);
+      titles.push((p && p.title) || pid);
+      const reg = getRegisteredPanelById(pid);
+      const gid = reg && reg.groupId ? String(reg.groupId).trim().toLowerCase() : '';
+      if (!gid) {
+        allSameGroup = false;
+      } else if (sharedGroupId === null) {
+        sharedGroupId = gid;
+        sharedGroupTitle = (reg && reg.groupTitle) || '';
+      } else if (sharedGroupId !== gid) {
+        allSameGroup = false;
+      }
+    });
+    if (allSameGroup && sharedGroupTitle) {
+      return sharedGroupTitle;
+    }
+    return titles.join(' · ');
+  }
+
+  function buildFrameHeaderButtons(frame, registerMaxSync, registerDockBackSync) {
+    const frag = document.createDocumentFragment();
+    const ids = DockTree ? DockTree.collectPanelIds(frame.tree) : [];
+    const isComposite = DockTree ? DockTree.isCompositeTree(frame.tree) : false;
+    const singlePaneId = !isComposite && ids.length === 1 ? ids[0] : null;
+
+    if (singlePaneId) {
+      const btnDockBack = makeWinBtn('is-dock-back', '', SVG_DOCK_BACK, function () {
+        dockBackPane(singlePaneId);
+      });
+      btnDockBack.hidden = true;
+      frag.appendChild(btnDockBack);
+      registerDockBackSync(function () {
+        const p = panesMap.get(singlePaneId);
+        const canBack = canPaneDockBack(p);
+        btnDockBack.hidden = !canBack;
+        if (canBack) {
+          const hint = resolveEffectiveHomeDock(p);
+          const targetPane = hint ? panesMap.get(hint.targetId) : null;
+          btnDockBack.title = t(
+            'paneDockBackTip',
+            (targetPane && targetPane.title) || (hint && hint.targetId) || ''
+          );
+        }
+      });
+
+      frag.appendChild(
+        makeWinBtn('', t('ctxRename'), SVG_EDIT, function () {
+          openEditModalForWindowId(singlePaneId);
+        })
+      );
+
+      frag.appendChild(
+        makeWinBtn('', t('winReloadTip'), SVG_REFRESH, function (btn) {
+          triggerSpinFeedback(btn);
+          reloadPaneIframe(singlePaneId);
+        })
+      );
+
+      frag.appendChild(
+        makeWinBtn('', t('winExternalTip'), SVG_EXTERNAL, function () {
+          const p = panesMap.get(singlePaneId);
+          if (p && p.url) {
+            window.open(p.url, '_blank', 'noopener');
+          }
+        })
+      );
+    } else {
+      registerDockBackSync(function () {});
+      frag.appendChild(
+        makeWinBtn('', t('winReloadTip'), SVG_REFRESH, function (btn) {
+          triggerSpinFeedback(btn);
+          reloadFrameAllPanes(frame.id);
+        })
+      );
+    }
+
+    frag.appendChild(
+      makeWinBtn('', t('winMinimizeTip'), SVG_MINIMIZE, function () {
+        setFrameMinimized(frame.id, true);
+      })
+    );
+
+    const btnMax = makeWinBtn('', t('winMaximizeTip'), SVG_MAXIMIZE, function () {
+      toggleFrameMaximize(frame.id);
+    });
+    frag.appendChild(btnMax);
+    registerMaxSync(function () {
+      const isMax = Boolean(frame.maximized);
+      btnMax.innerHTML = isMax ? SVG_RESTORE : SVG_MAXIMIZE;
+      btnMax.title = isMax ? t('winRestoreTip') : t('winMaximizeTip');
+    });
+
+    frag.appendChild(
+      makeWinBtn('is-close', t('winCloseTip'), SVG_CLOSE, function () {
+        closeFrame(frame.id);
+      })
+    );
+
+    return frag;
+  }
+
+  function activateTabInLeafDom(frame, leaf, panelId, leafEl) {
+    if (!leaf || leaf.tabs.indexOf(panelId) < 0) return;
+    leaf.activeTabId = panelId;
+    leaf.collapsed = false;
+    if (leafEl) {
+      leafEl.dataset.activePanelId = panelId;
+      leafEl.querySelectorAll('.omni-tab-item').forEach(function (tabEl) {
+        const match = tabEl.dataset.tabPanelId === panelId;
+        tabEl.classList.toggle('is-active', match);
+        tabEl.setAttribute('aria-selected', match ? 'true' : 'false');
+      });
+    }
+    leaf.tabs.forEach(function (pid) {
+      const p = panesMap.get(pid);
+      if (p) {
+        p.contentEl.classList.toggle('is-tab-hidden', pid !== panelId);
+        notifyPaneVisibility(p);
+      }
+    });
+    renderToolbarStrip();
+    scheduleSaveWorkspace();
+  }
+
+  function renderTreeNode(frame, node, isComposite, pendingMounts) {
+    if (!node) return document.createElement('div');
+
+    if (node.type === 'tabs') {
+      const leafEl = document.createElement('div');
+      leafEl.className = 'omni-pane-leaf';
+      leafEl.dataset.leafId = node.nodeId;
+      leafEl.dataset.activePanelId = node.activeTabId || node.tabs[0] || '';
+
+      const isMultiTab = node.tabs.length > 1;
+
+      if (isMultiTab) {
+        const tabBar = document.createElement('div');
+        tabBar.className = 'omni-tab-bar';
+        tabBar.setAttribute('role', 'tablist');
+
+        const tabStrip = document.createElement('div');
+        tabStrip.className = 'omni-tab-strip';
+
+        node.tabs.forEach(function (pid) {
+          const pane = panesMap.get(pid);
+          if (!pane) return;
+          const isActive = pid === node.activeTabId;
+
+          const tabItem = document.createElement('div');
+          tabItem.className = 'omni-tab-item' + (isActive ? ' is-active' : '');
+          tabItem.dataset.tabPanelId = pid;
+          tabItem.setAttribute('role', 'tab');
+          tabItem.setAttribute('aria-selected', isActive ? 'true' : 'false');
+          tabItem.title = pane.title;
+
+          const tabLabel = document.createElement('span');
+          tabLabel.className = 'omni-tab-label';
+          tabLabel.textContent = pane.title;
+          tabItem.appendChild(tabLabel);
+
+          const tabClose = document.createElement('button');
+          tabClose.type = 'button';
+          tabClose.className = 'omni-tab-close';
+          tabClose.title = t('winCloseTip');
+          tabClose.innerHTML = SVG_CLOSE;
+          tabClose.addEventListener('pointerdown', function (ev) {
+            ev.stopPropagation();
+          });
+          tabClose.addEventListener('click', function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            closePane(pid);
+          });
+          tabItem.appendChild(tabClose);
+
+          tabItem.addEventListener('pointerdown', function (ev) {
+            if (ev.button !== 0) return;
+            if (ev.target && ev.target.closest && ev.target.closest('.omni-tab-close')) return;
+            activateTabInLeafDom(frame, node, pid, leafEl);
+            startPaneDetachDragGesture(ev, pane, frame, {});
+          });
+
+          tabItem.addEventListener('contextmenu', function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            const item = findCatalogItemById(pid);
+            if (item) openContextMenuForItem(ev.clientX, ev.clientY, item, 'window');
+          });
+
+          tabStrip.appendChild(tabItem);
+        });
+
+        const tabActions = document.createElement('div');
+        tabActions.className = 'omni-tab-actions';
+
+        const detachBtn = document.createElement('button');
+        detachBtn.type = 'button';
+        detachBtn.className = 'omni-win-btn omni-pane-drag-handle';
+        detachBtn.title = t('paneDetachTip');
+        detachBtn.innerHTML = SVG_DETACH;
+        detachBtn.addEventListener('pointerdown', function (ev) {
+          const activePane = panesMap.get(node.activeTabId);
+          if (!activePane) return;
+          startPaneDetachDragGesture(ev, activePane, frame, {
+            onClickWithoutDrag: function () {
+              detachPaneToNewFrame(activePane.id, null);
+            }
+          });
+        });
+        tabActions.appendChild(detachBtn);
+
+        tabActions.appendChild(
+          makeWinBtn('', t('winReloadTip'), SVG_REFRESH, function (btn) {
+            triggerSpinFeedback(btn);
+            reloadPaneIframe(node.activeTabId);
+          })
+        );
+
+        tabActions.appendChild(
+          makeWinBtn('', t('winExternalTip'), SVG_EXTERNAL, function () {
+            const p = panesMap.get(node.activeTabId);
+            if (p && p.url) window.open(p.url, '_blank', 'noopener');
+          })
+        );
+
+        tabBar.appendChild(tabStrip);
+        tabBar.appendChild(tabActions);
+        leafEl.appendChild(tabBar);
+      }
+
+      const bodyEl = document.createElement('div');
+      bodyEl.className = 'omni-pane-body';
+
+      // 复合分屏中的单标签叶节点：保持 100% 无标签栏纯净内容，仅在右上角悬浮极简 ≡ 拖出与快捷按钮
+      if (isComposite && !isMultiTab) {
+        const onlyPid = node.tabs[0];
+        const onlyPane = panesMap.get(onlyPid);
+        if (onlyPane) {
+          const tools = document.createElement('div');
+          tools.className = 'omni-pane-corner-tools';
+
+          const extras = document.createElement('div');
+          extras.className = 'omni-pane-corner-extras';
+          extras.appendChild(
+            makeWinBtn('', t('winReloadTip'), SVG_REFRESH, function (btn) {
+              triggerSpinFeedback(btn);
+              reloadPaneIframe(onlyPid);
+            })
+          );
+          extras.appendChild(
+            makeWinBtn('', t('ctxRename'), SVG_EDIT, function () {
+              openEditModalForWindowId(onlyPid);
+            })
+          );
+          extras.appendChild(
+            makeWinBtn('', t('winExternalTip'), SVG_EXTERNAL, function () {
+              if (onlyPane.url) window.open(onlyPane.url, '_blank', 'noopener');
+            })
+          );
+          extras.appendChild(
+            makeWinBtn('is-close', t('winCloseTip'), SVG_CLOSE, function () {
+              closePane(onlyPid);
+            })
+          );
+
+          const dragBtn = document.createElement('button');
+          dragBtn.type = 'button';
+          dragBtn.className = 'omni-win-btn omni-pane-drag-handle';
+          dragBtn.title = t('paneDetachTip');
+          dragBtn.innerHTML = SVG_DETACH;
+          dragBtn.addEventListener('pointerdown', function (ev) {
+            startPaneDetachDragGesture(ev, onlyPane, frame, {
+              onClickWithoutDrag: function () {
+                detachPaneToNewFrame(onlyPid, null);
+              }
+            });
+          });
+
+          tools.appendChild(extras);
+          tools.appendChild(dragBtn);
+          bodyEl.appendChild(tools);
+        }
+      }
+
+      node.tabs.forEach(function (pid) {
+        const pane = panesMap.get(pid);
+        if (!pane) return;
+        pane.frameId = frame.id;
+        pane.contentEl.classList.toggle('is-tab-hidden', isMultiTab && pid !== node.activeTabId);
+        pendingMounts.push({ hostEl: bodyEl, pane: pane });
+      });
+
+      leafEl.appendChild(bodyEl);
+      return leafEl;
+    }
+
+    // Split branch
+    const isHorizontal = node.direction !== 'vertical';
+    const branchEl = document.createElement('div');
+    branchEl.className = 'omni-split-branch ' + (isHorizontal ? 'is-horizontal' : 'is-vertical');
+    branchEl.dataset.splitId = node.nodeId;
+
+    const slotFirst = document.createElement('div');
+    slotFirst.className = 'omni-split-slot is-first';
+    slotFirst.style.flex = '0 0 ' + (DockTree.clampRatio(node.ratio, 0.5) * 100).toFixed(3) + '%';
+
+    const slotSecond = document.createElement('div');
+    slotSecond.className = 'omni-split-slot is-second';
+
+    const sashEl = document.createElement('div');
+    sashEl.className = 'omni-split-sash ' + (isHorizontal ? 'is-horizontal' : 'is-vertical');
+
+    const collapsibleBranch =
+      node.second && node.second.type === 'tabs'
+        ? 'second'
+        : node.first && node.first.type === 'tabs'
+          ? 'first'
+          : null;
+
+    let collapseBtn = null;
+    let railBtn = null;
+
+    function buildRail(targetLeaf) {
+      const activePid = targetLeaf.activeTabId || targetLeaf.tabs[0] || '';
+      const activePane = panesMap.get(activePid);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'omni-collapsed-rail';
+      btn.dataset.railPanelId = activePid;
+      btn.title = t('paneExpandTip');
+      const label = document.createElement('span');
+      label.textContent = (activePane && activePane.title) || activePid;
+      btn.appendChild(label);
+      return btn;
+    }
+
+    function syncCollapseDom() {
+      const firstCollapsed = Boolean(node.first && node.first.type === 'tabs' && node.first.collapsed);
+      const secondCollapsed = Boolean(node.second && node.second.type === 'tabs' && node.second.collapsed);
+
+      slotFirst.classList.toggle('is-collapsed', firstCollapsed);
+      slotFirst.classList.toggle('is-peer-collapsed', secondCollapsed && !firstCollapsed);
+      slotSecond.classList.toggle('is-collapsed', secondCollapsed);
+
+      if (collapseBtn && collapsibleBranch) {
+        const isCollapsed = collapsibleBranch === 'second' ? secondCollapsed : firstCollapsed;
+        let svg;
+        if (isHorizontal) {
+          if (collapsibleBranch === 'second') {
+            svg = isCollapsed ? SVG_CHEVRON_LEFT : SVG_CHEVRON_RIGHT;
+          } else {
+            svg = isCollapsed ? SVG_CHEVRON_RIGHT : SVG_CHEVRON_LEFT;
+          }
+        } else {
+          if (collapsibleBranch === 'second') {
+            svg = isCollapsed ? SVG_CHEVRON_UP : SVG_CHEVRON_DOWN;
+          } else {
+            svg = isCollapsed ? SVG_CHEVRON_DOWN : SVG_CHEVRON_UP;
+          }
+        }
+        collapseBtn.innerHTML = svg;
+        collapseBtn.title = isCollapsed ? t('paneExpandTip') : t('paneCollapseTip');
+        collapseBtn.setAttribute('aria-pressed', isCollapsed ? 'true' : 'false');
+      }
+    }
+
+    function toggleCollapseTarget() {
+      if (!collapsibleBranch) return;
+      const targetLeaf = collapsibleBranch === 'second' ? node.second : node.first;
+      if (!targetLeaf || targetLeaf.type !== 'tabs') return;
+      targetLeaf.collapsed = !targetLeaf.collapsed;
+      syncCollapseDom();
+      notifyFrameVisibility(frame);
+      scheduleSaveWorkspace();
+    }
+
+    if (collapsibleBranch) {
+      const targetLeaf = collapsibleBranch === 'second' ? node.second : node.first;
+      collapseBtn = document.createElement('button');
+      collapseBtn.type = 'button';
+      collapseBtn.className = 'omni-sash-collapse-btn';
+      collapseBtn.addEventListener('pointerdown', function (ev) {
+        ev.stopPropagation();
+      });
+      collapseBtn.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        toggleCollapseTarget();
+      });
+      sashEl.appendChild(collapseBtn);
+
+      railBtn = buildRail(targetLeaf);
+      railBtn.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (targetLeaf.collapsed) {
+          toggleCollapseTarget();
+        }
+      });
+      if (collapsibleBranch === 'first') {
+        slotFirst.appendChild(railBtn);
+      } else {
+        slotSecond.appendChild(railBtn);
+      }
+    }
+
+    sashEl.addEventListener('pointerdown', function (ev) {
+      if (ev.target && ev.target.closest && ev.target.closest('.omni-sash-collapse-btn')) return;
+      // 若处于折叠态，拖动分割线自动先展开再缩放
+      if (collapsibleBranch) {
+        const targetLeaf = collapsibleBranch === 'second' ? node.second : node.first;
+        if (targetLeaf && targetLeaf.collapsed) {
+          targetLeaf.collapsed = false;
+          syncCollapseDom();
+          notifyFrameVisibility(frame);
+        }
+      }
+      startSplitSashDragGesture(ev, frame, node, branchEl, slotFirst, sashEl);
+    });
+
+    slotFirst.appendChild(renderTreeNode(frame, node.first, isComposite, pendingMounts));
+    slotSecond.appendChild(renderTreeNode(frame, node.second, isComposite, pendingMounts));
+
+    branchEl.appendChild(slotFirst);
+    branchEl.appendChild(sashEl);
+    branchEl.appendChild(slotSecond);
+
+    syncCollapseDom();
+    return branchEl;
+  }
+
+  function rebuildFrameDom(frame) {
+    if (!frame || !DockTree) return;
+    const ids = DockTree.collectPanelIds(frame.tree);
+    const isComposite = DockTree.isCompositeTree(frame.tree);
+
+    frame.el.dataset.frameId = frame.id;
+    frame.el.dataset.winId = !isComposite && ids.length === 1 ? ids[0] : frame.id;
+    frame.el.classList.toggle('is-composite', isComposite);
+
+    const pendingMounts = [];
+    const newRootEl = renderTreeNode(frame, frame.tree, isComposite, pendingMounts);
+
+    // 先将新树挂进已连接 DOM，再通过 moveBefore 原子迁移 iframe（Chrome 133+ 零重载）
+    const oldChildren = Array.from(frame.bodyEl.children);
+    frame.bodyEl.appendChild(newRootEl);
+    pendingMounts.forEach(function (entry) {
+      appendPreservingIframe(entry.hostEl, entry.pane.contentEl);
+    });
+    oldChildren.forEach(function (child) {
+      if (child !== newRootEl) {
+        child.remove();
+      }
+    });
+
+    frame.syncHeaderActions();
+    frame.syncTitle();
+    frame.syncFocusShields();
+    syncFrameDockStates(frame);
+    notifyFrameVisibility(frame);
+  }
+
+  function createFrameRecord(opts) {
+    const frameId = opts.id || 'frame-' + String(frameSeq++);
+
+    const section = document.createElement('section');
+    section.className = 'omni-window';
+    section.dataset.frameId = frameId;
+
+    // 1. 8 向外置边框与转角缩放热区
+    const handleCleanups = [];
+    RESIZE_DIRECTIONS.forEach(function (dir) {
+      const h = document.createElement('div');
+      h.className = 'omni-resize-handle is-' + dir;
+      h.dataset.dir = dir;
+      const onDown = function (ev) {
+        const f = framesMap.get(frameId);
+        if (f) startFrameResizeGesture(ev, f, dir, h);
+      };
+      h.addEventListener('pointerdown', onDown);
+      handleCleanups.push(function () {
+        h.removeEventListener('pointerdown', onDown);
+      });
+      section.appendChild(h);
+    });
+
+    // 2. 可选 26px 极简经典窗口标题栏
+    const slimBar = document.createElement('div');
+    slimBar.className = 'omni-slim-titlebar';
+    const slimTitle = document.createElement('span');
+    slimTitle.className = 'omni-slim-title';
+    const slimActions = document.createElement('div');
+    slimActions.className = 'omni-slim-actions';
+    slimBar.appendChild(slimTitle);
+    slimBar.appendChild(slimActions);
+
+    // 3. 默认模式：顶部正中央 58x4px 灵动悬浮抓手
+    const pillZone = document.createElement('div');
+    pillZone.className = 'omni-float-pill-zone';
+    pillZone.title = t('pillDragTip');
+
+    const pillBar = document.createElement('div');
+    pillBar.className = 'omni-pill-bar';
+
+    const pillDrawer = document.createElement('div');
+    pillDrawer.className = 'omni-pill-drawer';
+    const pillTitle = document.createElement('span');
+    pillTitle.className = 'omni-pill-title';
+    const pillSep = document.createElement('span');
+    pillSep.className = 'omni-pill-sep';
+    const pillActions = document.createElement('span');
+    pillActions.style.display = 'inline-flex';
+    pillActions.style.alignItems = 'center';
+    pillActions.style.gap = '2px';
+
+    pillDrawer.appendChild(pillTitle);
+    pillDrawer.appendChild(pillSep);
+    pillDrawer.appendChild(pillActions);
+    pillZone.appendChild(pillBar);
+    pillZone.appendChild(pillDrawer);
+
+    // 4. 复合树内容区
+    const bodyEl = document.createElement('div');
+    bodyEl.className = 'omni-frame-body';
+
+    section.appendChild(slimBar);
+    section.appendChild(pillZone);
+    section.appendChild(bodyEl);
+
+    let syncPillMax = null;
+    let syncSlimMax = null;
+    let syncPillDockBack = null;
+    let syncSlimDockBack = null;
+
     const onDragDown = function (ev) {
-      startWindowMoveGesture(ev, winRecord);
+      startFrameMoveGesture(ev, frameRecord);
     };
 
     const onDblClick = function (ev) {
@@ -1795,31 +2991,22 @@
       if (ev.target && typeof ev.target.closest === 'function' && ev.target.closest('button')) {
         return;
       }
-      toggleWindowMaximize(winId);
+      toggleFrameMaximize(frameId);
     };
 
     const onBarContextMenu = function (ev) {
       ev.preventDefault();
       ev.stopPropagation();
-      const item = findCatalogItemById(winId);
+      const ids = DockTree ? DockTree.collectPanelIds(frameRecord.tree) : [];
+      const firstId = ids[0];
+      const item = firstId ? findCatalogItemById(firstId) : null;
       if (item) {
         openContextMenuForItem(ev.clientX, ev.clientY, item, 'window');
       }
     };
 
     const onSectionPointerDown = function () {
-      focusWindow(winId);
-    };
-
-    const onShieldPointerDown = function () {
-      focusWindow(winId);
-      focusShield.classList.remove('is-catching');
-    };
-
-    const onIframeLoad = function () {
-      tryAttachSameOriginFocusHook();
-      syncSingleIframeTheme(winRecord);
-      notifyWindowVisibility(winRecord);
+      focusFrame(frameId);
     };
 
     pillZone.addEventListener('pointerdown', onDragDown);
@@ -1829,46 +3016,73 @@
     slimBar.addEventListener('dblclick', onDblClick);
     slimBar.addEventListener('contextmenu', onBarContextMenu);
     section.addEventListener('pointerdown', onSectionPointerDown, true);
-    focusShield.addEventListener('pointerdown', onShieldPointerDown, true);
-    iframe.addEventListener('load', onIframeLoad);
 
     const initialBox = opts.box || computeDefaultFloatingBox();
     const freeBox = opts.freeBox ? snapBoxToDevicePixels(opts.freeBox) : { ...initialBox };
 
-    const winRecord = {
-      id: winId,
-      title: currentTitle,
-      url: currentUrl,
-      isCustom: Boolean(opts.isCustom),
+    const frameRecord = {
+      id: frameId,
       el: section,
-      iframe: iframe,
+      bodyEl: bodyEl,
+      tree: opts.tree,
       box: initialBox,
       freeBox: freeBox,
       snapZone: opts.snapZone || null,
       maximized: Boolean(opts.maximized),
       minimized: Boolean(opts.minimized),
-      styleInject: opts.styleInject !== false,
-      setTitle: function (nextTitle) {
-        currentTitle = nextTitle || winId;
-        winRecord.title = currentTitle;
-        pillTitle.textContent = currentTitle;
-        slimTitle.textContent = currentTitle;
+      syncTitle: function () {
+        const title = computeFrameDisplayTitle(frameRecord);
+        pillTitle.textContent = title;
+        slimTitle.textContent = title;
       },
-      setUrl: function (nextUrl) {
-        if (nextUrl && nextUrl !== currentUrl) {
-          currentUrl = nextUrl;
-          winRecord.url = nextUrl;
-          iframe.src = nextUrl;
-        }
+      syncHeaderActions: function () {
+        pillActions.innerHTML = '';
+        slimActions.innerHTML = '';
+        pillActions.appendChild(
+          buildFrameHeaderButtons(
+            frameRecord,
+            function (fn) {
+              syncPillMax = fn;
+            },
+            function (fn) {
+              syncPillDockBack = fn;
+            }
+          )
+        );
+        slimActions.appendChild(
+          buildFrameHeaderButtons(
+            frameRecord,
+            function (fn) {
+              syncSlimMax = fn;
+            },
+            function (fn) {
+              syncSlimDockBack = fn;
+            }
+          )
+        );
+        frameRecord.syncMaxButtons();
+        frameRecord.syncDockBackButtons();
       },
-      reload: reloadIframe,
-      syncFocusShield: syncFocusShield,
       syncMaxButtons: function () {
         if (syncPillMax) syncPillMax();
         if (syncSlimMax) syncSlimMax();
       },
+      syncDockBackButtons: function () {
+        if (syncPillDockBack) syncPillDockBack();
+        if (syncSlimDockBack) syncSlimDockBack();
+      },
+      syncFocusShields: function (isTopVisible) {
+        const topState =
+          typeof isTopVisible === 'boolean'
+            ? isTopVisible
+            : getTopmostVisibleFrame() === frameRecord;
+        if (!DockTree) return;
+        DockTree.collectPanelIds(frameRecord.tree).forEach(function (pid) {
+          const p = panesMap.get(pid);
+          if (p) p.syncFocusShield(topState);
+        });
+      },
       cleanup: function () {
-        detachInnerHook();
         handleCleanups.forEach(function (fn) {
           fn();
         });
@@ -1879,34 +3093,50 @@
         slimBar.removeEventListener('dblclick', onDblClick);
         slimBar.removeEventListener('contextmenu', onBarContextMenu);
         section.removeEventListener('pointerdown', onSectionPointerDown, true);
-        focusShield.removeEventListener('pointerdown', onShieldPointerDown, true);
-        iframe.removeEventListener('load', onIframeLoad);
       }
     };
 
-    windowsMap.set(winId, winRecord);
-    windowStack.push(winRecord);
+    framesMap.set(frameId, frameRecord);
+    frameStack.push(frameRecord);
     stageEl.appendChild(section);
 
-    if (winRecord.maximized) {
-      winRecord.snapZone = 'maximized';
-      applyWindowGeometry(winRecord, computeZoneRectByName('maximized'));
-    } else if (winRecord.snapZone) {
-      const zRect = computeZoneRectByName(winRecord.snapZone);
-      applyWindowGeometry(winRecord, zRect || initialBox);
+    if (frameRecord.maximized) {
+      frameRecord.snapZone = 'maximized';
+      applyFrameGeometry(frameRecord, computeZoneRectByName('maximized'));
+    } else if (frameRecord.snapZone) {
+      const zRect = computeZoneRectByName(frameRecord.snapZone);
+      applyFrameGeometry(frameRecord, zRect || initialBox);
     } else {
-      applyWindowGeometry(winRecord, initialBox);
+      applyFrameGeometry(frameRecord, initialBox);
     }
 
-    syncWindowStateClasses(winRecord);
-    iframe.src = currentUrl;
-    tryAttachSameOriginFocusHook();
+    syncFrameStateClasses(frameRecord);
+    return frameRecord;
+  }
 
-    return winRecord;
+  function createSinglePaneWindow(opts) {
+    const pane = createPaneRecord({
+      id: opts.id,
+      title: opts.title || opts.id,
+      url: opts.url,
+      isCustom: Boolean(opts.isCustom),
+      styleInject: opts.styleInject !== false,
+      homeDock: opts.homeDock || null
+    });
+    const frame = createFrameRecord({
+      tree: DockTree.makeLeaf([pane.id], pane.id),
+      box: opts.box || computeDefaultFloatingBox(),
+      freeBox: opts.freeBox || null,
+      snapZone: opts.snapZone || null,
+      maximized: Boolean(opts.maximized),
+      minimized: Boolean(opts.minimized)
+    });
+    rebuildFrameDom(frame);
+    return frame;
   }
 
   /* ==========================================================================
-     窗口打开 / 置顶聚焦 / 一键排布 / 空桌面背景与顶部工具栏同步
+     窗口打开 / defaultDock 联动拼合 / 置顶聚焦 / 一键排布 / 顶部工具栏同步
      ========================================================================== */
   function getAllCatalogPanels() {
     const merged = [];
@@ -1926,7 +3156,11 @@
           defaultTitle: defaultTitle,
           hasTitleOverride: Boolean(override && override !== defaultTitle),
           url: p.url,
-          isCustom: false
+          isCustom: false,
+          allowStyleInjection: p.allowStyleInjection !== false,
+          groupId: p.groupId || '',
+          groupTitle: p.groupTitle || '',
+          defaultDock: p.defaultDock || null
         });
       }
     });
@@ -1940,7 +3174,11 @@
           defaultTitle: p.title || p.id,
           hasTitleOverride: false,
           url: p.url,
-          isCustom: true
+          isCustom: true,
+          allowStyleInjection: true,
+          groupId: '',
+          groupTitle: '',
+          defaultDock: null
         });
       }
     });
@@ -1955,7 +3193,7 @@
         return catalog[i];
       }
     }
-    const live = windowsMap.get(panelId);
+    const live = panesMap.get(panelId);
     if (live) {
       const override =
         typeof titleOverrides[panelId] === 'string' && titleOverrides[panelId].trim()
@@ -1996,23 +3234,20 @@
         }
       });
 
-      const snapshot = windowStack.slice();
-      snapshot.forEach(function (win) {
-        if (!win || win.isCustom) return;
-        const reg = regByLower.get(String(win.id).trim().toLowerCase());
+      const paneSnapshot = Array.from(panesMap.values());
+      const dirtyFrames = new Set();
+
+      paneSnapshot.forEach(function (pane) {
+        if (!pane || pane.isCustom) return;
+        const reg = regByLower.get(String(pane.id).trim().toLowerCase());
         if (!reg) {
-          // 清理已被卸载、改名或拆分的旧非自定义僵尸窗口，避免反复加载 404 旧路径
-          if (typeof win.cleanup === 'function') {
-            win.cleanup();
+          // 清理已被卸载、改名或拆分的旧非自定义僵尸窗格，若所属 Frame 变空则同步移除外框
+          const parentFrame = pane.frameId ? framesMap.get(pane.frameId) : null;
+          destroyPaneRecord(pane);
+          if (parentFrame && DockTree) {
+            parentFrame.tree = DockTree.removePanelFromTree(parentFrame.tree, pane.id);
+            dirtyFrames.add(parentFrame);
           }
-          const idx = windowStack.indexOf(win);
-          if (idx >= 0) windowStack.splice(idx, 1);
-          windowsMap.delete(win.id);
-          childBusSubs.delete(win.id);
-          try {
-            win.iframe.src = 'about:blank';
-          } catch (_) {}
-          win.el.remove();
           changed = true;
           return;
         }
@@ -2022,24 +3257,33 @@
             ? titleOverrides[reg.id].trim()
             : '';
         const expectedTitle = override || reg.title || reg.id;
-        if (typeof win.setTitle === 'function' && win.title !== expectedTitle) {
-          win.setTitle(expectedTitle);
+        if (typeof pane.setTitle === 'function' && pane.title !== expectedTitle) {
+          pane.setTitle(expectedTitle);
         }
-        if (reg.url && win.url !== reg.url && typeof win.setUrl === 'function') {
-          win.setUrl(reg.url);
+        if (reg.url && pane.url !== reg.url && typeof pane.setUrl === 'function') {
+          pane.setUrl(reg.url);
           changed = true;
+        }
+      });
+
+      dirtyFrames.forEach(function (frame) {
+        if (!frame.tree) {
+          destroyFrameShellOnly(frame);
+        } else {
+          rebuildFrameDom(frame);
         }
       });
     }
 
     getAllCatalogPanels().forEach(function (item) {
-      const live = windowsMap.get(item.id);
+      const live = panesMap.get(item.id);
       if (live && typeof live.setTitle === 'function' && live.title !== item.title) {
         live.setTitle(item.title);
       }
     });
 
     if (changed) {
+      syncDockBackButtonsAllFrames();
       syncStackOrderAndFocus();
       if (!isBootstrapping) {
         scheduleSaveWorkspace();
@@ -2062,7 +3306,7 @@
         return;
       }
       customEntry.title = trimmed;
-      const liveCustom = windowsMap.get(panelId);
+      const liveCustom = panesMap.get(panelId);
       if (liveCustom && typeof liveCustom.setTitle === 'function') {
         liveCustom.setTitle(trimmed);
       }
@@ -2092,7 +3336,7 @@
       titleOverrides[panelId] = trimmed;
     }
 
-    const liveReg = windowsMap.get(panelId);
+    const liveReg = panesMap.get(panelId);
     if (liveReg && typeof liveReg.setTitle === 'function') {
       liveReg.setTitle(trimmed);
     }
@@ -2110,7 +3354,7 @@
       return r.id === panelId;
     });
     const defaultTitle = (regEntry && regEntry.title) || panelId;
-    const liveReg = windowsMap.get(panelId);
+    const liveReg = panesMap.get(panelId);
     if (liveReg && typeof liveReg.setTitle === 'function') {
       liveReg.setTitle(defaultTitle);
     }
@@ -2146,7 +3390,6 @@
       return;
     }
 
-    // 临时隐藏 button，直接在 div.omni-panel-chip 内挂载输入框，避免 button 捕获空格键或阻断拖选
     mainBtn.style.display = 'none';
 
     const input = document.createElement('input');
@@ -2249,32 +3492,72 @@
       });
     }
 
-    const liveWin = windowsMap.get(item.id);
-    if (liveWin) {
+    const livePane = panesMap.get(item.id);
+    const liveFrame = livePane && livePane.frameId ? framesMap.get(livePane.frameId) : null;
+    if (livePane && liveFrame) {
+      addSeparator();
+
+      const isComposite = DockTree && DockTree.isCompositeTree(liveFrame.tree);
+      if (isComposite) {
+        addMenuItem(t('ctxDetachPane'), SVG_DETACH, function () {
+          detachPaneToNewFrame(item.id, null);
+        });
+      } else if (canPaneDockBack(livePane)) {
+        const hint = resolveEffectiveHomeDock(livePane);
+        const targetPane = hint ? panesMap.get(hint.targetId) : null;
+        addMenuItem(
+          t('ctxDockBack', (targetPane && targetPane.title) || (hint && hint.targetId) || ''),
+          SVG_DOCK_BACK,
+          function () {
+            dockBackPane(item.id);
+          }
+        );
+      } else {
+        // 快捷与最近的其他可见窗口右拼 / 合并为标签页
+        let peerPane = null;
+        for (let i = frameStack.length - 1; i >= 0; i--) {
+          const f = frameStack[i];
+          if (!f || f.minimized || f.id === liveFrame.id) continue;
+          const pids = DockTree ? DockTree.collectPanelIds(f.tree) : [];
+          if (pids.length > 0 && panesMap.has(pids[0])) {
+            peerPane = panesMap.get(pids[0]);
+            break;
+          }
+        }
+        if (peerPane) {
+          addMenuItem(t('ctxDockRightWith', peerPane.title), SVG_DOCK_BACK, function () {
+            dockPaneIntoTarget(item.id, peerPane.id, 'right', 0.5);
+          });
+          addMenuItem(t('ctxMergeTabWith', peerPane.title), SVG_PLUS, function () {
+            dockPaneIntoTarget(item.id, peerPane.id, 'tab', 0.5);
+          });
+        }
+      }
+
       addSeparator();
       addMenuItem(t('winReloadTip'), SVG_REFRESH, function () {
-        reloadWindowIframe(item.id);
+        reloadPaneIframe(item.id);
       });
-      if (liveWin.minimized) {
+      if (liveFrame.minimized) {
         addMenuItem(t('ctxRestoreWin'), SVG_MAXIMIZE, function () {
-          setWindowMinimized(item.id, false);
+          setFrameMinimized(liveFrame.id, false);
         });
       } else {
         addMenuItem(t('winMinimizeTip'), SVG_MINIMIZE, function () {
-          setWindowMinimized(item.id, true);
+          setFrameMinimized(liveFrame.id, true);
         });
       }
       addMenuItem(
-        liveWin.styleInject !== false ? t('ctxStyleInjectOn') : t('ctxStyleInjectOff'),
+        livePane.styleInject !== false ? t('ctxStyleInjectOn') : t('ctxStyleInjectOff'),
         SVG_EDIT,
         function () {
-          liveWin.styleInject = liveWin.styleInject === false;
-          syncSingleIframeTheme(liveWin);
+          livePane.styleInject = livePane.styleInject === false;
+          syncSingleIframeTheme(livePane);
           scheduleSaveWorkspace();
         }
       );
       addMenuItem(t('winCloseTip'), SVG_CLOSE, function () {
-        closeWindow(item.id);
+        closePane(item.id);
       });
     }
 
@@ -2311,16 +3594,27 @@
   function openOrFocusPanel(panelDef, customOpts) {
     if (!panelDef || !panelDef.id) return;
 
-    const existing = windowsMap.get(panelDef.id);
-    if (existing) {
-      if (existing.minimized) {
-        setWindowMinimized(existing.id, false);
-      } else {
-        focusWindow(existing.id);
+    const existingPane = panesMap.get(panelDef.id);
+    if (existingPane) {
+      const frame = existingPane.frameId ? framesMap.get(existingPane.frameId) : null;
+      if (frame) {
+        if (frame.minimized) {
+          setFrameMinimized(frame.id, false);
+        } else {
+          focusFrame(frame.id);
+        }
+        if (DockTree) {
+          const leaf = DockTree.findLeafByPanelId(frame.tree, existingPane.id);
+          const wasHidden = leaf && (leaf.collapsed || leaf.activeTabId !== existingPane.id);
+          if (wasHidden) {
+            DockTree.setActivePanelInTree(frame.tree, existingPane.id);
+            rebuildFrameDom(frame);
+          }
+        }
+        frame.el.classList.remove('omni-window-flash');
+        void frame.el.offsetWidth;
+        frame.el.classList.add('omni-window-flash');
       }
-      existing.el.classList.remove('omni-window-flash');
-      void existing.el.offsetWidth;
-      existing.el.classList.add('omni-window-flash');
       renderToolbarStrip();
       syncEmptyDesktopWatermark();
       return;
@@ -2333,7 +3627,124 @@
     }
 
     const extra = customOpts || {};
-    createNativeWindowInstance({
+    const regSelf = !panelDef.isCustom ? getRegisteredPanelById(panelDef.id) : null;
+    const dockSpec = (regSelf && regSelf.defaultDock) || panelDef.defaultDock || null;
+
+    // 情况 1：此面板声明了 defaultDock.target 且目标面板已打开 -> 直接自动拼入目标窗口
+    if (!extra.skipDefaultDock && dockSpec && dockSpec.target && DockTree) {
+      const targetReg = getRegisteredPanelById(dockSpec.target);
+      const targetId = targetReg ? targetReg.id : dockSpec.target;
+      const targetPane = targetId ? panesMap.get(targetId) : null;
+      if (targetPane && targetPane.frameId && framesMap.has(targetPane.frameId)) {
+        const side = DockTree.normalizeSide(dockSpec.side);
+        const ratio = DockTree.clampRatio(dockSpec.ratio, 0.45);
+        const newPane = createPaneRecord({
+          id: panelDef.id,
+          title: panelDef.title || panelDef.id,
+          url: validated.url,
+          isCustom: Boolean(panelDef.isCustom),
+          styleInject:
+            extra.styleInject !== undefined
+              ? Boolean(extra.styleInject)
+              : panelDef.allowStyleInjection !== false,
+          homeDock: { targetId: targetId, side: side, ratio: ratio }
+        });
+        dockPaneIntoTarget(newPane.id, targetId, side, ratio, {
+          collapsed: Boolean(dockSpec.collapsed),
+          silent: true
+        });
+        return;
+      }
+    }
+
+    // 情况 2：打开主面板时，查找同组中声明了 defaultDock.target === 主面板 且 openTogether !== false 的未打开伴生面板
+    const companions = [];
+    if (!extra.skipDefaultDock && !panelDef.isCustom && DockTree) {
+      const selfLower = String(panelDef.id).trim().toLowerCase();
+      registeredPanels.forEach(function (cand) {
+        if (!cand || !cand.id || !cand.defaultDock || !cand.defaultDock.target) return;
+        if (cand.defaultDock.openTogether === false) return;
+        if (String(cand.defaultDock.target).trim().toLowerCase() !== selfLower) return;
+        if (panesMap.has(cand.id)) return;
+        const candUrl = normalizeAndValidateUrl(cand.url);
+        if (!candUrl.ok) return;
+        const override =
+          typeof titleOverrides[cand.id] === 'string' && titleOverrides[cand.id].trim()
+            ? titleOverrides[cand.id].trim()
+            : '';
+        companions.push({
+          id: cand.id,
+          title: override || cand.title || cand.id,
+          url: candUrl.url,
+          allowStyleInjection: cand.allowStyleInjection !== false,
+          defaultDock: cand.defaultDock
+        });
+      });
+    }
+
+    if (companions.length > 0 && DockTree) {
+      const primaryPane = createPaneRecord({
+        id: panelDef.id,
+        title: panelDef.title || panelDef.id,
+        url: validated.url,
+        isCustom: false,
+        styleInject:
+          extra.styleInject !== undefined
+            ? Boolean(extra.styleInject)
+            : panelDef.allowStyleInjection !== false
+      });
+
+      let tree = DockTree.makeLeaf([primaryPane.id], primaryPane.id);
+      let firstDirection = 'horizontal';
+
+      companions.forEach(function (comp) {
+        const side = DockTree.normalizeSide(comp.defaultDock.side);
+        const ratio = DockTree.clampRatio(comp.defaultDock.ratio, 0.45);
+        if (side === 'top' || side === 'bottom') {
+          firstDirection = 'vertical';
+        }
+        createPaneRecord({
+          id: comp.id,
+          title: comp.title,
+          url: comp.url,
+          isCustom: false,
+          styleInject: comp.allowStyleInjection !== false,
+          homeDock: { targetId: primaryPane.id, side: side, ratio: ratio }
+        });
+        tree = DockTree.dockPanelIntoTree(tree, primaryPane.id, comp.id, side, ratio, {
+          collapsed: Boolean(comp.defaultDock.collapsed)
+        });
+      });
+
+      const compFrame = createFrameRecord({
+        tree: tree,
+        box: extra.box || computeCompositeFloatingBox(firstDirection),
+        freeBox: extra.freeBox || null,
+        snapZone: extra.snapZone || null,
+        maximized: Boolean(extra.maximized),
+        minimized: Boolean(extra.minimized)
+      });
+      rebuildFrameDom(compFrame);
+      syncDockBackButtonsAllFrames();
+      syncStackOrderAndFocus();
+      renderToolbarStrip();
+      syncEmptyDesktopWatermark();
+      scheduleSaveWorkspace();
+      return;
+    }
+
+    // 情况 3：普通独立纯净窗口
+    let homeDock = null;
+    if (dockSpec && dockSpec.target && DockTree) {
+      const targetReg = getRegisteredPanelById(dockSpec.target);
+      homeDock = {
+        targetId: targetReg ? targetReg.id : dockSpec.target,
+        side: DockTree.normalizeSide(dockSpec.side),
+        ratio: DockTree.clampRatio(dockSpec.ratio, 0.45)
+      };
+    }
+
+    createSinglePaneWindow({
       id: panelDef.id,
       title: panelDef.title || panelDef.id,
       url: validated.url,
@@ -2343,9 +3754,14 @@
       snapZone: extra.snapZone || null,
       maximized: Boolean(extra.maximized),
       minimized: Boolean(extra.minimized),
-      styleInject: extra.styleInject !== undefined ? Boolean(extra.styleInject) : panelDef.allowStyleInjection !== false
+      styleInject:
+        extra.styleInject !== undefined
+          ? Boolean(extra.styleInject)
+          : panelDef.allowStyleInjection !== false,
+      homeDock: homeDock
     });
 
+    syncDockBackButtonsAllFrames();
     syncStackOrderAndFocus();
     renderToolbarStrip();
     syncEmptyDesktopWatermark();
@@ -2353,19 +3769,18 @@
   }
 
   function arrangeWindows(mode) {
-    if (windowStack.length === 0) {
+    if (frameStack.length === 0) {
       showToast(t('noWindowsToArrange'));
       return;
     }
 
-    // 恢复所有最小化窗口参与排布
-    windowStack.forEach(function (w) {
-      w.minimized = false;
-      w.maximized = false;
-      w.snapZone = null;
+    frameStack.forEach(function (f) {
+      f.minimized = false;
+      f.maximized = false;
+      f.snapZone = null;
     });
 
-    const count = windowStack.length;
+    const count = frameStack.length;
     const host = getHostBounds();
     const W = host.width;
     const H = host.height;
@@ -2375,45 +3790,46 @@
       const maxFitH = Math.max(MIN_WINDOW_HEIGHT, H - 16);
       const w = Math.min(maxFitW, Math.round(Math.max(260, Math.min(920, W * 0.68))));
       const h = Math.min(maxFitH, Math.round(Math.max(200, Math.min(640, H * 0.72))));
-      windowStack.forEach(function (win, i) {
+      frameStack.forEach(function (frame, i) {
         const step = (i % 6) * 28;
         const left = Math.min(Math.max(8, 20 + step), Math.max(8, W - w - 8));
         const top = Math.min(Math.max(8, 16 + step), Math.max(8, H - h - 8));
-        applyWindowGeometry(win, { left: left, top: top, width: w, height: h });
-        win.freeBox = { ...win.box };
-        syncWindowStateClasses(win);
+        applyFrameGeometry(frame, { left: left, top: top, width: w, height: h });
+        frame.freeBox = { ...frame.box };
+        syncFrameStateClasses(frame);
       });
     } else if (mode === 'vertical') {
       const eachH = Math.max(120, Math.floor(H / count));
-      windowStack.forEach(function (win, i) {
+      frameStack.forEach(function (frame, i) {
         const top = i * eachH;
         const height = i === count - 1 ? H - top : eachH;
-        win.snapZone = count === 2 ? (i === 0 ? 'top' : 'bottom') : 'tile-v';
-        applyWindowGeometry(win, { left: 0, top: top, width: W, height: height });
-        syncWindowStateClasses(win);
+        frame.snapZone = count === 2 ? (i === 0 ? 'top' : 'bottom') : 'tile-v';
+        applyFrameGeometry(frame, { left: 0, top: top, width: W, height: height });
+        syncFrameStateClasses(frame);
       });
     } else if (mode === 'horizontal') {
       const eachW = Math.max(180, Math.floor(W / count));
-      windowStack.forEach(function (win, i) {
+      frameStack.forEach(function (frame, i) {
         const left = i * eachW;
         const width = i === count - 1 ? W - left : eachW;
-        win.snapZone = count === 2 ? (i === 0 ? 'left' : 'right') : 'tile-h';
-        applyWindowGeometry(win, { left: left, top: 0, width: width, height: H });
-        syncWindowStateClasses(win);
+        frame.snapZone = count === 2 ? (i === 0 ? 'left' : 'right') : 'tile-h';
+        applyFrameGeometry(frame, { left: left, top: 0, width: width, height: H });
+        syncFrameStateClasses(frame);
       });
     }
 
     syncStackOrderAndFocus();
     renderToolbarStrip();
     syncEmptyDesktopWatermark();
+    notifyAllWindowsVisibility();
     scheduleSaveWorkspace();
   }
 
   function syncEmptyDesktopWatermark() {
     if (!emptyDesktopEl || !wmActionsEl) return;
 
-    const hasVisibleWindow = windowStack.some(function (w) {
-      return !w.minimized;
+    const hasVisibleWindow = frameStack.some(function (f) {
+      return !f.minimized;
     });
     emptyDesktopEl.classList.toggle('has-floating-windows', hasVisibleWindow);
 
@@ -2445,8 +3861,8 @@
     customPanels = customPanels.filter(function (item) {
       return item.id !== customId;
     });
-    if (windowsMap.has(customId)) {
-      closeWindow(customId);
+    if (panesMap.has(customId)) {
+      closePane(customId);
     }
     renderToolbarStrip();
     syncEmptyDesktopWatermark();
@@ -2466,13 +3882,17 @@
       return;
     }
 
-    const topWin = getTopmostVisibleWindow();
+    const topFrame = getTopmostVisibleFrame();
 
     catalog.forEach(function (item) {
-      const liveWin = windowsMap.get(item.id);
-      const isOpen = Boolean(liveWin);
-      const isMinimized = Boolean(liveWin && liveWin.minimized);
-      const isFocused = isOpen && !isMinimized && topWin === liveWin;
+      const livePane = panesMap.get(item.id);
+      const liveFrame = livePane && livePane.frameId ? framesMap.get(livePane.frameId) : null;
+      const isOpen = Boolean(livePane && liveFrame);
+      const isMinimized = Boolean(isOpen && liveFrame.minimized);
+      const isVisibleInTree = Boolean(
+        isOpen && !isMinimized && (!DockTree || DockTree.isPanelVisibleInTree(liveFrame.tree, item.id))
+      );
+      const isFocused = Boolean(isVisibleInTree && topFrame === liveFrame);
 
       const chip = document.createElement('div');
       chip.dataset.chipId = item.id;
@@ -2551,6 +3971,20 @@
   /* ==========================================================================
      面板注册表 API 拉取 (GET /api/v1/omniscreen/panels)
      ========================================================================== */
+  function sanitizeDefaultDockSpec(rawDock) {
+    if (!rawDock || typeof rawDock !== 'object') return null;
+    const target = typeof rawDock.target === 'string' ? rawDock.target.trim() : '';
+    if (!target) return null;
+    return {
+      target: target,
+      side: DockTree ? DockTree.normalizeSide(rawDock.side) : 'right',
+      ratio: DockTree ? DockTree.clampRatio(rawDock.ratio, 0.45) : 0.45,
+      openTogether: rawDock.openTogether !== false,
+      collapsible: rawDock.collapsible !== false,
+      collapsed: Boolean(rawDock.collapsed)
+    };
+  }
+
   async function fetchRegisteredPanels(showFeedback) {
     const apiUrl = resolvePanelsApiUrl();
     try {
@@ -2587,7 +4021,10 @@
               ? raw.title.trim()
               : id,
           url: urlCheck.url,
-          allowStyleInjection: raw.allowStyleInjection !== false
+          allowStyleInjection: raw.allowStyleInjection !== false,
+          groupId: typeof raw.groupId === 'string' ? raw.groupId.trim() : '',
+          groupTitle: typeof raw.groupTitle === 'string' ? raw.groupTitle.trim() : '',
+          defaultDock: sanitizeDefaultDockSpec(raw.defaultDock)
         });
       }
 
@@ -2613,40 +4050,50 @@
   }
 
   /* ==========================================================================
-     扁平 JSON 持久化 (localStorage + v1~v3 无损迁移 + 损坏自动回退空工作台)
+     JSON 持久化 (Schema v5 分屏/标签树 + v1~v4 无损迁移 + 损坏自动回退空工作台)
      ========================================================================== */
   function clearAllWindows() {
-    const snapshot = windowStack.slice();
-    snapshot.forEach(function (w) {
-      if (typeof w.cleanup === 'function') w.cleanup();
-      try {
-        w.iframe.src = 'about:blank';
-      } catch (_) {}
-      w.el.remove();
+    const pSnap = Array.from(panesMap.values());
+    pSnap.forEach(function (p) {
+      destroyPaneRecord(p);
     });
-    windowStack.length = 0;
-    windowsMap.clear();
+    const fSnap = frameStack.slice();
+    fSnap.forEach(function (f) {
+      destroyFrameShellOnly(f);
+    });
+    frameStack.length = 0;
+    framesMap.clear();
+    panesMap.clear();
   }
 
   function saveWorkspaceNow() {
     if (isBootstrapping || isDormantAfterPopout) return;
     pendingSave = false;
     try {
-      const serializedWindows = windowStack.map(function (w) {
+      const paneMeta = {};
+      panesMap.forEach(function (p, pid) {
+        paneMeta[pid] = {
+          id: p.id,
+          title: p.title,
+          url: p.url,
+          isCustom: Boolean(p.isCustom),
+          styleInject: p.styleInject !== false,
+          homeDock: p.homeDock ? { ...p.homeDock } : null
+        };
+      });
+
+      const serializedFrames = frameStack.map(function (f) {
         return {
-          id: w.id,
-          title: w.title,
-          url: w.url,
-          isCustom: Boolean(w.isCustom),
-          left: w.box.left,
-          top: w.box.top,
-          width: w.box.width,
-          height: w.box.height,
-          freeBox: w.freeBox ? { ...w.freeBox } : { ...w.box },
-          snapZone: w.snapZone || null,
-          maximized: Boolean(w.maximized),
-          minimized: Boolean(w.minimized),
-          styleInject: w.styleInject !== false
+          id: f.id,
+          left: f.box.left,
+          top: f.box.top,
+          width: f.box.width,
+          height: f.box.height,
+          freeBox: f.freeBox ? { ...f.freeBox } : { ...f.box },
+          snapZone: f.snapZone || null,
+          maximized: Boolean(f.maximized),
+          minimized: Boolean(f.minimized),
+          tree: DockTree ? DockTree.serializeTree(f.tree) : null
         };
       });
 
@@ -2659,7 +4106,8 @@
         customPanels: customPanels.map(function (p) {
           return { id: p.id, title: p.title, url: p.url };
         }),
-        windows: serializedWindows
+        paneMeta: paneMeta,
+        frames: serializedFrames
       };
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
       if (profileSlots && profileSlots[activeProfileSlot]) {
@@ -2787,7 +4235,7 @@
                 }
               : computeDefaultFloatingBox(migratedCount);
 
-            createNativeWindowInstance({
+            createSinglePaneWindow({
               id: firstId,
               title: pState.title || firstId,
               url: urlCheck.url,
@@ -2801,6 +4249,7 @@
           });
 
           if (migratedCount > 0) {
+            syncDockBackButtonsAllFrames();
             syncStackOrderAndFocus();
             return 'migrated-v3-with-windows';
           }
@@ -2809,85 +4258,18 @@
         return 'migrated-legacy';
       }
 
-      if (parsed.version !== SCHEMA_VERSION || !Array.isArray(parsed.windows)) {
+      // v4 扁平窗口结构平滑升级为 v5 复合窗口结构（同时执行离线/改名面板僵尸窗清理）
+      if (parsed.version === 4 && Array.isArray(parsed.windows)) {
+        const resV4 = restoreFromV4Snapshot(parsed);
+        return resV4 ? 'restored-pruned' : 'migrated-v4';
+      }
+
+      if (parsed.version !== SCHEMA_VERSION || !Array.isArray(parsed.frames)) {
         throw new Error('Unsupported or malformed workspace schema: ' + parsed.version);
       }
 
-      showSlimTitlebar = Boolean(parsed.showSlimTitlebar);
-      layoutLocked = Boolean(parsed.layoutLocked);
-      applyChromeModeUI();
-      applyLayoutLockUI();
-      titleOverrides = parseSavedTitleOverrides(parsed.titleOverrides);
-      customPanels = parseSavedCustomPanels(parsed.customPanels);
-      const customById = new Map(
-        customPanels.map(function (cp) {
-          return [cp.id, cp];
-        })
-      );
-
-      const seenWinIds = new Set();
-      let prunedStale = false;
-      for (let i = 0; i < parsed.windows.length; i++) {
-        const w = parsed.windows[i];
-        if (!w || typeof w !== 'object') {
-          throw new Error('Corrupted window entry at index ' + i);
-        }
-        const id = typeof w.id === 'string' ? w.id.trim() : '';
-        const urlCheck = normalizeAndValidateUrl(w.url);
-        if (!id || !urlCheck.ok) {
-          throw new Error('Invalid window id or url in saved state');
-        }
-        if (seenWinIds.has(id)) continue;
-        seenWinIds.add(id);
-
-        const isCustom = Boolean(w.isCustom);
-        const reg = !isCustom && hasFetchedPanelCatalog ? getRegisteredPanelById(id) : null;
-        if (!isCustom && hasFetchedPanelCatalog && !reg) {
-          // 后端已不存在该注册面板（如 Mod 卸载、改 ID 或拆分为多窗口），跳过以免恢复出 404 僵尸窗
-          prunedStale = true;
-          continue;
-        }
-        const cp = isCustom ? customById.get(id) : null;
-        const resolvedTitle = cp
-          ? cp.title
-          : !isCustom && titleOverrides[id]
-            ? titleOverrides[id]
-            : reg && reg.title
-              ? reg.title
-              : typeof w.title === 'string' && w.title.trim()
-                ? w.title.trim()
-                : id;
-        const resolvedUrl = cp ? cp.url : reg && reg.url ? reg.url : urlCheck.url;
-        if (reg && reg.url && reg.url !== urlCheck.url) {
-          prunedStale = true;
-        }
-
-        createNativeWindowInstance({
-          id: reg ? reg.id : id,
-          title: resolvedTitle,
-          url: resolvedUrl,
-          isCustom: isCustom,
-          box: {
-            left: Number(w.left),
-            top: Number(w.top),
-            width: Number(w.width),
-            height: Number(w.height)
-          },
-          freeBox: w.freeBox && typeof w.freeBox === 'object' ? w.freeBox : null,
-          snapZone: typeof w.snapZone === 'string' ? w.snapZone : null,
-          maximized: Boolean(w.maximized),
-          minimized: Boolean(w.minimized),
-          styleInject:
-            typeof w.styleInject === 'boolean'
-              ? w.styleInject
-              : reg
-                ? reg.allowStyleInjection !== false
-                : true
-        });
-      }
-
-      syncStackOrderAndFocus();
-      return prunedStale ? 'restored-pruned' : 'restored';
+      const prunedV5 = restoreFromV5Snapshot(parsed);
+      return prunedV5 ? 'restored-pruned' : 'restored';
     } catch (err) {
       console.warn(
         '[OmniScreen] Corrupted or incompatible localStorage state; falling back to empty workspace:',
@@ -2904,6 +4286,198 @@
       showToast(t('corruptedFallbackToast'), 3600);
       return 'fallback-corrupted';
     }
+  }
+
+  function restoreFromV4Snapshot(parsed) {
+    showSlimTitlebar = Boolean(parsed.showSlimTitlebar);
+    layoutLocked = Boolean(parsed.layoutLocked);
+    applyChromeModeUI();
+    applyLayoutLockUI();
+    titleOverrides = parseSavedTitleOverrides(parsed.titleOverrides);
+    customPanels = parseSavedCustomPanels(parsed.customPanels);
+    const customById = new Map(
+      customPanels.map(function (cp) {
+        return [cp.id, cp];
+      })
+    );
+
+    const seenWinIds = new Set();
+    let prunedStale = false;
+    for (let i = 0; i < parsed.windows.length; i++) {
+      const w = parsed.windows[i];
+      if (!w || typeof w !== 'object') {
+        throw new Error('Corrupted window entry at index ' + i);
+      }
+      const id = typeof w.id === 'string' ? w.id.trim() : '';
+      const urlCheck = normalizeAndValidateUrl(w.url);
+      if (!id || !urlCheck.ok) {
+        throw new Error('Invalid window id or url in saved state');
+      }
+      if (seenWinIds.has(id)) continue;
+      seenWinIds.add(id);
+
+      const isCustom = Boolean(w.isCustom);
+      const reg = !isCustom && hasFetchedPanelCatalog ? getRegisteredPanelById(id) : null;
+      if (!isCustom && hasFetchedPanelCatalog && !reg) {
+        prunedStale = true;
+        continue;
+      }
+      const cp = isCustom ? customById.get(id) : null;
+      const resolvedId = reg ? reg.id : id;
+      const resolvedTitle = cp
+        ? cp.title
+        : !isCustom && titleOverrides[resolvedId]
+          ? titleOverrides[resolvedId]
+          : reg && reg.title
+            ? reg.title
+            : typeof w.title === 'string' && w.title.trim()
+              ? w.title.trim()
+              : resolvedId;
+      const resolvedUrl = cp ? cp.url : reg && reg.url ? reg.url : urlCheck.url;
+      if (reg && reg.url && reg.url !== urlCheck.url) {
+        prunedStale = true;
+      }
+
+      createSinglePaneWindow({
+        id: resolvedId,
+        title: resolvedTitle,
+        url: resolvedUrl,
+        isCustom: isCustom,
+        box: {
+          left: Number(w.left),
+          top: Number(w.top),
+          width: Number(w.width),
+          height: Number(w.height)
+        },
+        freeBox: w.freeBox && typeof w.freeBox === 'object' ? w.freeBox : null,
+        snapZone: typeof w.snapZone === 'string' ? w.snapZone : null,
+        maximized: Boolean(w.maximized),
+        minimized: Boolean(w.minimized),
+        styleInject:
+          typeof w.styleInject === 'boolean'
+            ? w.styleInject
+            : reg
+              ? reg.allowStyleInjection !== false
+              : true
+      });
+    }
+
+    syncDockBackButtonsAllFrames();
+    syncStackOrderAndFocus();
+    return prunedStale;
+  }
+
+  function restoreFromV5Snapshot(parsed) {
+    showSlimTitlebar = Boolean(parsed.showSlimTitlebar);
+    layoutLocked = Boolean(parsed.layoutLocked);
+    applyChromeModeUI();
+    applyLayoutLockUI();
+    titleOverrides = parseSavedTitleOverrides(parsed.titleOverrides);
+    customPanels = parseSavedCustomPanels(parsed.customPanels);
+    const customById = new Map(
+      customPanels.map(function (cp) {
+        return [cp.id, cp];
+      })
+    );
+    const rawMeta =
+      parsed.paneMeta && typeof parsed.paneMeta === 'object' ? parsed.paneMeta : {};
+
+    const usedPanelIds = new Set();
+    let prunedStale = false;
+
+    for (let i = 0; i < parsed.frames.length; i++) {
+      const rf = parsed.frames[i];
+      if (!rf || typeof rf !== 'object' || !rf.tree) {
+        throw new Error('Corrupted frame entry at index ' + i);
+      }
+
+      const pendingPanes = [];
+      const tree = DockTree.deserializeTree(rf.tree, function (rawId) {
+        const meta = rawMeta[rawId];
+        const isCustom = Boolean(meta && meta.isCustom) || customById.has(rawId);
+        const reg = !isCustom && hasFetchedPanelCatalog ? getRegisteredPanelById(rawId) : null;
+        if (!isCustom && hasFetchedPanelCatalog && !reg) {
+          prunedStale = true;
+          return null;
+        }
+        const cp = isCustom ? customById.get(rawId) : null;
+        const resolvedId = reg ? reg.id : rawId;
+        if (usedPanelIds.has(resolvedId)) return null;
+
+        const rawUrl = cp
+          ? cp.url
+          : reg && reg.url
+            ? reg.url
+            : meta && typeof meta.url === 'string'
+              ? meta.url
+              : '';
+        const urlCheck = normalizeAndValidateUrl(rawUrl);
+        if (!urlCheck.ok) {
+          prunedStale = true;
+          return null;
+        }
+        if (reg && meta && meta.url && reg.url !== meta.url) {
+          prunedStale = true;
+        }
+
+        const resolvedTitle = cp
+          ? cp.title
+          : !isCustom && titleOverrides[resolvedId]
+            ? titleOverrides[resolvedId]
+            : reg && reg.title
+              ? reg.title
+              : meta && typeof meta.title === 'string' && meta.title.trim()
+                ? meta.title.trim()
+                : resolvedId;
+
+        usedPanelIds.add(resolvedId);
+        pendingPanes.push({
+          id: resolvedId,
+          title: resolvedTitle,
+          url: urlCheck.url,
+          isCustom: isCustom,
+          styleInject:
+            meta && typeof meta.styleInject === 'boolean'
+              ? meta.styleInject
+              : reg
+                ? reg.allowStyleInjection !== false
+                : true,
+          homeDock:
+            meta && meta.homeDock && typeof meta.homeDock === 'object'
+              ? meta.homeDock
+              : null
+        });
+        return resolvedId;
+      });
+
+      if (!tree) {
+        prunedStale = true;
+        continue;
+      }
+
+      pendingPanes.forEach(function (spec) {
+        createPaneRecord(spec);
+      });
+
+      const frame = createFrameRecord({
+        tree: tree,
+        box: {
+          left: Number(rf.left),
+          top: Number(rf.top),
+          width: Number(rf.width),
+          height: Number(rf.height)
+        },
+        freeBox: rf.freeBox && typeof rf.freeBox === 'object' ? rf.freeBox : null,
+        snapZone: typeof rf.snapZone === 'string' ? rf.snapZone : null,
+        maximized: Boolean(rf.maximized),
+        minimized: Boolean(rf.minimized)
+      });
+      rebuildFrameDom(frame);
+    }
+
+    syncDockBackButtonsAllFrames();
+    syncStackOrderAndFocus();
+    return prunedStale;
   }
 
   function applyDefaultLayout() {
@@ -3068,9 +4642,9 @@
     }
     pendingSave = false;
 
-    windowStack.forEach(function (win) {
+    panesMap.forEach(function (pane) {
       try {
-        win.iframe.src = 'about:blank';
+        pane.iframe.src = 'about:blank';
       } catch (_) {}
     });
 
@@ -3134,28 +4708,28 @@
     const minVisW = 90;
     const minVisH = 28;
 
-    windowStack.forEach(function (win) {
-      if (win.maximized) {
-        applyWindowGeometry(win, computeZoneRectByName('maximized'));
+    frameStack.forEach(function (frame) {
+      if (frame.maximized) {
+        applyFrameGeometry(frame, computeZoneRectByName('maximized'));
         return;
       }
-      if (win.snapZone) {
-        const zRect = computeZoneRectByName(win.snapZone);
+      if (frame.snapZone) {
+        const zRect = computeZoneRectByName(frame.snapZone);
         if (zRect) {
-          applyWindowGeometry(win, zRect);
+          applyFrameGeometry(frame, zRect);
           return;
         }
       }
       const clampedLeft = Math.max(
-        -win.box.width + minVisW,
-        Math.min(host.width - minVisW, win.box.left)
+        -frame.box.width + minVisW,
+        Math.min(host.width - minVisW, frame.box.left)
       );
-      const clampedTop = Math.max(0, Math.min(host.height - minVisH, win.box.top));
-      applyWindowGeometry(win, {
+      const clampedTop = Math.max(0, Math.min(host.height - minVisH, frame.box.top));
+      applyFrameGeometry(frame, {
         left: clampedLeft,
         top: clampedTop,
-        width: win.box.width,
-        height: win.box.height
+        width: frame.box.width,
+        height: frame.box.height
       });
     });
   }
@@ -3343,13 +4917,13 @@
           cp.title = finalTitle;
           cp.url = validated.url;
         }
-        const liveWin = windowsMap.get(editId);
-        if (liveWin) {
-          if (typeof liveWin.setTitle === 'function') {
-            liveWin.setTitle(finalTitle);
+        const livePane = panesMap.get(editId);
+        if (livePane) {
+          if (typeof livePane.setTitle === 'function') {
+            livePane.setTitle(finalTitle);
           }
-          if (typeof liveWin.setUrl === 'function') {
-            liveWin.setUrl(validated.url);
+          if (typeof livePane.setUrl === 'function') {
+            livePane.setUrl(validated.url);
           }
         }
         closeCustomModal();
@@ -3473,12 +5047,12 @@
       }
       if (msg.type === 'omniscreen:bus-subscribe' && typeof msg.topic === 'string') {
         const sender = ev.source;
-        windowStack.forEach(function (w) {
-          if (w && w.iframe && w.iframe.contentWindow === sender) {
-            if (!childBusSubs.has(w.id)) {
-              childBusSubs.set(w.id, new Set());
+        panesMap.forEach(function (pane) {
+          if (pane && pane.iframe && pane.iframe.contentWindow === sender) {
+            if (!childBusSubs.has(pane.id)) {
+              childBusSubs.set(pane.id, new Set());
             }
-            childBusSubs.get(w.id).add(msg.topic);
+            childBusSubs.get(pane.id).add(msg.topic);
           }
         });
       }
@@ -3490,15 +5064,16 @@
       closeUiSettingsPopover();
       if (dragShieldReasons.size > 0) {
         showSnapPreview(null);
+        showDockPreview(null);
         endGlobalDragShield();
         return;
       }
       setTimeout(function () {
         const activeEl = document.activeElement;
         if (!activeEl || activeEl.tagName !== 'IFRAME') return;
-        windowStack.forEach(function (w) {
-          if (w.iframe === activeEl) {
-            focusWindow(w.id);
+        panesMap.forEach(function (pane) {
+          if (pane.iframe === activeEl && pane.frameId) {
+            focusFrame(pane.frameId);
           }
         });
       }, 0);
@@ -3507,6 +5082,7 @@
     document.addEventListener('visibilitychange', function () {
       if (document.hidden && dragShieldReasons.size > 0) {
         showSnapPreview(null);
+        showDockPreview(null);
         endGlobalDragShield();
       }
       notifyAllWindowsVisibility();
@@ -3667,7 +5243,9 @@
     try {
       clearAllWindows();
       childBusSubs.clear();
-      if (!snapshotObj || !Array.isArray(snapshotObj.windows)) {
+      const hasV5 = Boolean(snapshotObj && Array.isArray(snapshotObj.frames));
+      const hasV4 = Boolean(snapshotObj && Array.isArray(snapshotObj.windows));
+      if (!hasV5 && !hasV4) {
         customPanels = [];
         titleOverrides = {};
         showSlimTitlebar = false;
@@ -3675,48 +5253,10 @@
         applyChromeModeUI();
         applyLayoutLockUI();
         applyDefaultLayout();
+      } else if (hasV5) {
+        restoreFromV5Snapshot(snapshotObj);
       } else {
-        showSlimTitlebar = Boolean(snapshotObj.showSlimTitlebar);
-        layoutLocked = Boolean(snapshotObj.layoutLocked);
-        applyChromeModeUI();
-        applyLayoutLockUI();
-        titleOverrides = parseSavedTitleOverrides(snapshotObj.titleOverrides);
-        customPanels = parseSavedCustomPanels(snapshotObj.customPanels);
-        const customById = new Map(customPanels.map(function (cp) { return [cp.id, cp]; }));
-        snapshotObj.windows.forEach(function (w) {
-          if (!w || !w.id || !w.url) return;
-          const urlCheck = normalizeAndValidateUrl(w.url);
-          if (!urlCheck.ok) return;
-          const isCustom = Boolean(w.isCustom);
-          const reg = !isCustom && hasFetchedPanelCatalog ? getRegisteredPanelById(w.id) : null;
-          if (!isCustom && hasFetchedPanelCatalog && !reg) return;
-          const cp = isCustom ? customById.get(w.id) : null;
-          createNativeWindowInstance({
-            id: reg ? reg.id : w.id,
-            title: cp
-              ? cp.title
-              : (!isCustom && titleOverrides[w.id]) || (reg && reg.title) || w.title || w.id,
-            url: cp ? cp.url : (reg && reg.url) || urlCheck.url,
-            isCustom: isCustom,
-            box: {
-              left: Number(w.left),
-              top: Number(w.top),
-              width: Number(w.width),
-              height: Number(w.height)
-            },
-            freeBox: w.freeBox && typeof w.freeBox === 'object' ? w.freeBox : null,
-            snapZone: typeof w.snapZone === 'string' ? w.snapZone : null,
-            maximized: Boolean(w.maximized),
-            minimized: Boolean(w.minimized),
-            styleInject:
-              typeof w.styleInject === 'boolean'
-                ? w.styleInject
-                : reg
-                  ? reg.allowStyleInjection !== false
-                  : true
-          });
-        });
-        syncStackOrderAndFocus();
+        restoreFromV4Snapshot(snapshotObj);
       }
     } finally {
       isBootstrapping = false;
@@ -3774,7 +5314,7 @@
       try {
         const parsed = JSON.parse(String(reader.result || ''));
         const ws = parsed && parsed.workspace ? parsed.workspace : parsed;
-        if (!ws || !Array.isArray(ws.windows)) {
+        if (!ws || (!Array.isArray(ws.frames) && !Array.isArray(ws.windows))) {
           throw new Error('Invalid profile');
         }
         if (profileSlots && profileSlots[activeProfileSlot] && typeof parsed.name === 'string' && parsed.name.trim()) {
@@ -3820,12 +5360,12 @@
       }
       return;
     }
-    childBusSubs.forEach(function (topicsSet, winId) {
+    childBusSubs.forEach(function (topicsSet, paneId) {
       if (!topicsSet.has(topic) && !topicsSet.has('*')) return;
-      const win = windowsMap.get(winId);
-      if (!win || !win.iframe || !win.iframe.contentWindow) return;
+      const pane = panesMap.get(paneId);
+      if (!pane || !pane.iframe || !pane.iframe.contentWindow) return;
       try {
-        win.iframe.contentWindow.postMessage(
+        pane.iframe.contentWindow.postMessage(
           { type: 'omniscreen:bus-event', topic: topic, payload: payload, ts: ts || Date.now() },
           '*'
         );
@@ -3984,10 +5524,11 @@
 
     if (
       (restoreState === 'restored-pruned' ||
+        restoreState === 'migrated-v4' ||
         ((restoreState === 'empty-first-run' ||
           restoreState === 'migrated-legacy' ||
           restoreState === 'migrated-v3-with-windows') &&
-          windowStack.length > 0))
+          frameStack.length > 0))
     ) {
       saveWorkspaceNow();
     }

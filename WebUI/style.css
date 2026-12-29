@@ -2044,6 +2044,37 @@ body.is-layout-locked .omni-slim-titlebar .omni-win-btn {
   display: none !important;
 }
 
+.omni-dock-preview {
+  position: absolute;
+  z-index: 2650;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-panel);
+  background: var(--snap-bg);
+  border: 2px solid var(--snap-border);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  transition: left 0.08s ease, top 0.08s ease, width 0.08s ease, height 0.08s ease;
+}
+
+.omni-dock-preview[hidden] {
+  display: none !important;
+}
+
+.omni-dock-preview-badge {
+  padding: 4px 10px;
+  border-radius: var(--radius-badge);
+  background: var(--pill-drawer-bg);
+  border: 1px solid var(--snap-border);
+  color: var(--text-header);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+}
+
 /* ==========================================================================
    7. 纯原生单层窗口容器（零 3D transform / 圆角裁剪，原生 ClearType 锐度 + 零双重外框线）
    ========================================================================== */
@@ -2398,6 +2429,10 @@ body.show-window-titlebar .omni-float-pill-zone {
   transition: background-color 0.12s ease, color 0.12s ease;
 }
 
+.omni-win-btn[hidden] {
+  display: none !important;
+}
+
 .omni-win-btn:hover {
   background-color: var(--bg-hover);
   color: var(--text-header);
@@ -2408,10 +2443,411 @@ body.show-window-titlebar .omni-float-pill-zone {
   color: #ffffff;
 }
 
+.omni-win-btn.is-dock-back {
+  color: var(--brand);
+}
+
+.omni-win-btn.is-dock-back:hover {
+  background-color: var(--chip-focus-bg);
+  color: var(--chip-focus-text);
+}
+
 .omni-win-btn svg {
   width: 12px;
   height: 12px;
   pointer-events: none;
+}
+
+/* ==========================================================================
+   8.5 复合分屏与标签页拼合引擎（零多余外壳、4K ClearType 锐度、可拖分割线与一键拆离）
+   ========================================================================== */
+.omni-frame-body {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.omni-split-branch {
+  display: flex;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.omni-split-branch.is-horizontal {
+  flex-direction: row;
+}
+
+.omni-split-branch.is-vertical {
+  flex-direction: column;
+}
+
+.omni-split-slot {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.omni-split-slot.is-second {
+  flex: 1 1 0%;
+}
+
+.omni-split-slot.is-peer-collapsed {
+  flex: 1 1 0% !important;
+}
+
+.omni-split-slot.is-collapsed {
+  flex: 0 0 26px !important;
+}
+
+.omni-split-slot > .omni-collapsed-rail {
+  display: none;
+}
+
+.omni-split-slot.is-collapsed > .omni-collapsed-rail {
+  display: flex;
+}
+
+.omni-split-slot.is-collapsed > .omni-pane-leaf,
+.omni-split-slot.is-collapsed > .omni-split-branch {
+  display: none !important;
+}
+
+.omni-split-sash {
+  position: relative;
+  z-index: 55;
+  flex: 0 0 5px;
+  background: transparent;
+  user-select: none;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.omni-split-sash.is-horizontal {
+  width: 5px;
+  cursor: ew-resize;
+}
+
+.omni-split-sash.is-vertical {
+  height: 5px;
+  cursor: ns-resize;
+}
+
+.omni-split-sash::before {
+  content: '';
+  position: absolute;
+  background: var(--border-subtle);
+  transition: background-color 0.12s ease;
+}
+
+.omni-split-sash.is-horizontal::before {
+  top: 0;
+  bottom: 0;
+  left: 2px;
+  width: 1px;
+}
+
+.omni-split-sash.is-vertical::before {
+  left: 0;
+  right: 0;
+  top: 2px;
+  height: 1px;
+}
+
+.omni-split-sash:hover::before,
+.omni-split-sash.is-dragging::before {
+  background: var(--resize-hover-color);
+}
+
+.omni-sash-collapse-btn {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-badge);
+  background: var(--bg-secondary);
+  color: var(--text-muted);
+  cursor: pointer;
+  opacity: 0.72;
+  transition: opacity 0.12s ease, border-color 0.12s ease, color 0.12s ease, background-color 0.12s ease;
+}
+
+.omni-split-sash.is-horizontal .omni-sash-collapse-btn {
+  width: 14px;
+  height: 28px;
+}
+
+.omni-split-sash.is-vertical .omni-sash-collapse-btn {
+  width: 28px;
+  height: 14px;
+}
+
+.omni-split-sash:hover .omni-sash-collapse-btn,
+.omni-sash-collapse-btn:hover {
+  opacity: 1;
+  border-color: var(--brand);
+  background: var(--bg-card);
+  color: var(--text-header);
+}
+
+.omni-sash-collapse-btn svg {
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+}
+
+.omni-collapsed-rail {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  padding: 4px 2px;
+  background: var(--bg-secondary);
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  overflow: hidden;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.omni-collapsed-rail:hover {
+  background: var(--bg-hover);
+  color: var(--text-header);
+}
+
+.omni-split-branch.is-horizontal > .omni-split-slot.is-collapsed > .omni-collapsed-rail {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+}
+
+.omni-collapsed-rail svg {
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
+}
+
+.omni-pane-leaf {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg-primary);
+}
+
+.omni-pane-body {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.omni-pane-content {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.omni-pane-content.is-tab-hidden {
+  display: none !important;
+}
+
+/* 复合分屏窗口中单个窗格右上角极简拖出/操作浮钮（类 RimTuber ≡ 拖出独立窗口手柄） */
+.omni-pane-corner-tools {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  z-index: 58;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 20px;
+  padding: 0 2px;
+  border-radius: var(--radius-btn);
+  background: var(--pill-drawer-bg);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.34);
+  opacity: 0.34;
+  transition: opacity 0.14s ease, border-color 0.14s ease;
+  user-select: none;
+}
+
+.omni-pane-leaf:hover .omni-pane-corner-tools,
+.omni-pane-corner-tools:hover,
+.omni-pane-corner-tools:focus-within {
+  opacity: 1;
+  border-color: var(--pill-drawer-border);
+}
+
+body.is-dragging .omni-pane-corner-tools {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.omni-pane-drag-handle {
+  cursor: grab;
+}
+
+.omni-pane-drag-handle:active {
+  cursor: grabbing;
+}
+
+.omni-pane-corner-tools .omni-pane-corner-extras {
+  display: none;
+  align-items: center;
+  gap: 1px;
+}
+
+.omni-pane-corner-tools:hover .omni-pane-corner-extras,
+.omni-pane-corner-tools:focus-within .omni-pane-corner-extras {
+  display: inline-flex;
+}
+
+/* 仅当叶节点合并了 2+ 标签页时才显示的极简 26px 标签栏 */
+.omni-tab-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0 4px;
+  background: var(--titlebar-bg);
+  border-bottom: 1px solid var(--titlebar-border);
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.omni-tab-strip {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.omni-tab-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.omni-tab-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  max-width: 168px;
+  padding: 0 4px 0 8px;
+  border-radius: var(--radius-btn);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: grab;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.omni-tab-item:hover {
+  background: var(--bg-hover);
+  color: var(--text-normal);
+}
+
+.omni-tab-item.is-active {
+  background: var(--bg-primary);
+  border-color: var(--border-subtle);
+  color: var(--text-header);
+  font-weight: 600;
+}
+
+.omni-tab-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.omni-tab-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-btn);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.omni-tab-close:hover {
+  background: var(--red);
+  color: #ffffff;
+}
+
+.omni-tab-close svg {
+  width: 9px;
+  height: 9px;
+  pointer-events: none;
+}
+
+.omni-tab-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+body.is-layout-locked .omni-split-sash,
+body.is-layout-locked .omni-pane-drag-handle {
+  pointer-events: none !important;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .omni-pane-corner-tools {
+    opacity: 1;
+  }
+  .omni-pane-corner-tools .omni-pane-corner-extras {
+    display: inline-flex;
+  }
 }
 
 /* ==========================================================================

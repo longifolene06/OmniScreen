@@ -8,7 +8,7 @@
     return;
   }
 
-  var SDK_VERSION = '1.2.0';
+  var SDK_VERSION = '1.3.0';
   var DEFAULT_API_BASE = '/api/v1/omniscreen';
   var THEME_STORAGE_KEY = 'omniscreen_theme';
   var DEFAULT_THEME_ID = 'rimworld';
@@ -75,12 +75,17 @@
     state: 'visible',
     hidden: false
   };
+  var currentDockState = {
+    docked: false,
+    mode: 'standalone'
+  };
 
   var hasExplicitQueryTheme = false;
   var hasReceivedLiveTheme = false;
 
   var themeListeners = new Set();
   var visibilityListeners = new Set();
+  var dockListeners = new Set();
   var busListeners = new Map();
   var notifiedParentTopics = new Set();
   var standaloneBusSse = null;
@@ -375,6 +380,26 @@
     }
   }
 
+  function applyDockData(docked, mode) {
+    var nextMode = mode === 'split' || mode === 'tab' ? mode : 'standalone';
+    var nextDocked = typeof docked === 'boolean' ? docked : nextMode !== 'standalone';
+    var changed = currentDockState.docked !== nextDocked || currentDockState.mode !== nextMode;
+    currentDockState.docked = nextDocked;
+    currentDockState.mode = nextMode;
+    try {
+      document.documentElement.setAttribute('data-omni-docked', nextDocked ? 'true' : 'false');
+      document.documentElement.setAttribute('data-omni-dock-mode', nextMode);
+    } catch (_) {}
+    if (changed) {
+      var snap = { docked: nextDocked, mode: nextMode };
+      dockListeners.forEach(function (fn) {
+        try {
+          fn(snap);
+        } catch (_) {}
+      });
+    }
+  }
+
   function handleWindowMessage(ev) {
     var msg = ev && ev.data;
     if (!msg || typeof msg !== 'object') {
@@ -389,6 +414,11 @@
 
     if (msg.type === 'omniscreen:visibility') {
       applyVisibilityData(msg.state, msg.hidden);
+      return;
+    }
+
+    if (msg.type === 'omniscreen:dock-change') {
+      applyDockData(msg.docked, msg.mode);
       return;
     }
 
@@ -837,6 +867,23 @@
     };
   }
 
+  function getDockState() {
+    return {
+      docked: Boolean(currentDockState.docked),
+      mode: currentDockState.mode || 'standalone'
+    };
+  }
+
+  function onDockChange(cb) {
+    if (typeof cb !== 'function') {
+      return function () {};
+    }
+    dockListeners.add(cb);
+    return function unsubscribe() {
+      dockListeners.delete(cb);
+    };
+  }
+
   function subscribe(topic, cb) {
     if (typeof topic !== 'string' || !topic || typeof cb !== 'function') {
       return function () {};
@@ -935,6 +982,8 @@
     onThemeChange: onThemeChange,
     getVisibility: getVisibility,
     onVisibilityChange: onVisibilityChange,
+    getDockState: getDockState,
+    onDockChange: onDockChange,
     openSharedSse: openSharedSse,
     subscribe: subscribe,
     publish: publish

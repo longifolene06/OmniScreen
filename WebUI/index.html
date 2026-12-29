@@ -34,7 +34,7 @@
       document.documentElement.setAttribute('data-color-scheme', scheme === 'light' ? 'light' : 'dark');
     })();
   </script>
-  <link rel="stylesheet" href="./style.css?v=15" />
+  <link rel="stylesheet" href="./style.css?v=16" />
 </head>
 <body>
   <!-- 顶部响应式精简工具栏 -->
@@ -200,6 +200,11 @@
 
     <!-- Windows Aero Snap 大屏幕边缘吸附半透明指示框 -->
     <div id="omni-snap-preview" class="omni-snap-preview" hidden aria-hidden="true"></div>
+
+    <!-- 窗口间磁吸拼合 / 标签页合并 5 区预览指示框 -->
+    <div id="omni-dock-preview" class="omni-dock-preview" hidden aria-hidden="true">
+      <span id="omni-dock-preview-badge" class="omni-dock-preview-badge"></span>
+    </div>
   </main>
 
   <!-- 极简无冗余文字设置下拉面板（动态锚定于 header.bottom + 6px，与 RimTalk WebUI 1:1 视觉同构） -->
@@ -429,6 +434,7 @@
   <!-- 轻量状态提示吐司 -->
   <div id="omni-toast" class="omni-toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="./app.js?v=15"></script>
+  <script src="./dock-tree.js?v=16"></script>
+  <script src="./app.js?v=16"></script>
 </body>
 </html>

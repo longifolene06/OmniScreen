@@ -1,6 +1,6 @@
 # OmniScreen 开发者接入指南（Integration Guide）
 
-> **适用版本**：OmniScreen v1.2.0+（显示名 `OmniScreen`，`packageId = Longifolene.Omniscreen`）  
+> **适用版本**：OmniScreen v1.3.0+（显示名 `OmniScreen`，`packageId = Longifolene.Omniscreen`）  
 > **完整契约清单**：[API_CONTRACT_AND_ROADMAP.md](./API_CONTRACT_AND_ROADMAP.md) · **AI 适配入口提示词**：[AI_ADAPTATION_PROMPT.md](./AI_ADAPTATION_PROMPT.md)  
 > **核心理念**：严格单向协议、零硬依赖、独立打开时自动静默降级。
 
@@ -52,21 +52,35 @@ OmniScreen 启动时会自动扫描所有已启用 Mod 的 `OmniScreen/` 目录�
 ```json
 [
   {
-    "id": "my-mod-panel",
-    "title": "My Mod Monitor",
-    "url": "/api/v1/mymod/ui",
-    "allowStyleInjection": true
+    "id": "my-mod-main",
+    "title": "My Mod Main",
+    "url": "/api/v1/omniscreen/assets/Author.MyMod/panels/main/index.html",
+    "allowStyleInjection": true,
+    "groupId": "my-mod",
+    "groupTitle": "My Mod"
   },
   {
-    "id": "vanilla-work-lite",
-    "title": "Work Overview",
-    "url": "/api/v1/omniscreen/assets/Author.MyMod/panels/work/index.html",
-    "allowStyleInjection": true
+    "id": "my-mod-drawer",
+    "title": "My Mod Drawer",
+    "url": "/api/v1/omniscreen/assets/Author.MyMod/panels/drawer/index.html",
+    "allowStyleInjection": true,
+    "groupId": "my-mod",
+    "groupTitle": "My Mod",
+    "defaultDock": {
+      "target": "my-mod-main",
+      "side": "right",
+      "ratio": 0.45,
+      "openTogether": true,
+      "collapsible": true,
+      "collapsed": false
+    }
   }
 ]
 ```
 
 > **零 C# 纯静态面板提示**：若只想把 RimWorld 本体（`Core`）或某 Mod 的 1~2 个窗口做成 WebUI，且 RIMAPI 现有接口已覆盖所需数据，无需编写 C# 扩展 DLL——直接将原生 `index.html / style.css / app.js` 放入 `<YourMod>/OmniScreen/panels/<windowId>/`，在 `panels.json` 中填写 `/api/v1/omniscreen/assets/{packageId}/panels/<windowId>/index.html` 即可自动同源托管。
+>
+> **v1.3.0 关联窗口复合分屏提示**：若你的 Mod 在游戏内原本是“主窗 + 可折叠/可拖出侧栏”（如主聊天 + 动态墙），只需给伴生面板声明 `defaultDock`（指向主面板 `id`）。点击主面板时，OmniScreen 会自动将两者以**单一复合分屏窗口**联动打开，并原生提供中间折叠分割线（`◀`/`▶`）、右上角 `≡` 拖出为独立窗口，以及独立窗口一键 **`归位`** 按钮——子页面无需重复实现拖拽外壳。
 
 | 字段 | 必填 | 说明 |
 | :--- | :---: | :--- |
@@ -74,6 +88,9 @@ OmniScreen 启动时会自动扫描所有已启用 Mod 的 `OmniScreen/` 目录�
 | `title` | 是 | 工具栏与窗口标题栏默认显示名称 |
 | `url` | 是 | 相对路径（推荐，自动同源）或完整 `http(s)://` 地址 |
 | `allowStyleInjection` | 否 | 是否允许 OmniScreen 注入当前主题 CSS 变量与 Adapter（默认 `true`；小地图/自定义 Canvas 画布类面板建议设为 `false`） |
+| `groupId` | 否 | v1.3.0 逻辑分组标识（同一 Mod 的多个关联窗口可共享） |
+| `groupTitle` | 否 | v1.3.0 复合窗口顶栏优先展示的紧凑分组标题 |
+| `defaultDock` | 否 | v1.3.0 默认拼靠关系：`{ target, side: "left"\|"right"\|"top"\|"bottom"\|"tab", ratio?: 0.15..0.85, openTogether?: true, collapsible?: true, collapsed?: false }` |
 
 ### 2. 主题声明：`OmniScreen/themes/<id>.json`
 
@@ -250,13 +267,15 @@ body.embedded-mode .standalone-only {
 
 | 属性 / 方法 | 签名 / 类型 | 说明 |
 | :--- | :--- | :--- |
-| `version` | `string` | SDK 协议版本号（例如 `"1.2.0"`） |
+| `version` | `string` | SDK 协议版本号（例如 `"1.3.0"`） |
 | `isEmbedded` | `boolean` | 当前页面是否嵌入在 OmniScreen `iframe` 中 |
 | `getTheme()` | `() => { id, colorScheme, tokens }` | 读取当前生效的主题（**注意属性名为 `id`，不是 `theme`**）、明暗模式（`'dark' \| 'light'`）与当前令牌 |
 | `setTheme(id)` | `(id: string) => void` | 请求切换全局主题（同步通知外壳与兄弟窗口） |
 | `onThemeChange(cb, opts)` | `(cb: ({ id, colorScheme, tokens }) => void, opts?: { immediate?: boolean }) => () => void` | 监听主题切换事件（**注意入参主题键为 `id`，不是 `theme`**），返回取消订阅函数 |
-| `getVisibility()` | `() => 'visible' \| 'minimized' \| 'hidden'` | 获取当前窗口在 OmniScreen 中的可见状态 |
-| `onVisibilityChange(cb)` | `(cb: (state: 'visible' \| 'minimized' \| 'hidden') => void) => () => void` | 窗口最小化/隐藏/恢复时触发；**请在此暂停高频轮询与 `<canvas>` 渲染** |
+| `getVisibility()` | `() => 'visible' \| 'minimized' \| 'hidden'` | 获取当前窗口在 OmniScreen 中的可见状态（复合分屏被折叠或切到后台标签页时也会收到 `'minimized'`） |
+| `onVisibilityChange(cb)` | `(cb: (state: 'visible' \| 'minimized' \| 'hidden') => void) => () => void` | 窗口最小化/折叠/后台标签/恢复时触发；**请在此暂停高频轮询与 `<canvas>` 渲染** |
+| `getDockState()` | `() => { docked: boolean, mode: 'standalone' \| 'split' \| 'tab', frameId: string }` | v1.3.0 读取当前面板是否拼合在复合窗口中（同时在 `<html>` 上同步 `data-omni-docked` 与 `data-omni-dock-mode`） |
+| `onDockChange(cb, opts)` | `(cb: ({ docked, mode, frameId }) => void, opts?: { immediate?: boolean }) => () => void` | v1.3.0 监听面板在独立窗口、分屏窗格、标签页之间切换 |
 | `openSharedSse(url, opts)` | `(url: string, opts?: { events?: string[], withCredentials?: boolean }) => EventSourceLike` | 复用同源 SSE 长连接；返回标准 `EventSource` 兼容对象（`addEventListener` / `removeEventListener` / `close` / `onopen` / `onmessage` / `onerror` / `readyState`，**不是** `.on()` / `.off()`） |
 | `subscribe(topic, cb)` | `(topic: string, cb: (payload, meta: { topic, ts }) => void) => () => void` | 订阅 OmniScreen 统一事件总线上的指定主题 |
 | `publish(topic, payload)` | `(topic: string, payload: any) => Promise<any>` | 向统一事件总线广播轻量 JSON 事件 |
@@ -400,13 +419,15 @@ namespace MyMod
 
 ## 媒体与图片传输规范（Media / Image Rules）
 
-1. **优先直接复用 RIMAPI 原生图片端点**（不经 OmniScreen 中转）：
-   - 殖民者肖像 / 全身立绘：`/api/v1/pawn/portrait/image`、`/api/v1/colonist/body/image`（前端请串行队列拉取，避免并发导出 RenderTexture 冲突）
-   - 派系图标 / Mod 预览图：`/api/v1/faction/icon`、`/api/v1/mods/preview`
-   - 物品 / 地形图标：`/api/v1/item/image`、`/api/v1/terrain/image`
-   - 主镜头单帧截图：`POST /api/v1/camera/screenshot`（低频使用，并发返回 `409`）
-2. **自定义贴图与帧数据走 OmniScreen 二进制端点**：
-   - Mod `OmniScreen/` 目录静态图：`GET /api/v1/omniscreen/assets/{packageId}/{relPath}`（原始二进制 + `ETag`/`Cache-Control`）
-   - 游戏内 UI 内存贴图导出：`GET /api/v1/omniscreen/texture?slot=button_bg`（或 `button_bg_hover` / `button_bg_click` / `window_bg`）或 `?path=<unityResourcePath>`
-   - 动态位图帧快照：`GET /api/v1/omniscreen/frame?topic=<name>`（更高频场景优先走总线推轻量坐标由 `<canvas>` 重绘）
-3. **禁止在 JSON / 文本 SSE 中内联大体积 Base64 图片**：`themes/*.json`、`panels.json` 与 `EventBus` 文本消息中只存相对 URL，严禁塞入 `data:image/png;base64,...` 大块数据。
+移植游戏内窗口时，**必须逐一审计原始 C# 渲染代码中的每一处 `GUI.DrawTexture` / `Widgets.DrawTexture*` / `PortraitsCache.Get` / 图片加载器分支**，按下方 4 类来源精确路由，**严禁将任何非空图片字段静默过滤为空字符串**：
+
+| 游戏内图片来源（C# 特征） | 推荐 WebUI 路由方式 | 避坑红线 |
+| :--- | :--- | :--- |
+| **1. 游戏内肖像 / 物品 / 派系图标** (`PortraitsCache.Get`、`ThingDef.uiIcon`、`FactionDef.FactionIcon`) | **直接复用 RIMAPI 原生端点**：`/api/v1/pawn/portrait/image`、`/api/v1/colonist/body/image`、`/api/v1/faction/icon`、`/api/v1/item/image`、`/api/v1/terrain/image` | 肖像/立绘前端须串行队列拉取，避免并发导出 `RenderTexture` 冲突 |
+| **2. Mod 静态图 / 内存 Unity 贴图** (`ContentFinder<Texture2D>.Get(path)`、`TexUI.*`) | Mod `OmniScreen/` 目录图走 `/api/v1/omniscreen/assets/{packageId}/{relPath}`；游戏内任意 Unity 路径贴图走 `/api/v1/omniscreen/texture?path=<unityTexPath>` 或 `?slot=button_bg` | 禁止只用 `Path.GetFileName(texPath)` 拒绝含 `/` 的 Unity 相对路径 |
+| **3. Mod 本地磁盘截图/缓存图** (`File.ReadAllBytes(...)`、`SaveDataFolderPath/...`) | 由 Mod 扩展提供安全白名单二进制 GET 端点（如 `/api/v1/<mod>/photo?file=<safeName>`，返回原始 `image/png` + `Cache-Control`） | 仅对本地磁盘分支做文件名白名单校验，切勿波及远程 URL 分支 |
+| **4. 远程公开图片 URL** (`UnityWebRequest` 下载 `http(s)://...`，如 Steam UGC 安利横幅图) | C# 校验 `Uri.Scheme` 为 `http`/`https` 后**直接透传 URL**（或做同源代理缓存），前端用 `<img src="..." referrerpolicy="no-referrer" loading="lazy">` 渲染并附错误兜底 | **严禁写 `!texPath.StartsWith("http")` 把远程图片静默置空**，否则游戏内有图的卡片在 WebUI 里会无报错凭空少图！ |
+
+其他规则：
+- **动态位图帧快照**：使用 `EventBus.PublishBinaryFrame` + `GET /api/v1/omniscreen/frame?topic=<name>`（更高频场景优先走总线推轻量坐标由 `<canvas>` 重绘）；主镜头单帧截图可低频复用 `POST /api/v1/camera/screenshot`（并发返回 `409`）。
+- **禁止在 JSON / 文本 SSE 中内联大体积 Base64 图片**：`themes/*.json`、`panels.json` 与 `EventBus` 文本消息中只存 URL，严禁塞入 `data:image/png;base64,...` 大块数据。

@@ -10,6 +10,19 @@ using Verse;
 namespace Omniscreen
 {
     /// <summary>
+    /// 面板默认拼合声明（用于同组多窗口默认分屏或标签页合并、拆离与一键归位）。
+    /// </summary>
+    public sealed class PanelDockSpec
+    {
+        public string target { get; set; }
+        public string side { get; set; }
+        public double? ratio { get; set; }
+        public bool? openTogether { get; set; }
+        public bool? collapsible { get; set; }
+        public bool? collapsed { get; set; }
+    }
+
+    /// <summary>
     /// 单个 WebUI 面板的元数据描述，序列化为 GET /api/v1/omniscreen/panels 的 JSON 项。
     /// </summary>
     public sealed class PanelInfo
@@ -20,6 +33,9 @@ namespace Omniscreen
         public string sourceMod { get; set; }
         public bool? allowStyleInjection { get; set; }
         public string adapterCssUrl { get; set; }
+        public string groupId { get; set; }
+        public string groupTitle { get; set; }
+        public PanelDockSpec defaultDock { get; set; }
     }
 
     /// <summary>
@@ -175,7 +191,10 @@ namespace Omniscreen
                 url = cleanUrl,
                 sourceMod = info.sourceMod,
                 allowStyleInjection = info.allowStyleInjection,
-                adapterCssUrl = info.adapterCssUrl
+                adapterCssUrl = info.adapterCssUrl,
+                groupId = string.IsNullOrWhiteSpace(info.groupId) ? null : info.groupId.Trim(),
+                groupTitle = string.IsNullOrWhiteSpace(info.groupTitle) ? null : info.groupTitle.Trim(),
+                defaultDock = CloneDockSpec(info.defaultDock)
             };
 
             lock (SyncRoot)
@@ -272,8 +291,59 @@ namespace Omniscreen
                 url = src.url,
                 sourceMod = src.sourceMod,
                 allowStyleInjection = src.allowStyleInjection,
-                adapterCssUrl = adapterUrl
+                adapterCssUrl = adapterUrl,
+                groupId = src.groupId,
+                groupTitle = src.groupTitle,
+                defaultDock = CloneDockSpec(src.defaultDock)
             };
+        }
+
+        private static PanelDockSpec CloneDockSpec(PanelDockSpec src)
+        {
+            if (src == null)
+                return null;
+
+            string side = NormalizeDockSide(src.side);
+            string target = string.IsNullOrWhiteSpace(src.target) ? null : src.target.Trim();
+            double? ratio = null;
+            if (src.ratio.HasValue && !double.IsNaN(src.ratio.Value) && !double.IsInfinity(src.ratio.Value))
+            {
+                ratio = Math.Max(0.15, Math.Min(0.85, src.ratio.Value));
+            }
+
+            if (string.IsNullOrEmpty(target) && string.IsNullOrEmpty(side) && !ratio.HasValue &&
+                !src.openTogether.HasValue && !src.collapsible.HasValue && !src.collapsed.HasValue)
+            {
+                return null;
+            }
+
+            return new PanelDockSpec
+            {
+                target = target,
+                side = side,
+                ratio = ratio,
+                openTogether = src.openTogether,
+                collapsible = src.collapsible,
+                collapsed = src.collapsed
+            };
+        }
+
+        private static string NormalizeDockSide(string rawSide)
+        {
+            if (string.IsNullOrWhiteSpace(rawSide))
+                return null;
+
+            switch (rawSide.Trim().ToLowerInvariant())
+            {
+                case "left":
+                case "right":
+                case "top":
+                case "bottom":
+                case "tab":
+                    return rawSide.Trim().ToLowerInvariant();
+                default:
+                    return null;
+            }
         }
 
         private static List<PanelInfo> LoadConfigPanelsSafe()

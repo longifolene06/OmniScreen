@@ -420,6 +420,34 @@ function runGate1(modRoot) {
           if (ok) {
             record('Gate1', 'PASS', 'PANELS_JSON', `Validated ${ctx.panels.length} panel(s) in OmniScreen/panels.json`);
           }
+          // v1.3.0: Validate optional defaultDock declarations
+          const panelIdSet = new Set(ctx.panels.map((p) => p.id.trim().toLowerCase()));
+          const validDockSides = new Set(['left', 'right', 'top', 'bottom', 'tab']);
+          for (const p of ctx.panels) {
+            if (!p.defaultDock) continue;
+            const d = p.defaultDock;
+            if (typeof d !== 'object' || Array.isArray(d) || typeof d.target !== 'string' || !d.target.trim()) {
+              record('Gate1', 'FAIL', 'PANEL_DOCK_SCHEMA', `Panel "${p.id}" has invalid defaultDock (missing non-empty string "target").`);
+              continue;
+            }
+            if (d.target.trim().toLowerCase() === p.id.trim().toLowerCase()) {
+              record('Gate1', 'FAIL', 'PANEL_DOCK_SELF', `Panel "${p.id}" defaultDock.target cannot reference itself.`);
+            }
+            if (d.side !== undefined && !validDockSides.has(String(d.side).trim().toLowerCase())) {
+              record('Gate1', 'FAIL', 'PANEL_DOCK_SIDE', `Panel "${p.id}" defaultDock.side "${d.side}" must be one of left|right|top|bottom|tab.`);
+            }
+            if (d.ratio !== undefined) {
+              const r = Number(d.ratio);
+              if (!Number.isFinite(r) || r < 0.15 || r > 0.85) {
+                record('Gate1', 'FAIL', 'PANEL_DOCK_RATIO', `Panel "${p.id}" defaultDock.ratio (${d.ratio}) must be within [0.15, 0.85].`);
+              }
+            }
+            if (!panelIdSet.has(d.target.trim().toLowerCase())) {
+              record('Gate1', 'WARN', 'PANEL_DOCK_TARGET_EXTERNAL', `Panel "${p.id}" defaultDock.target "${d.target}" is not defined in this panels.json (verify target panel ID exists at runtime).`);
+            } else {
+              record('Gate1', 'PASS', 'PANEL_DOCK_SCHEMA', `Panel "${p.id}" defaultDock -> "${d.target}" (${d.side || 'right'}, ratio=${d.ratio ?? 0.45})`);
+            }
+          }
           if (ctx.panels.length > 3) {
             record('Gate1', 'WARN', 'PANELS_BLOAT', `panels.json registers ${ctx.panels.length} panels; keep toolbar focused on 1-2 high-value persistent panels unless genuinely needed.`);
           }
@@ -590,6 +618,26 @@ function runGate1(modRoot) {
       }
       if (/ResponseBuilder\.SendRawJson\s*\(/.test(text)) {
         csUsingSendRawJson.push(rel);
+      }
+
+      // Detect silent remote http(s) image drop (e.g. !post.texPath.StartsWith("http") with no http passthrough branch)
+      const httpDropMatch = text.match(/!\s*[A-Za-z0-9_.]*(?:texPath|photo|image|img|banner|preview|thumb|icon|media|url)[A-Za-z0-9_.]*\.StartsWith\s*\(\s*"https?:?"/i);
+      if (httpDropMatch) {
+        const idx = httpDropMatch.index || 0;
+        const nearbyWindow = text.slice(Math.max(0, idx - 200), Math.min(text.length, idx + 900));
+        const hasHttpPassthrough =
+          /else\s+if\s*\([^)]*StartsWith\s*\(\s*"http/i.test(nearbyWindow) ||
+          /Uri\.TryCreate\s*\([^)]*UriSchemeHttp/i.test(nearbyWindow) ||
+          /photoUrl\s*=\s*[A-Za-z0-9_.]*texPath/i.test(nearbyWindow);
+        if (!hasHttpPassthrough) {
+          record(
+            'Gate1',
+            'WARN',
+            'CS_SILENT_HTTP_MEDIA_DROP',
+            `${rel} excludes remote http(s):// media via "${httpDropMatch[0]}" with no visible http(s) passthrough/proxy branch!`,
+            'In-game renderers (e.g. UnityWebRequest remote banners/Steam UGC previews) often store http(s):// URLs in texPath. Pass safe http(s):// URLs through to <img referrerpolicy="no-referrer"> or proxy them instead of silently dropping them to empty strings.'
+          );
+        }
       }
     }
 
@@ -1196,12 +1244,23 @@ async function runGate3(args, ctx) {
             const lines = text.split(/\\r?\\n/).map(s => s.trim()).filter(Boolean);
             const badTokenLines = lines.filter(l => /\\bundefined\\b|\\[object Object\\]|\\bNaN\\b/.test(l)).length;
             const overflowPx = Math.max(0, (document.documentElement ? document.documentElement.scrollWidth : 0) - window.innerWidth);
+            const imgs = Array.from(document.querySelectorAll('img')).filter((im) => {
+              const st = window.getComputedStyle(im);
+              return st && st.display !== 'none' && st.visibility !== 'hidden';
+            });
+            const brokenImgs = imgs
+              .filter((im) => im.complete && im.naturalWidth === 0)
+              .map((im) => im.getAttribute('src') || '(no src)');
+            const loadedImgCount = imgs.filter((im) => im.complete && im.naturalWidth > 0).length;
             return {
               title: document.title,
               textLen: text.length,
               lineCount: lines.length,
               badTokenLines,
-              overflowPx
+              overflowPx,
+              imgCount: imgs.length,
+              loadedImgCount,
+              brokenImgs: brokenImgs.slice(0, 6)
             };
           })()`
         });
@@ -1225,6 +1284,14 @@ async function runGate3(args, ctx) {
             `${p.id} (${vp.label}) rendered empty or corrupted DOM (textLen=${dom.textLen}, undefined/NaN=${dom.badTokenLines})!`,
             `Screenshot saved for inspection: ${outPng}`
           );
+        } else if (Array.isArray(dom.brokenImgs) && dom.brokenImgs.length > 0) {
+          record(
+            'Gate3',
+            'FAIL',
+            'RENDER_BROKEN_IMAGES',
+            `${p.id} (${vp.label}) has ${dom.brokenImgs.length} broken <img> element(s) (naturalWidth === 0)`,
+            `${dom.brokenImgs.join(', ')} | Screenshot: ${outPng}`
+          );
         } else if (vp.checkOverflow && dom.overflowPx > 4) {
           record(
             'Gate3',
@@ -1234,7 +1301,7 @@ async function runGate3(args, ctx) {
             `Screenshot: ${outPng}`
           );
         } else {
-          record('Gate3', 'PASS', 'RENDER_OK', `${p.id} (${vp.label} ${vp.width}x${vp.height}) rendered cleanly (0 errors, textLen=${dom.textLen})`, `Screenshot: ${outPng}`);
+          record('Gate3', 'PASS', 'RENDER_OK', `${p.id} (${vp.label} ${vp.width}x${vp.height}) rendered cleanly (0 errors, textLen=${dom.textLen}, imgs=${dom.loadedImgCount || 0}/${dom.imgCount || 0})`, `Screenshot: ${outPng}`);
         }
       }
     }
