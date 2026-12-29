@@ -1,8 +1,19 @@
 # OmniScreen 开发者接入指南（Integration Guide）
 
 > **适用版本**：OmniScreen v1.2.0+（显示名 `OmniScreen`，`packageId = Longifolene.Omniscreen`）  
-> **完整契约清单**：[API_CONTRACT_AND_ROADMAP.md](./API_CONTRACT_AND_ROADMAP.md)  
+> **完整契约清单**：[API_CONTRACT_AND_ROADMAP.md](./API_CONTRACT_AND_ROADMAP.md) · **AI 适配入口提示词**：[AI_ADAPTATION_PROMPT.md](./AI_ADAPTATION_PROMPT.md)  
 > **核心理念**：严格单向协议、零硬依赖、独立打开时自动静默降级。
+
+---
+
+## 按需阅读导航（Progressive Disclosure）
+
+| 你的任务 | 必读章节 | 无需阅读 |
+| :--- | :--- | :--- |
+| 注册面板、提取主题包、写第三方旧面板 CSS 补丁、托管零 C# 静态面板 | **Tier L0**（含目录与 `panels.json` / `themes/` / `adapters/` / `assets/`） | Tier L2 |
+| 给已有或新建 WebUI 接入主题联动、内嵌去外框、32 令牌、`bridge.js`、最小化降频 | **Tier L0 + Tier L1** | Tier L2 |
+| 写 C# `IRimApiExtension`（RimWorld 1.7 / RIMAPI 2.0）或软反射调用 `Omniscreen.EventBus` | **Tier L0 + Tier L1 + Tier L2**（重点看 2.5 节 1.7 红线） | — |
+| 展示小人肖像、立绘、游戏内贴图或动态帧快照 | **媒体与图片传输规范**（文末） | — |
 
 ---
 
@@ -351,6 +362,8 @@ namespace MyMod
                     "RegisterFromJson", new[] { typeof(string), typeof(string) });
                 _publishEvent = _eventBusType?.GetMethod(
                     "Publish", new[] { typeof(string), typeof(object) });
+                // 如需推送二进制帧快照，同样可反射获取：
+                // _eventBusType?.GetMethod("PublishBinaryFrame", new[] { typeof(string), typeof(string), typeof(byte[]) });
             }
             catch (Exception ex)
             {

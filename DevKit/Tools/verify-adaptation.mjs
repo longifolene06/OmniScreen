@@ -90,7 +90,7 @@ function parseArgs(argv) {
 function walkFiles(dir, opts = {}) {
   const out = [];
   if (!dir || !fs.existsSync(dir)) return out;
-  const ignoreDirs = new Set(opts.ignoreDirs || ['obj', 'bin', '.git', 'node_modules']);
+  const ignoreDirs = new Set(opts.ignoreDirs || ['obj', 'bin', '.git', 'node_modules', 'devkit']);
   const stack = [dir];
   while (stack.length > 0) {
     const cur = stack.pop();
@@ -358,6 +358,17 @@ function runGate1(modRoot) {
     } else {
       record('Gate1', 'PASS', 'ABOUT_ZERO_HARD_DEP', 'About.xml has no hard dependency on Longifolene.Omniscreen');
     }
+  }
+
+  // Warn if a temporary DevKit/ copy sits inside a non-OmniScreen target mod
+  const tempDevKitDir = findDirCaseInsensitive(modRoot, 'DevKit');
+  if (tempDevKitDir && ctx.packageId.toLowerCase() !== 'longifolene.omniscreen') {
+    record(
+      'Gate1',
+      'WARN',
+      'TEMP_DEVKIT_COPY',
+      'Found DevKit/ inside target mod directory (ignored during scan); remember to remove this temporary copy before committing or uploading to Steam Workshop.'
+    );
   }
 
   // 1.2 OmniScreen/ declarative folder
