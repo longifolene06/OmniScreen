@@ -353,7 +353,7 @@ namespace Omniscreen
                 byte[] content = await File.ReadAllBytesAsync(fullPath);
                 string etag = ComputeETag(content);
                 context.Response.Headers.Set("ETag", etag);
-                context.Response.Headers.Set("Cache-Control", "public, max-age=300");
+                context.Response.Headers.Set("Cache-Control", IsRevalidateCodeExtension(ext) ? "no-cache" : "public, max-age=300");
 
                 if (MatchesIfNoneMatch(context.Request, etag))
                 {
@@ -734,6 +734,18 @@ namespace Omniscreen
                 }
 
                 byte[] content = await File.ReadAllBytesAsync(fullFilePath);
+                string etag = ComputeETag(content);
+                context.Response.Headers.Set("ETag", etag);
+                context.Response.Headers.Set("Cache-Control", IsRevalidateCodeExtension(ext) ? "no-cache" : "public, max-age=300");
+
+                if (MatchesIfNoneMatch(context.Request, etag))
+                {
+                    context.Response.StatusCode = (int)HttpStatusCode.NotModified;
+                    context.Response.ContentType = ResolveContentType(ext);
+                    await context.Response.SendAsync(Array.Empty<byte>());
+                    return;
+                }
+
                 context.Response.StatusCode = (int)HttpStatusCode.OK;
                 context.Response.ContentType = ResolveContentType(ext);
                 await context.Response.SendAsync(content);
@@ -742,6 +754,23 @@ namespace Omniscreen
             {
                 Log.Warning($"[OmniScreen] 读取静态文件失败 ({relativePath}): {ex.Message}");
                 await ResponseBuilder.Error(context.Response, HttpStatusCode.InternalServerError, "Failed to serve static resource.");
+            }
+        }
+
+        private static bool IsRevalidateCodeExtension(string ext)
+        {
+            switch (ext?.ToLowerInvariant())
+            {
+                case ".html":
+                case ".htm":
+                case ".js":
+                case ".mjs":
+                case ".css":
+                case ".json":
+                case ".map":
+                    return true;
+                default:
+                    return false;
             }
         }
 

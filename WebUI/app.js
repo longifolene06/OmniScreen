@@ -345,6 +345,7 @@
      核心运行时状态
      ========================================================================== */
   let registeredPanels = [];
+  let hasFetchedPanelCatalog = false;
   let customPanels = [];
   let titleOverrides = {};
   let editingPanelItem = null;
@@ -1994,13 +1995,79 @@
     return null;
   }
 
-  function syncOpenWindowTitlesWithCatalog() {
+  function getRegisteredPanelById(panelId) {
+    if (!panelId) return null;
+    const lower = String(panelId).trim().toLowerCase();
+    for (let i = 0; i < registeredPanels.length; i++) {
+      const p = registeredPanels[i];
+      if (p && p.id && String(p.id).trim().toLowerCase() === lower) {
+        return p;
+      }
+    }
+    return null;
+  }
+
+  function reconcileOpenWindowsWithCatalog() {
+    let changed = false;
+
+    if (hasFetchedPanelCatalog) {
+      const regByLower = new Map();
+      registeredPanels.forEach(function (p) {
+        if (p && p.id) {
+          regByLower.set(String(p.id).trim().toLowerCase(), p);
+        }
+      });
+
+      const snapshot = windowStack.slice();
+      snapshot.forEach(function (win) {
+        if (!win || win.isCustom) return;
+        const reg = regByLower.get(String(win.id).trim().toLowerCase());
+        if (!reg) {
+          // 清理已被卸载、改名或拆分的旧非自定义僵尸窗口，避免反复加载 404 旧路径
+          if (typeof win.cleanup === 'function') {
+            win.cleanup();
+          }
+          const idx = windowStack.indexOf(win);
+          if (idx >= 0) windowStack.splice(idx, 1);
+          windowsMap.delete(win.id);
+          childBusSubs.delete(win.id);
+          try {
+            win.iframe.src = 'about:blank';
+          } catch (_) {}
+          win.el.remove();
+          changed = true;
+          return;
+        }
+
+        const override =
+          typeof titleOverrides[reg.id] === 'string' && titleOverrides[reg.id].trim()
+            ? titleOverrides[reg.id].trim()
+            : '';
+        const expectedTitle = override || reg.title || reg.id;
+        if (typeof win.setTitle === 'function' && win.title !== expectedTitle) {
+          win.setTitle(expectedTitle);
+        }
+        if (reg.url && win.url !== reg.url && typeof win.setUrl === 'function') {
+          win.setUrl(reg.url);
+          changed = true;
+        }
+      });
+    }
+
     getAllCatalogPanels().forEach(function (item) {
       const live = windowsMap.get(item.id);
       if (live && typeof live.setTitle === 'function' && live.title !== item.title) {
         live.setTitle(item.title);
       }
     });
+
+    if (changed) {
+      syncStackOrderAndFocus();
+      if (!isBootstrapping) {
+        scheduleSaveWorkspace();
+      }
+    }
+    return changed;
   }
 
   function renamePanel(panelId, rawNewTitle) {
@@ -2547,7 +2614,8 @@
       }
 
       registeredPanels = sanitized;
-      syncOpenWindowTitlesWithCatalog();
+      hasFetchedPanelCatalog = true;
+      reconcileOpenWindowsWithCatalog();
       renderToolbarStrip();
       syncEmptyDesktopWatermark();
 
@@ -2780,6 +2848,7 @@
       );
 
       const seenWinIds = new Set();
+      let prunedStale = false;
       for (let i = 0; i < parsed.windows.length; i++) {
         const w = parsed.windows[i];
         if (!w || typeof w !== 'object') {
@@ -2794,19 +2863,31 @@
         seenWinIds.add(id);
 
         const isCustom = Boolean(w.isCustom);
+        const reg = !isCustom && hasFetchedPanelCatalog ? getRegisteredPanelById(id) : null;
+        if (!isCustom && hasFetchedPanelCatalog && !reg) {
+          // 后端已不存在该注册面板（如 Mod 卸载、改 ID 或拆分为多窗口），跳过以免恢复出 404 僵尸窗
+          prunedStale = true;
+          continue;
+        }
         const cp = isCustom ? customById.get(id) : null;
         const resolvedTitle = cp
           ? cp.title
           : !isCustom && titleOverrides[id]
             ? titleOverrides[id]
-            : typeof w.title === 'string' && w.title.trim()
-              ? w.title.trim()
-              : id;
+            : reg && reg.title
+              ? reg.title
+              : typeof w.title === 'string' && w.title.trim()
+                ? w.title.trim()
+                : id;
+        const resolvedUrl = cp ? cp.url : reg && reg.url ? reg.url : urlCheck.url;
+        if (reg && reg.url && reg.url !== urlCheck.url) {
+          prunedStale = true;
+        }
 
         createNativeWindowInstance({
-          id: id,
+          id: reg ? reg.id : id,
           title: resolvedTitle,
-          url: cp ? cp.url : urlCheck.url,
+          url: resolvedUrl,
           isCustom: isCustom,
           box: {
             left: Number(w.left),
@@ -2818,12 +2899,17 @@
           snapZone: typeof w.snapZone === 'string' ? w.snapZone : null,
           maximized: Boolean(w.maximized),
           minimized: Boolean(w.minimized),
-          styleInject: w.styleInject !== false
+          styleInject:
+            typeof w.styleInject === 'boolean'
+              ? w.styleInject
+              : reg
+                ? reg.allowStyleInjection !== false
+                : true
         });
       }
 
       syncStackOrderAndFocus();
-      return 'restored';
+      return prunedStale ? 'restored-pruned' : 'restored';
     } catch (err) {
       console.warn(
         '[OmniScreen] Corrupted or incompatible localStorage state; falling back to empty workspace:',
@@ -3102,10 +3188,10 @@
       btnPopoutWindow.addEventListener('click', openStandalonePopoutWindow);
     }
 
-    btnRefreshRegistry.addEventListener('click', function () {
+    btnRefreshRegistry.addEventListener('click', async function () {
       triggerSpinFeedback(btnRefreshRegistry);
-      fetchRegisteredPanels(true);
-      fetchThemeRegistry();
+      await triggerBackendRescanSafe();
+      await Promise.all([fetchRegisteredPanels(true), fetchThemeRegistry()]);
     });
 
     btnArrangeCascade.addEventListener('click', function () {
@@ -3588,6 +3674,16 @@
     });
   }
 
+  async function triggerBackendRescanSafe() {
+    try {
+      await fetch(resolveApiBaseUrl() + '/rescan', {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+        cache: 'no-store'
+      });
+    } catch (_) {}
+  }
+
   function applyWorkspaceSnapshotObject(snapshotObj) {
     isBootstrapping = true;
     try {
@@ -3614,11 +3710,15 @@
           const urlCheck = normalizeAndValidateUrl(w.url);
           if (!urlCheck.ok) return;
           const isCustom = Boolean(w.isCustom);
+          const reg = !isCustom && hasFetchedPanelCatalog ? getRegisteredPanelById(w.id) : null;
+          if (!isCustom && hasFetchedPanelCatalog && !reg) return;
           const cp = isCustom ? customById.get(w.id) : null;
           createNativeWindowInstance({
-            id: w.id,
-            title: cp ? cp.title : (!isCustom && titleOverrides[w.id]) || w.title || w.id,
-            url: cp ? cp.url : urlCheck.url,
+            id: reg ? reg.id : w.id,
+            title: cp
+              ? cp.title
+              : (!isCustom && titleOverrides[w.id]) || (reg && reg.title) || w.title || w.id,
+            url: cp ? cp.url : (reg && reg.url) || urlCheck.url,
             isCustom: isCustom,
             box: {
               left: Number(w.left),
@@ -3630,7 +3730,12 @@
             snapZone: typeof w.snapZone === 'string' ? w.snapZone : null,
             maximized: Boolean(w.maximized),
             minimized: Boolean(w.minimized),
-            styleInject: w.styleInject !== false
+            styleInject:
+              typeof w.styleInject === 'boolean'
+                ? w.styleInject
+                : reg
+                  ? reg.allowStyleInjection !== false
+                  : true
           });
         });
         syncStackOrderAndFocus();
@@ -3881,8 +3986,8 @@
     bindProfileSlotEvents();
     bindUiEvents();
 
-    const restoreState = tryRestoreWorkspaceFromStorage();
     await Promise.all([fetchRegisteredPanels(false), fetchThemeRegistry()]);
+    const restoreState = tryRestoreWorkspaceFromStorage();
     connectEventBus();
     probeHealthOnce();
 
@@ -3900,10 +4005,11 @@
     syncEmptyDesktopWatermark();
 
     if (
-      (restoreState === 'empty-first-run' ||
-        restoreState === 'migrated-legacy' ||
-        restoreState === 'migrated-v3-with-windows') &&
-      windowStack.length > 0
+      (restoreState === 'restored-pruned' ||
+        ((restoreState === 'empty-first-run' ||
+          restoreState === 'migrated-legacy' ||
+          restoreState === 'migrated-v3-with-windows') &&
+          windowStack.length > 0))
     ) {
       saveWorkspaceNow();
     }
