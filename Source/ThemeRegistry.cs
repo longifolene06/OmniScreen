@@ -542,12 +542,7 @@ namespace Omniscreen
             if (string.Equals(manifest.id, InGameLiveThemeId, StringComparison.OrdinalIgnoreCase))
             {
                 if (string.IsNullOrWhiteSpace(manifest.sourceModName))
-                    manifest.sourceModName = "RimWorld";
-                if (string.IsNullOrWhiteSpace(manifest.sourceModIconUrl) &&
-                    !string.IsNullOrEmpty(DeclarativeScanner.ResolveModIconFilePath("Ludeon.RimWorld")))
-                {
-                    manifest.sourceModIconUrl = "/api/v1/omniscreen/mod-icon?packageId=Ludeon.RimWorld";
-                }
+                    manifest.sourceModName = "In-Game UI Skin";
                 return;
             }
 

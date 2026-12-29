@@ -609,24 +609,6 @@
     probe.src = iconUrl;
   }
 
-  function buildModMonogram(label) {
-    const clean = String(label || '').trim();
-    if (!clean) return 'M';
-    const segs = clean.split(/[\s._\-/]+/).filter(Boolean);
-    if (segs.length >= 2) {
-      const a = Array.from(segs[0])[0] || '';
-      const b = Array.from(segs[1])[0] || '';
-      if (/^[a-zA-Z0-9]$/.test(a) && /^[a-zA-Z0-9]$/.test(b)) {
-        return (a + b).toUpperCase();
-      }
-    }
-    const chars = Array.from(clean);
-    if (/^[a-zA-Z0-9]$/.test(chars[0] || '')) {
-      return chars.slice(0, 2).join('').toUpperCase();
-    }
-    return chars[0] || 'M';
-  }
-
   function createThemeSwatchCard(manifest) {
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -691,38 +673,38 @@
     return btn;
   }
 
-  function createModIconBadge(label, iconUrl) {
-    const col = document.createElement('div');
-    col.className = 'theme-mod-icon-col';
-
-    const box = document.createElement('div');
-    box.className = 'theme-mod-icon';
-    box.title = label;
-    box.setAttribute('aria-label', label);
-
-    const renderFallback = function () {
-      box.textContent = '';
-      box.classList.add('is-fallback');
-      const span = document.createElement('span');
-      span.className = 'theme-mod-icon-fallback';
-      span.textContent = buildModMonogram(label);
-      box.appendChild(span);
-    };
+  function createModGroupHeader(label, iconUrl) {
+    const header = document.createElement('div');
+    header.className = 'theme-mod-header';
+    header.title = label;
 
     if (iconUrl) {
+      const iconBox = document.createElement('span');
+      iconBox.className = 'theme-mod-icon';
+      iconBox.setAttribute('aria-hidden', 'true');
+
       const img = document.createElement('img');
       img.src = iconUrl;
-      img.alt = label;
+      img.alt = '';
       img.loading = 'lazy';
       img.decoding = 'async';
-      img.addEventListener('error', renderFallback, { once: true });
-      box.appendChild(img);
-    } else {
-      renderFallback();
+      img.addEventListener(
+        'error',
+        function () {
+          iconBox.remove();
+        },
+        { once: true }
+      );
+      iconBox.appendChild(img);
+      header.appendChild(iconBox);
     }
 
-    col.appendChild(box);
-    return col;
+    const nameEl = document.createElement('span');
+    nameEl.className = 'theme-mod-name';
+    nameEl.textContent = label;
+    header.appendChild(nameEl);
+
+    return header;
   }
 
   function buildTokensCssDeclarations(tokens) {
@@ -790,18 +772,14 @@
       let entry = grouped.get(groupKey);
       if (!entry) {
         const label = isLive
-          ? (ACTIVE_LOCALE === 'zh' ? 'RimWorld · 实机当前皮肤' : 'RimWorld · Live UI')
+          ? (ACTIVE_LOCALE === 'zh' ? '实机 UI 皮肤' : 'In-Game UI Skin')
           : (manifest.sourceModName || rawSource || manifest.name || manifest.id);
-        let iconUrl = manifest.sourceModIconUrl || '';
-        if (!iconUrl) {
-          if (isLive) {
-            iconUrl = resolveApiBaseUrl() + '/mod-icon?packageId=Ludeon.RimWorld';
-          } else if (rawSource && rawSource.toLowerCase() !== 'external') {
-            iconUrl = resolveApiBaseUrl() + '/mod-icon?packageId=' + encodeURIComponent(rawSource);
-          }
-        }
+        const iconUrl =
+          typeof manifest.sourceModIconUrl === 'string'
+            ? manifest.sourceModIconUrl.trim()
+            : '';
         entry = {
-          key: isLive ? 'Ludeon.RimWorld' : (rawSource || manifest.id),
+          key: isLive ? 'ingame-live' : (rawSource || manifest.id),
           label: label,
           iconUrl: iconUrl,
           themes: []
@@ -822,7 +800,7 @@
         groupEl.className = 'theme-mod-group';
         groupEl.setAttribute('data-mod-group', group.key);
 
-        groupEl.appendChild(createModIconBadge(group.label, group.iconUrl));
+        groupEl.appendChild(createModGroupHeader(group.label, group.iconUrl));
 
         const gridEl = document.createElement('div');
         gridEl.className = 'theme-grid';

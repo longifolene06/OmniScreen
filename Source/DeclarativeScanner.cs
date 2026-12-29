@@ -183,8 +183,9 @@ namespace Omniscreen
         }
 
         /// <summary>
-        /// 按 packageId 查找 Mod 图标文件的安全绝对路径（严格限制在目标 Mod 根目录内）：
-        /// 优先级：About/ModIcon.* -> About.xml &lt;modIconPath&gt; -> OmniScreen/icon.* -> About/Preview.*。
+        /// 按 packageId 查找 Mod 专属图标文件的安全绝对路径（严格限制在目标 Mod 根目录内）：
+        /// 优先级：About/ModIcon.* -> About.xml &lt;modIconPath&gt; -> OmniScreen/icon.*。
+        /// 注意：不回退 About/Preview.*（Preview 为横幅预览图，不适合塞进方形图标位）。
         /// </summary>
         public static string ResolveModIconFilePath(string packageId)
         {
@@ -253,14 +254,6 @@ namespace Omniscreen
                     if (!string.IsNullOrEmpty(assetIcon))
                         return assetIcon;
                 }
-            }
-
-            // 4. 兜底 About/Preview.*（适用于如 Core 或未单独制作 ModIcon 的 Mod）
-            if (!string.IsNullOrEmpty(aboutDir))
-            {
-                string previewIcon = FindImageByBaseName(aboutDir, "Preview", rootFull);
-                if (!string.IsNullOrEmpty(previewIcon))
-                    return previewIcon;
             }
 
             return null;

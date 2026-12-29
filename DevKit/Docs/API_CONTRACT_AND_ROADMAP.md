@@ -26,7 +26,7 @@
 | HTTP 入口 | `GET /api/v1/omniscreen/ui`（及 `/ui/...` 静态资源） | OmniScreen (`OmniscreenExtension.cs`) | RimTalkWebUI 设置页快捷按钮、用户书签 | **永久冻结** |
 | HTTP 面板表 | `GET /api/v1/omniscreen/panels` → `[{ id, title, url, sourceMod?, allowStyleInjection?, adapterCssUrl? }]` | OmniScreen (`OmniscreenExtension.cs`) | OmniScreen 前端、第三方工具 | 只增字段，不删改 `id/title/url`（全端点采用 `System.Text.Json` 原样输出 camelCase，规避 RIMAPI `SnakeCaseContractResolver`） |
 | HTTP 主题 | `GET /api/v1/omniscreen/themes`、`GET/POST /api/v1/omniscreen/theme`、`GET /api/v1/omniscreen/adapters`、`POST /api/v1/omniscreen/rescan` | OmniScreen (`OmniscreenExtension.cs`) | 前端、外部 Mod、跨设备同步 | 稳定契约；`ThemeManifest` 含可选只增字段 `sourceModName`、`sourceModIconUrl`（供设置面板按 Mod 图标分组） |
-| HTTP Mod 图标 | `GET /api/v1/omniscreen/mod-icon?packageId=<pkg>` | OmniScreen (`OmniscreenExtension.cs`) | OmniScreen 前端主题分组 | 按 `About/ModIcon.*` → `About.xml <modIconPath>` → `OmniScreen/icon.*` → `About/Preview.*` 严格根目录白名单解析，返回原始图片二进制 + `ETag`/`304` + `Cache-Control: public, max-age=600` |
+| HTTP Mod 图标 | `GET /api/v1/omniscreen/mod-icon?packageId=<pkg>` | OmniScreen (`OmniscreenExtension.cs`) | OmniScreen 前端主题分组 | 仅按 `About/ModIcon.*` → `About.xml <modIconPath>` → `OmniScreen/icon.*` 严格根目录白名单解析（不回退 `About/Preview.*`），返回原始图片二进制 + `ETag`/`304` + `Cache-Control: public, max-age=600` |
 | HTTP 资产托管 | `GET /api/v1/omniscreen/assets/{packageId}/{relPath}` | OmniScreen (`OmniscreenExtension.cs`) | 外部主题包 CSS/图片、零 C# 静态面板 | 原始二进制 + `ETag`/`304`；代码文件（`.html/.js/.css/.json`）发 `Cache-Control: no-cache` 确保热更即时生效，图片/字体发 `public, max-age=300`；仅暴露各 Mod `OmniScreen/` 白名单目录 |
 | HTTP 实机贴图 | `GET /api/v1/omniscreen/texture?slot=<slot>` 或 `?path=<unityTexPath>` | OmniScreen (`OmniscreenExtension.cs`) | `ingame-live` 与外部 Mod | 支持 `button_bg` / `button_bg_hover` / `button_bg_click` / `button_subtle` / `title_bg` / `window_bg`；原始 PNG + `ETag`/`304` + 缓存 |
 | HTTP 事件总线 | `GET /api/v1/omniscreen/stream`（别名 `GET /api/v1/omniscreen/bus`，支持 `?topics=a,b`）、`POST /api/v1/omniscreen/bus/publish` | OmniScreen (`OmniscreenExtension.cs`) | OmniScreen 外壳、`bridge.js` 独立页面 | 分块 SSE（`connected` / `message` / `heartbeat`）；因 RIMAPI WatsonWebserver 无原生 WS 升级，采用 SSE 复用 + 二进制帧 URL 通知 |
@@ -78,7 +78,7 @@
 | 物品 / 建筑 / 地形图标 | **直接复用 RIMAPI**：`GET /api/v1/item/image`、`GET /api/v1/terrain/image` | JSON Base64 |
 | 游戏主镜头单帧截图 | **直接复用 RIMAPI**：`POST /api/v1/camera/screenshot` | JSON `data_uri`；单帧低频使用 |
 | OmniScreen 自带静态图 | **现行路由**：`GET /api/v1/omniscreen/ui/...` | 原始二进制 |
-| Mod 图标（用于主题分组等） | **已落地**：`GET /api/v1/omniscreen/mod-icon?packageId=<pkg>` | 原始图片二进制 + `ETag`/`304` + 缓存（优先 `About/ModIcon.*`，回退 `<modIconPath>` / `About/Preview.*`） |
+| Mod 图标（用于主题分组等） | **已落地**：`GET /api/v1/omniscreen/mod-icon?packageId=<pkg>` | 原始图片二进制 + `ETag`/`304` + 缓存（仅 `About/ModIcon.*` / `<modIconPath>` / `OmniScreen/icon.*`，不回退 `Preview.*`） |
 | 其他 Mod 静态图 / 主题素材 | **已落地**：`GET /api/v1/omniscreen/assets/{packageId}/{relPath}` | 原始二进制 + `ETag`/`304` + 缓存 |
 | 游戏内任意 UI / 内存贴图 | **已落地**：`GET /api/v1/omniscreen/texture?slot=...` / `?path=...` | 原始 PNG + `ETag`/`304` + 内存缓存 |
 | 高频动态画面（小地图/雷达） | **已落地**：`EventBus.PublishBinaryFrame` + `GET /api/v1/omniscreen/frame?topic=...` | SSE 仅发轻量通知 `{ topic, seq, mimeType, bytes, url }`，前端按需拉取原始二进制 |

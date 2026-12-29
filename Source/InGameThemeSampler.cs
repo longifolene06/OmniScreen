@@ -64,6 +64,15 @@ namespace Omniscreen
                 Color normalOption = EnsureOpaque(Widgets.NormalOptionColor, new Color(0.8f, 0.85f, 1f, 1f));
                 Color separator = EnsureOpaque(Widgets.SeparatorLineColor, new Color(0.3f, 0.3f, 0.3f, 1f));
 
+                // 若游戏内实际 UI 配色与原版 RimWorld 几乎一致（未安装 YART / RimThemes 等 UI 换肤 Mod），
+                // 则跳过注册重复的 ingame-live 主题（已有内置 rimworld 配色），避免设置面板出现多余重复项。
+                if (!IsCustomizedInGameSkin(windowFill, windowBorder, menuFill, buttonCenter, buttonEdge))
+                {
+                    ThemeRegistry.Unregister(ThemeRegistry.InGameLiveThemeId);
+                    Log.Message("[OmniScreen] 当前为原版 RimWorld UI 配色，跳过注册重复的 ingame-live 主题。");
+                    return;
+                }
+
                 Color selectedFill = ReadWidgetsColor("OptionSelectedBGFillColor", buttonCenter);
                 Color selectedBorder = ReadWidgetsColor("OptionSelectedBGBorderColor", buttonEdge);
                 if (selectedFill.a < 0.1f)
@@ -493,6 +502,24 @@ namespace Omniscreen
                 sb.Append('"');
                 return sb.ToString();
             }
+        }
+
+        private static bool IsCustomizedInGameSkin(Color windowFill, Color windowBorder, Color menuFill, Color buttonCenter, Color buttonEdge)
+        {
+            const float threshold = 0.07f;
+            return MaxChannelDelta(windowFill, new Color(0.082f, 0.098f, 0.114f, 1f)) > threshold ||
+                   MaxChannelDelta(windowBorder, new Color(0.380f, 0.424f, 0.478f, 1f)) > threshold ||
+                   MaxChannelDelta(menuFill, new Color(0.165f, 0.169f, 0.173f, 1f)) > threshold ||
+                   MaxChannelDelta(buttonCenter, new Color(0.415f, 0.318f, 0.180f, 1f)) > threshold ||
+                   MaxChannelDelta(buttonEdge, new Color(0.490f, 0.380f, 0.200f, 1f)) > threshold;
+        }
+
+        private static float MaxChannelDelta(Color a, Color b)
+        {
+            float dr = Mathf.Abs(a.r - b.r);
+            float dg = Mathf.Abs(a.g - b.g);
+            float db = Mathf.Abs(a.b - b.b);
+            return Mathf.Max(dr, Mathf.Max(dg, db));
         }
 
         private static Color EnsureOpaque(Color c, Color fallback)
