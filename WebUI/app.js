@@ -124,9 +124,8 @@
       pillDragTip: '按住拖动窗口（拖到大屏幕四边可半屏吸附；双击最大化）',
       winReloadTip: '刷新此窗口',
       winSettingsTip: '独立配色与外观设置',
-      paneFollowGlobalBtn: '跟随全局',
-      paneFollowingGlobalBtn: '已跟随全局',
-      paneStyleInjectLabel: '允许注入主题样式',
+      paneFollowGlobalLabel: '跟随全局',
+      paneFollowGlobalTip: '开启时跟随 OmniScreen 全局配色；取消勾选或点击上方色板可为当前窗口单独配色',
       paneThemeAppliedToast: '已为「{0}」应用独立配色',
       paneThemeResetToast: '「{0}」已恢复跟随全局配色',
       ctxPaneSettings: '独立配色与外观...',
@@ -250,9 +249,8 @@
       pillDragTip: 'Drag to move window (drag to screen edges to snap; double-click to maximize)',
       winReloadTip: 'Reload this window',
       winSettingsTip: 'Window theme & appearance',
-      paneFollowGlobalBtn: 'Follow Global',
-      paneFollowingGlobalBtn: 'Following Global',
-      paneStyleInjectLabel: 'Allow Theme Injection',
+      paneFollowGlobalLabel: 'Follow Global',
+      paneFollowGlobalTip: 'Follow OmniScreen global palette; uncheck or pick a swatch above for an independent window theme',
       paneThemeAppliedToast: 'Applied custom theme to "{0}"',
       paneThemeResetToast: '"{0}" now follows global theme',
       ctxPaneSettings: 'Window Theme & Appearance...',
@@ -521,9 +519,8 @@
   const uiSettingsPopover = document.getElementById('ui-settings-popover');
   const paneSettingsPopover = document.getElementById('pane-settings-popover');
   const paneSettingsTitleEl = document.getElementById('pane-settings-title');
-  const btnPaneFollowGlobal = document.getElementById('btn-pane-follow-global');
   const paneThemeGroupsEl = document.getElementById('pane-theme-groups');
-  const chkPaneStyleInject = document.getElementById('chk-pane-style-inject');
+  const chkPaneFollowGlobal = document.getElementById('chk-pane-follow-global');
   let activePaneSettingsTarget = null; // { kind: 'pane'|'frame', id: string, anchorEl: HTMLElement|null, hostZoneEl: HTMLElement|null }
   const themeGroupsEl = document.getElementById('theme-groups');
   const themeGridEl = document.getElementById('theme-grid');
@@ -1056,9 +1053,7 @@
 
     panes.forEach(function (p) {
       p.themeOverride = cleanId;
-      if (cleanId) {
-        p.styleInject = true;
-      }
+      p.styleInject = true;
       syncSingleIframeTheme(p);
     });
 
@@ -1123,9 +1118,6 @@
     const hasAnyOverride = panes.some(function (p) {
       return Boolean(p.themeOverride);
     });
-    const allInject = panes.every(function (p) {
-      return p.styleInject !== false;
-    });
 
     if (paneThemeGroupsEl) {
       paneThemeGroupsEl.querySelectorAll('.theme-card[data-theme-option]').forEach(function (card) {
@@ -1138,15 +1130,8 @@
       });
     }
 
-    if (btnPaneFollowGlobal) {
-      btnPaneFollowGlobal.textContent = hasAnyOverride
-        ? t('paneFollowGlobalBtn')
-        : t('paneFollowingGlobalBtn');
-      btnPaneFollowGlobal.classList.toggle('is-following', !hasAnyOverride);
-    }
-
-    if (chkPaneStyleInject) {
-      chkPaneStyleInject.checked = allInject;
+    if (chkPaneFollowGlobal) {
+      chkPaneFollowGlobal.checked = !hasAnyOverride;
     }
   }
 
@@ -1510,6 +1495,9 @@
     }
 
     broadcastThemeToAllIframes();
+    if (paneSettingsPopover && paneSettingsPopover.classList.contains('open') && activePaneSettingsTarget) {
+      syncPaneSettingsPopoverUI();
+    }
   }
 
   /* ==========================================================================
@@ -5202,27 +5190,15 @@
       });
     }
 
-    if (btnPaneFollowGlobal) {
-      btnPaneFollowGlobal.addEventListener('click', function (ev) {
-        ev.preventDefault();
-        ev.stopPropagation();
+    if (chkPaneFollowGlobal) {
+      chkPaneFollowGlobal.addEventListener('change', function () {
         if (!activePaneSettingsTarget) return;
-        applyThemeOverrideToTarget(activePaneSettingsTarget, null, false);
-      });
-    }
-
-    if (chkPaneStyleInject) {
-      chkPaneStyleInject.addEventListener('change', function () {
-        if (!activePaneSettingsTarget) return;
-        const enabled = Boolean(chkPaneStyleInject.checked);
-        const panes = resolvePaneSettingsTargetPanes(activePaneSettingsTarget);
-        panes.forEach(function (p) {
-          p.styleInject = enabled;
-          syncSingleIframeTheme(p);
-        });
-        syncAllPaneSettingsButtons();
-        syncPaneSettingsPopoverUI();
-        scheduleSaveWorkspace();
+        const followGlobal = Boolean(chkPaneFollowGlobal.checked);
+        applyThemeOverrideToTarget(
+          activePaneSettingsTarget,
+          followGlobal ? null : currentThemeId,
+          false
+        );
       });
     }
 

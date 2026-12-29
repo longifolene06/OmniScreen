@@ -1418,10 +1418,6 @@ body.is-layout-locked .omni-slim-titlebar .omni-win-btn {
   white-space: nowrap;
 }
 
-.pane-settings-popover .omni-action-btn-sm.is-following {
-  opacity: 0.62;
-}
-
 .ui-settings-header {
   display: flex;
   align-items: center;

@@ -201,6 +201,8 @@ GET /api/v1/omniscreen/assets/{packageId}/{relPath}
 ```
 
 > **静默降级**：当用户未安装 OmniScreen 或直接在独立浏览器标签页打开你的 WebUI 时，该脚本不会报错阻断页面；建议在业务 JS 中始终使用 `if (window.OmniScreen?.isEmbedded)` 进行安全保护。
+>
+> **无需重复制作配色弹窗**：OmniScreen 已在每个窗口与分屏窗格的悬浮条 `⚙` 按钮中原生提供单窗口独立配色与「跟随全局」开关；子面板只需消费 32 个标准 CSS 语义令牌或监听 `onThemeChange`，无需在面板内自建冗余配色选择器。
 
 ### 1. 内嵌精简模式约定（`.embedded-mode`）
 
