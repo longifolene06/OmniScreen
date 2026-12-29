@@ -86,6 +86,7 @@
 4. 【EventBus 序列化大小写契约】：OmniScreen EventBus.Publish(topic, payload) 使用 System.Text.Json PropertyNamingPolicy = JsonNamingPolicy.CamelCase（DictionaryKeyPolicy = null），标准 C# PascalCase DTO 属性会自动序列化为 camelCase，字典键原样保留。若传入 Dictionary 或需兼容早期未更新的 OmniScreen，请确保字典键为 camelCase（或标注 [JsonPropertyName]），且必须在 Gate 2 (--live) 中实测核对 HTTP 与 EventBus 两条链路的 JSON 键名 100% 一致！
 
 四、实施细则（仅执行我确认的“目标窗口 + 改造方式 + 适配内容”组合）
+- 垂直切片优先（防一次盲写数千行未验代码）：若选中窗口包含多个复杂子视图/交互面板，优先先做完核心主视图的最小端到端版本并跑通实机 Gate 2/3，确认链路和色彩无误后再按子视图增量扩展。
 - 改造方式：
   - 方式 A（原地改造本 Mod）：<TargetRoot> 为当前 Mod 根目录；仅改与勾选窗口相关的部分。
   - 方式 B（新建独立伴生 / 补丁 Mod）：绝不改原 Mod 或本体任何文件；在旁边新建 <TargetRoot> 与无强依赖 About/About.xml。优先零 C#（路径 1 / 路径 2 禁止多余 DLL）；仅路径 3 确有 RIMAPI 数据缺口时允许携带最小数据桥接 DLL。
@@ -105,21 +106,26 @@
    node "<RimWorldDir>\Mods\Omniscreen\DevKit\Tools\verify-adaptation.mjs" --mod "<TargetRoot>"
    （自动核验：UTF-8 无 BOM JSON、32 令牌、WCAG >= 4.5:1、无 Base64、无 Omniscreen.dll 硬引用、无 RIMAPI 1.5/1.6 误引与 HttpListenerContext 残留、EventBus 序列化大小写、bridge.js .theme/.on 误用、JS 语法。）
 
-2. Gate 2 — 活体运行时契约校验（若本机 RimWorld 正在运行或可启动沙盒，必跑且必须 0 FAIL）：
+2. Gate 2 — 真机运行时契约校验（连真实 RimWorld `127.0.0.1:8767`，必须 0 FAIL）：
    node "<RimWorldDir>\Mods\Omniscreen\DevKit\Tools\verify-adaptation.mjs" --mod "<TargetRoot>" --live
    （自动核验：面板已注册且返回 200、所有自定义 GET 端点非 404/500、真实 HTTP 响应与真实 EventBus SSE 推送的 JSON 键名大小写与前端 JS 消费逐一匹配、RimWorld Player.log 无 TypeLoadException/MissingMethodException 等红字。）
+   - 【严禁 Mock 冒充真机 Gate 2】：禁止自建“本地同构 Mock 服务器”去跑 `--live` 并把 Mock 跑出的 PASS 数当作 Gate 2 验收结果（自己写 Mock 测自己前端永远假绿灯）。
 
-3. Gate 3 — 无头浏览器渲染与视觉肉眼核验（连运行中服务必跑；若未启动游戏则至少对真实结构 Mock 页面截图自检）：
+3. Gate 3 — 无头浏览器渲染与视觉肉眼核验（连真机服务必跑）：
    node "<RimWorldDir>\Mods\Omniscreen\DevKit\Tools\verify-adaptation.mjs" --mod "<TargetRoot>" --live --screenshot "<tmpShotDir>"
    （自动核验：0 console.error、0 未捕获异常、0 HTTP 4xx/5xx、无成排空冒号/undefined/NaN 占位符异常；随后【必须】用读图工具亲眼检查生成的 rimworld 暗色与 ratkin 亮色 PNG 截图，确认真实数据渲染正常、彩色标签未漂白失真、排版与对比度无瑕疵。）
+   - 注：若仅因暂未连接真机而做“前端排版/双主题离线截图预检”，可用本地静态/Mock 页面截图自检，但必须显式标注为 `[离线静态预检，非实机 Gate 2/3]`，绝不替代实机验收。
 
-4. 阻塞诚实原则：若当前电脑确实未运行 RimWorld 导致 localhost:8767 不可达，必须先确保 Gate 1 为 0 FAIL，并如实汇报“Gate 2 / Gate 3 待用户启动游戏进入存档后执行上述 --live --screenshot 命令”，【严禁伪造“运行期已通过”】！
+4. 沙盒拦截、热重载与等待重启流程（严禁把验收甩锅给用户！）：
+   - 【终端沙盒拦截本机回环时】：若 `--live` 访问 `127.0.0.1:8767` 是被当前工具的终端沙盒拦截（`EACCES`/`EPERM`），而非 RimWorld 未启动，应按工具规范单独申请非沙盒/本机回环网络权限重跑该条命令，不要直接当成“游戏未启动”放弃实机验收。
+   - 【仅改前端 / JSON / CSS（未改动 C# DLL 或 LoadFolders.xml）】：无需重启 RimWorld！直接调用 `POST /api/v1/omniscreen/rescan`（如有新增面板/主题）后，由你（Agent）直接连真机跑完 Gate 2 + Gate 3 并审图。
+   - 【新增或修改了 C# DLL / LoadFolders.xml】：正在运行的 RimWorld 无法热重载新 DLL。若工具环境具备独立实机探针（如 `rimworld-probe`）可优先跑探针；否则在确保 Gate 1 为 0 FAIL 后，明确停在【待实机验收】状态，简短请用户“重启 RimWorld 1.7 进入存档后回复一声，由我继续执行实机 Gate 2/3 验收并审图”，【不要】草率结案，也【不要】把给 Agent 审图用的 `--screenshot` 参数或依赖特定 Shell 的 `$env:TEMP` 路径塞进命令甩给用户手动敲（若用户要求附带手动诊断命令，仅提供精简的 `--live` 即可）。
 
 ============================================================
 【阶段 4：带实证汇报交付】
 ============================================================
-完工汇报必须包含以下实证内容（禁止只贴空口勾选列表）：
+汇报必须区分【最终完工】与【待重启后实机验收】，并包含以下实证内容（禁止只贴空口勾选列表，禁止把 Mock 结果混报为实机 PASS）：
 1. 范围确认：本次仅改动/新增了哪些文件与目标窗口，未触碰清单外窗口与已有 panels.json 条目。
-2. 自动检验原始结果：贴出 verify-adaptation.mjs 的 Summary 行（PASS / WARN / FAIL / SKIP）及各关键门禁状态。
-3. 线缆格式与视觉实证：若执行了 --live / --screenshot，汇报实测端点状态码、真实 JSON/SSE 顶层键名样本，以及暗/亮双主题截图的肉眼核验结论；若未运行游戏，明确给出用户一键复验命令。
+2. 自动检验原始结果：分别列出 Gate 1 与实机 Gate 2/3 的原始 Summary 行（`PASS / WARN / FAIL / SKIP`）；若处于“待重启后实机验收”，明写 `Gate 2/3: 待真机重启后由 Agent 继续执行`。
+3. 线缆格式与视觉实证：若已完成真机 Gate 2/3，汇报实测端点状态码、真实 JSON/SSE 顶层键名样本，以及暗/亮双主题截图的肉眼核验结论。
 ```

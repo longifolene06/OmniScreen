@@ -740,17 +740,36 @@ function runGate1(modRoot) {
 async function runGate2(modRoot, args, ctx) {
   const baseUrl = args.url;
 
+  try {
+    const parsedUrl = new URL(baseUrl);
+    if (parsedUrl.port && parsedUrl.port !== '8767') {
+      record(
+        'Gate2',
+        'WARN',
+        'LIVE_NON_DEFAULT_PORT',
+        `--live is targeting non-default port ${parsedUrl.port} (${baseUrl})`,
+        'Confirm this is a real RimWorld RIMAPI instance (not a local mock server). Do NOT report mock runs as real-game Gate 2 passes!'
+      );
+    }
+  } catch {
+    // ignore URL parse error; httpRequest will report it
+  }
+
   // 2.1 OmniScreen health
   let healthRes;
   try {
     healthRes = await httpRequest(`${baseUrl}/api/v1/omniscreen/health`, 3000);
   } catch (err) {
+    const code = err && err.code ? String(err.code) : '';
+    const isSandboxBlock = /EACCES|EPERM|ENETUNREACH/i.test(code) || /EACCES|EPERM|permission|sandbox/i.test(err.message || '');
     record(
       'Gate2',
       'FAIL',
-      'LIVE_SERVER_UNREACHABLE',
+      isSandboxBlock ? 'LIVE_SANDBOX_BLOCKED' : 'LIVE_SERVER_UNREACHABLE',
       `Cannot reach OmniScreen/RIMAPI at ${baseUrl}: ${err.message}`,
-      'Start RimWorld with RIMAPI + OmniScreen loaded, then re-run with --live.'
+      isSandboxBlock
+        ? 'Loopback access appears blocked by a network-restricted sandbox. Re-run this single command outside the sandbox instead of substituting a mock server!'
+        : 'RimWorld/RIMAPI is not listening here. Start or restart RimWorld 1.7 into a save with RIMAPI + OmniScreen loaded, then re-run --live.'
     );
     return;
   }
