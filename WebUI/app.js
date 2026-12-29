@@ -123,6 +123,13 @@
       noWindowsToArrange: '当前没有打开的窗口可排布',
       pillDragTip: '按住拖动窗口（拖到大屏幕四边可半屏吸附；双击最大化）',
       winReloadTip: '刷新此窗口',
+      winSettingsTip: '独立配色与外观设置',
+      paneFollowGlobalBtn: '跟随全局',
+      paneFollowingGlobalBtn: '已跟随全局',
+      paneStyleInjectLabel: '允许注入主题样式',
+      paneThemeAppliedToast: '已为「{0}」应用独立配色',
+      paneThemeResetToast: '「{0}」已恢复跟随全局配色',
+      ctxPaneSettings: '独立配色与外观...',
       winExternalTip: '在独立浏览器标签页打开',
       winMinimizeTip: '最小化到顶部工具栏',
       winMaximizeTip: '最大化窗口',
@@ -242,6 +249,13 @@
       noWindowsToArrange: 'No open windows to arrange',
       pillDragTip: 'Drag to move window (drag to screen edges to snap; double-click to maximize)',
       winReloadTip: 'Reload this window',
+      winSettingsTip: 'Window theme & appearance',
+      paneFollowGlobalBtn: 'Follow Global',
+      paneFollowingGlobalBtn: 'Following Global',
+      paneStyleInjectLabel: 'Allow Theme Injection',
+      paneThemeAppliedToast: 'Applied custom theme to "{0}"',
+      paneThemeResetToast: '"{0}" now follows global theme',
+      ctxPaneSettings: 'Window Theme & Appearance...',
       winExternalTip: 'Open in a standalone browser tab',
       winMinimizeTip: 'Minimize to top toolbar',
       winMaximizeTip: 'Maximize window',
@@ -374,6 +388,12 @@
     '<path d="M11.4 2.6a1.4 1.4 0 0 1 2 2L5.6 12.4l-2.8.7.7-2.8 7.9-7.7Z" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>' +
     '</svg>';
 
+  const SVG_SETTINGS =
+    '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
+    '<circle cx="8" cy="8" r="2.2" stroke="currentColor" stroke-width="1.35"/>' +
+    '<path d="M8 2v1.5M8 12.5V14M2 8h1.5M12.5 8H14M3.75 3.75l1.06 1.06M11.19 11.19l1.06 1.06M12.25 3.75l-1.06 1.06M4.81 11.19l-1.06 1.06" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>' +
+    '</svg>';
+
   const SVG_DETACH =
     '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
     '<path d="M3 4.5h10M3 8h10M3 11.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>' +
@@ -499,6 +519,12 @@
   const btnPopoutWindow = document.getElementById('btn-popout-window');
 
   const uiSettingsPopover = document.getElementById('ui-settings-popover');
+  const paneSettingsPopover = document.getElementById('pane-settings-popover');
+  const paneSettingsTitleEl = document.getElementById('pane-settings-title');
+  const btnPaneFollowGlobal = document.getElementById('btn-pane-follow-global');
+  const paneThemeGroupsEl = document.getElementById('pane-theme-groups');
+  const chkPaneStyleInject = document.getElementById('chk-pane-style-inject');
+  let activePaneSettingsTarget = null; // { kind: 'pane'|'frame', id: string, anchorEl: HTMLElement|null, hostZoneEl: HTMLElement|null }
   const themeGroupsEl = document.getElementById('theme-groups');
   const themeGridEl = document.getElementById('theme-grid');
   const themeExtDividerEl = document.getElementById('theme-ext-divider');
@@ -654,16 +680,15 @@
   }
 
   function syncThemeCardsUI() {
-    document.querySelectorAll('.theme-card[data-theme-option]').forEach(function (card) {
+    if (!themeGroupsEl) return;
+    themeGroupsEl.querySelectorAll('.theme-card[data-theme-option]').forEach(function (card) {
       const isMatch = card.getAttribute('data-theme-option') === currentThemeId;
       card.classList.toggle('active', isMatch);
       card.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
     });
-    if (themeGroupsEl) {
-      themeGroupsEl.querySelectorAll('.theme-mod-group').forEach(function (grp) {
-        grp.classList.toggle('has-active', Boolean(grp.querySelector('.theme-card.active')));
-      });
-    }
+    themeGroupsEl.querySelectorAll('.theme-mod-group').forEach(function (grp) {
+      grp.classList.toggle('has-active', Boolean(grp.querySelector('.theme-card.active')));
+    });
   }
 
   function hydrateBuiltinModIcon() {
@@ -889,6 +914,10 @@
 
     syncThemeCardsUI();
     window.requestAnimationFrame(syncExtThemesScrollState);
+    if (paneSettingsPopover && paneSettingsPopover.classList.contains('open') && activePaneSettingsTarget) {
+      rebuildPaneSettingsPaletteClone();
+      syncPaneSettingsPopoverUI();
+    }
   }
 
   function getActiveThemeManifest() {
@@ -953,6 +982,241 @@
     }
   }
 
+  function closePaneSettingsPopover() {
+    if (activePaneSettingsTarget && activePaneSettingsTarget.hostZoneEl) {
+      activePaneSettingsTarget.hostZoneEl.classList.remove('is-popover-open');
+    }
+    activePaneSettingsTarget = null;
+    if (paneSettingsPopover && paneSettingsPopover.classList.contains('open')) {
+      paneSettingsPopover.classList.remove('open');
+    }
+  }
+
+  function resolvePaneSettingsTargetPanes(target) {
+    if (!target) return [];
+    if (target.kind === 'pane') {
+      const p = panesMap.get(target.id);
+      return p ? [p] : [];
+    }
+    if (target.kind === 'frame') {
+      const f = framesMap.get(target.id);
+      if (!f || !DockTree) return [];
+      const out = [];
+      DockTree.collectPanelIds(f.tree).forEach(function (pid) {
+        const p = panesMap.get(pid);
+        if (p) out.push(p);
+      });
+      return out;
+    }
+    return [];
+  }
+
+  function resolvePaneSettingsTargetTitle(target) {
+    if (!target) return '';
+    if (target.kind === 'pane') {
+      const p = panesMap.get(target.id);
+      return (p && p.title) || target.id;
+    }
+    if (target.kind === 'frame') {
+      const f = framesMap.get(target.id);
+      return f ? computeFrameDisplayTitle(f) : target.id;
+    }
+    return '';
+  }
+
+  function syncAllPaneSettingsButtons() {
+    document.querySelectorAll('.omni-win-btn.is-pane-settings').forEach(function (btn) {
+      const pid = btn.dataset.settingsPaneId || '';
+      const fid = btn.dataset.settingsFrameId || '';
+      let hasCustom = false;
+      if (pid) {
+        const p = panesMap.get(pid);
+        hasCustom = Boolean(p && (p.themeOverride || p.styleInject === false));
+      } else if (fid) {
+        const f = framesMap.get(fid);
+        if (f && DockTree) {
+          hasCustom = DockTree.collectPanelIds(f.tree).some(function (id) {
+            const p = panesMap.get(id);
+            return Boolean(p && (p.themeOverride || p.styleInject === false));
+          });
+        }
+      }
+      btn.classList.toggle('has-override', hasCustom);
+    });
+  }
+
+  function applyThemeOverrideToTarget(target, nextThemeId, silent) {
+    const panes = resolvePaneSettingsTargetPanes(target);
+    if (panes.length === 0) return;
+
+    const cleanId =
+      typeof nextThemeId === 'string' && nextThemeId.trim()
+        ? nextThemeId.trim().toLowerCase()
+        : null;
+
+    panes.forEach(function (p) {
+      p.themeOverride = cleanId;
+      if (cleanId) {
+        p.styleInject = true;
+      }
+      syncSingleIframeTheme(p);
+    });
+
+    syncAllPaneSettingsButtons();
+    syncPaneSettingsPopoverUI();
+    scheduleSaveWorkspace();
+
+    if (!silent) {
+      const label = resolvePaneSettingsTargetTitle(target);
+      showToast(cleanId ? t('paneThemeAppliedToast', label) : t('paneThemeResetToast', label));
+    }
+  }
+
+  function rebuildPaneSettingsPaletteClone() {
+    if (!paneThemeGroupsEl || !themeGroupsEl) return;
+    paneThemeGroupsEl.innerHTML = '';
+    const clone = themeGroupsEl.cloneNode(true);
+    clone.removeAttribute('id');
+    clone.querySelectorAll('[id]').forEach(function (el) {
+      el.removeAttribute('id');
+    });
+    while (clone.firstChild) {
+      paneThemeGroupsEl.appendChild(clone.firstChild);
+    }
+
+    paneThemeGroupsEl.querySelectorAll('.theme-card[data-theme-option]').forEach(function (card) {
+      card.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (!activePaneSettingsTarget) return;
+        const themeId = card.getAttribute('data-theme-option');
+        applyThemeOverrideToTarget(activePaneSettingsTarget, themeId, false);
+      });
+    });
+
+    window.requestAnimationFrame(function () {
+      const extBox = paneThemeGroupsEl.querySelector('.theme-ext-groups');
+      if (extBox && !extBox.hidden) {
+        extBox.classList.toggle('is-scrollable', extBox.scrollHeight > extBox.clientHeight + 1);
+      }
+    });
+  }
+
+  function syncPaneSettingsPopoverUI() {
+    if (!paneSettingsPopover || !activePaneSettingsTarget) return;
+    const panes = resolvePaneSettingsTargetPanes(activePaneSettingsTarget);
+    if (panes.length === 0) {
+      closePaneSettingsPopover();
+      return;
+    }
+
+    if (paneSettingsTitleEl) {
+      paneSettingsTitleEl.textContent = resolvePaneSettingsTargetTitle(activePaneSettingsTarget);
+    }
+
+    const effectiveIds = new Set(
+      panes.map(function (p) {
+        return getEffectiveThemeIdForPane(p);
+      })
+    );
+    const singleEffective = effectiveIds.size === 1 ? Array.from(effectiveIds)[0] : '';
+    const hasAnyOverride = panes.some(function (p) {
+      return Boolean(p.themeOverride);
+    });
+    const allInject = panes.every(function (p) {
+      return p.styleInject !== false;
+    });
+
+    if (paneThemeGroupsEl) {
+      paneThemeGroupsEl.querySelectorAll('.theme-card[data-theme-option]').forEach(function (card) {
+        const isMatch = Boolean(singleEffective && card.getAttribute('data-theme-option') === singleEffective);
+        card.classList.toggle('active', isMatch);
+        card.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+      });
+      paneThemeGroupsEl.querySelectorAll('.theme-mod-group').forEach(function (grp) {
+        grp.classList.toggle('has-active', Boolean(grp.querySelector('.theme-card.active')));
+      });
+    }
+
+    if (btnPaneFollowGlobal) {
+      btnPaneFollowGlobal.textContent = hasAnyOverride
+        ? t('paneFollowGlobalBtn')
+        : t('paneFollowingGlobalBtn');
+      btnPaneFollowGlobal.classList.toggle('is-following', !hasAnyOverride);
+    }
+
+    if (chkPaneStyleInject) {
+      chkPaneStyleInject.checked = allInject;
+    }
+  }
+
+  function positionPaneSettingsPopover(anchorEl, fallbackPoint) {
+    if (!paneSettingsPopover) return;
+    const popW = Math.min(332, Math.max(240, window.innerWidth - 16));
+    paneSettingsPopover.style.left = '8px';
+    paneSettingsPopover.style.top = '48px';
+    paneSettingsPopover.style.bottom = 'auto';
+    paneSettingsPopover.style.maxHeight = Math.max(220, window.innerHeight - 24) + 'px';
+
+    let leftPx = 12;
+    let topPx = 48;
+    if (anchorEl && typeof anchorEl.getBoundingClientRect === 'function') {
+      const rect = anchorEl.getBoundingClientRect();
+      const popH = paneSettingsPopover.offsetHeight || 320;
+      leftPx = Math.max(8, Math.min(rect.right - popW, window.innerWidth - popW - 8));
+      const belowTop = Math.ceil(rect.bottom) + 6;
+      if (belowTop + popH <= window.innerHeight - 8 || belowTop <= window.innerHeight * 0.5) {
+        topPx = Math.max(8, belowTop);
+      } else {
+        topPx = Math.max(8, Math.floor(rect.top) - popH - 6);
+      }
+    } else if (fallbackPoint) {
+      leftPx = Math.max(8, Math.min(fallbackPoint.x, window.innerWidth - popW - 8));
+      topPx = Math.max(8, Math.min(fallbackPoint.y, window.innerHeight - 280));
+    }
+
+    paneSettingsPopover.style.left = Math.round(leftPx) + 'px';
+    paneSettingsPopover.style.top = Math.round(topPx) + 'px';
+    paneSettingsPopover.style.maxHeight = 'calc(100vh - ' + (Math.round(topPx) + 12) + 'px)';
+  }
+
+  function togglePaneSettingsPopover(target, anchorEl, fallbackPoint) {
+    if (!paneSettingsPopover || !target || !target.id) return;
+    closeContextMenu();
+    closeUiSettingsPopover();
+
+    const isSameOpen =
+      paneSettingsPopover.classList.contains('open') &&
+      activePaneSettingsTarget &&
+      activePaneSettingsTarget.kind === target.kind &&
+      activePaneSettingsTarget.id === target.id;
+    if (isSameOpen) {
+      closePaneSettingsPopover();
+      return;
+    }
+
+    closePaneSettingsPopover();
+    const hostZoneEl =
+      anchorEl && typeof anchorEl.closest === 'function'
+        ? anchorEl.closest('.omni-float-pill-zone, .omni-pane-corner-tools')
+        : null;
+    if (hostZoneEl) {
+      hostZoneEl.classList.add('is-popover-open');
+    }
+
+    activePaneSettingsTarget = {
+      kind: target.kind,
+      id: target.id,
+      anchorEl: anchorEl || null,
+      hostZoneEl: hostZoneEl || null
+    };
+
+    rebuildPaneSettingsPaletteClone();
+    syncPaneSettingsPopoverUI();
+    paneSettingsPopover.classList.add('open');
+    positionPaneSettingsPopover(anchorEl, fallbackPoint);
+  }
+
   function toggleUiSettingsPopover(ev) {
     if (ev) {
       ev.preventDefault();
@@ -960,6 +1224,7 @@
     }
     if (!uiSettingsPopover) return;
     closeContextMenu();
+    closePaneSettingsPopover();
     const nextOpen = !uiSettingsPopover.classList.contains('open');
     uiSettingsPopover.classList.toggle('open', nextOpen);
     if (btnUiSettings) {
@@ -982,11 +1247,32 @@
     '--radius-btn', '--radius-panel', '--radius-badge', '--radius-card'
   ];
 
-  function collectActiveStandardTokens(manifest) {
+  let themeProbeEl = null;
+
+  function getEffectiveThemeIdForPane(pane) {
+    const rawOverride = pane && typeof pane.themeOverride === 'string' ? pane.themeOverride.trim().toLowerCase() : '';
+    if (rawOverride && (THEME_META[rawOverride] || externalThemesMap.has(rawOverride))) {
+      return rawOverride;
+    }
+    return currentThemeId;
+  }
+
+  function collectStandardTokensForTheme(themeId, manifest) {
     if (manifest && manifest.tokens && typeof manifest.tokens === 'object') {
       return manifest.tokens;
     }
-    const cs = window.getComputedStyle(document.documentElement);
+    let sourceEl = document.documentElement;
+    if (themeId && themeId !== currentThemeId && document.body) {
+      if (!themeProbeEl) {
+        themeProbeEl = document.createElement('div');
+        themeProbeEl.style.display = 'none';
+        themeProbeEl.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(themeProbeEl);
+      }
+      themeProbeEl.setAttribute('data-theme', themeId);
+      sourceEl = themeProbeEl;
+    }
+    const cs = window.getComputedStyle(sourceEl);
     const out = {};
     for (let i = 0; i < STANDARD_32_TOKEN_NAMES.length; i++) {
       const k = STANDARD_32_TOKEN_NAMES[i];
@@ -1003,27 +1289,31 @@
     if (!iframe) return;
 
     const winId = winRecord ? winRecord.id : '';
-    const allowInject = winRecord ? winRecord.styleInject !== false : true;
-    const scheme = THEME_META[currentThemeId] || 'dark';
-    const manifest = getActiveThemeManifest();
-    const effectiveTokens = collectActiveStandardTokens(manifest);
-    const effectiveManifest = manifest || { id: currentThemeId, tokens: effectiveTokens, extraCss: '' };
+    const hasOverride = Boolean(winRecord && winRecord.themeOverride);
+    const allowInject = winRecord
+      ? winRecord.styleInject !== false && (hasOverride || syncChildTheme)
+      : syncChildTheme;
+    const targetThemeId = winRecord ? getEffectiveThemeIdForPane(winRecord) : currentThemeId;
+    const scheme = THEME_META[targetThemeId] || 'dark';
+    const manifest = externalThemesMap.has(targetThemeId) ? externalThemesMap.get(targetThemeId) : null;
+    const effectiveTokens = collectStandardTokensForTheme(targetThemeId, manifest);
+    const effectiveManifest = manifest || { id: targetThemeId, tokens: effectiveTokens, extraCss: '' };
     const adapterCss = winId && adaptersMap[winId] ? adaptersMap[winId] : '';
-    const isBuiltin = Boolean(BUILTIN_THEME_META[currentThemeId]);
+    const isBuiltin = Boolean(BUILTIN_THEME_META[targetThemeId]);
 
     try {
       const cw = iframe.contentWindow;
       if (!cw) return;
 
-      if (syncChildTheme && allowInject) {
+      if (allowInject) {
         try {
           if (cw.document && cw.document.body) {
             cw.document.body.classList.add('embedded-mode');
           }
           if (isBuiltin && typeof cw.applyTheme === 'function') {
-            cw.applyTheme(currentThemeId, false);
+            cw.applyTheme(targetThemeId, false);
           } else if (cw.document && cw.document.documentElement) {
-            cw.document.documentElement.setAttribute('data-theme', currentThemeId);
+            cw.document.documentElement.setAttribute('data-theme', targetThemeId);
             cw.document.documentElement.setAttribute('data-color-scheme', scheme);
           }
 
@@ -1034,7 +1324,7 @@
             const shouldInject = !hasNativeApply || Boolean(adapterCss);
 
             if (shouldInject) {
-              const cssText = buildInjectedThemeCss(currentThemeId, effectiveManifest, adapterCss);
+              const cssText = buildInjectedThemeCss(targetThemeId, effectiveManifest, adapterCss);
               if (cssText.trim()) {
                 const st = existingStyle || cw.document.createElement('style');
                 st.id = styleId;
@@ -1054,7 +1344,7 @@
         cw.postMessage(
           {
             type: 'omniscreen:theme-change',
-            theme: currentThemeId,
+            theme: targetThemeId,
             colorScheme: scheme,
             tokens: effectiveTokens,
             extraCss: manifest && manifest.extraCss ? manifest.extraCss : '',
@@ -1067,6 +1357,8 @@
           if (cw.document) {
             const injected = cw.document.getElementById('omniscreen-injected-theme');
             if (injected) injected.remove();
+            const sdkStyle = cw.document.getElementById('omniscreen-sdk-theme');
+            if (sdkStyle) sdkStyle.remove();
           }
         } catch (_) {}
       }
@@ -1527,6 +1819,8 @@
       return;
     }
 
+    closePaneSettingsPopover();
+
     const idx = frameStack.indexOf(frame);
     if (idx >= 0) {
       frameStack.splice(idx, 1);
@@ -1611,6 +1905,15 @@
   function closeFrame(frameId) {
     const frame = framesMap.get(frameId);
     if (!frame) return;
+    if (activePaneSettingsTarget) {
+      const idsInFrame = DockTree ? DockTree.collectPanelIds(frame.tree) : [];
+      if (
+        (activePaneSettingsTarget.kind === 'frame' && activePaneSettingsTarget.id === frameId) ||
+        (activePaneSettingsTarget.kind === 'pane' && idsInFrame.indexOf(activePaneSettingsTarget.id) >= 0)
+      ) {
+        closePaneSettingsPopover();
+      }
+    }
 
     const panelIds = DockTree ? DockTree.collectPanelIds(frame.tree) : [];
     panelIds.forEach(function (pid) {
@@ -1629,6 +1932,9 @@
   function closePane(panelId) {
     const pane = panesMap.get(panelId);
     if (!pane) return;
+    if (activePaneSettingsTarget && activePaneSettingsTarget.kind === 'pane' && activePaneSettingsTarget.id === panelId) {
+      closePaneSettingsPopover();
+    }
     const frame = pane.frameId ? framesMap.get(pane.frameId) : null;
 
     destroyPaneRecord(pane);
@@ -2369,6 +2675,10 @@
       url: currentUrl,
       isCustom: Boolean(opts.isCustom),
       styleInject: opts.styleInject !== false,
+      themeOverride:
+        typeof opts.themeOverride === 'string' && opts.themeOverride.trim()
+          ? opts.themeOverride.trim().toLowerCase()
+          : null,
       frameId: opts.frameId || '',
       homeDock: opts.homeDock && typeof opts.homeDock === 'object' ? { ...opts.homeDock } : null,
       contentEl: contentEl,
@@ -2499,6 +2809,18 @@
         })
       );
 
+      const paneForBtn = panesMap.get(singlePaneId);
+      const btnPaneSettings = makeWinBtn(
+        'is-pane-settings' + (paneForBtn && (paneForBtn.themeOverride || paneForBtn.styleInject === false) ? ' has-override' : ''),
+        t('winSettingsTip'),
+        SVG_SETTINGS,
+        function (btn) {
+          togglePaneSettingsPopover({ kind: 'pane', id: singlePaneId }, btn);
+        }
+      );
+      btnPaneSettings.dataset.settingsPaneId = singlePaneId;
+      frag.appendChild(btnPaneSettings);
+
       frag.appendChild(
         makeWinBtn('', t('winReloadTip'), SVG_REFRESH, function (btn) {
           triggerSpinFeedback(btn);
@@ -2516,6 +2838,21 @@
       );
     } else {
       registerDockBackSync(function () {});
+      const hasAnyCustomInFrame = ids.some(function (pid) {
+        const p = panesMap.get(pid);
+        return Boolean(p && (p.themeOverride || p.styleInject === false));
+      });
+      const btnFrameSettings = makeWinBtn(
+        'is-pane-settings' + (hasAnyCustomInFrame ? ' has-override' : ''),
+        t('winSettingsTip'),
+        SVG_SETTINGS,
+        function (btn) {
+          togglePaneSettingsPopover({ kind: 'frame', id: frame.id }, btn);
+        }
+      );
+      btnFrameSettings.dataset.settingsFrameId = frame.id;
+      frag.appendChild(btnFrameSettings);
+
       frag.appendChild(
         makeWinBtn('', t('winReloadTip'), SVG_REFRESH, function (btn) {
           triggerSpinFeedback(btn);
@@ -2560,6 +2897,12 @@
         tabEl.classList.toggle('is-active', match);
         tabEl.setAttribute('aria-selected', match ? 'true' : 'false');
       });
+      const tabSettingsBtn = leafEl.querySelector('.omni-tab-actions .omni-win-btn.is-pane-settings');
+      if (tabSettingsBtn) {
+        tabSettingsBtn.dataset.settingsPaneId = panelId;
+        const ap = panesMap.get(panelId);
+        tabSettingsBtn.classList.toggle('has-override', Boolean(ap && (ap.themeOverride || ap.styleInject === false)));
+      }
     }
     leaf.tabs.forEach(function (pid) {
       const p = panesMap.get(pid);
@@ -2659,6 +3002,18 @@
         });
         tabActions.appendChild(detachBtn);
 
+        const activeTabPane = panesMap.get(node.activeTabId);
+        const tabSettingsBtn = makeWinBtn(
+          'is-pane-settings' + (activeTabPane && (activeTabPane.themeOverride || activeTabPane.styleInject === false) ? ' has-override' : ''),
+          t('winSettingsTip'),
+          SVG_SETTINGS,
+          function (btn) {
+            togglePaneSettingsPopover({ kind: 'pane', id: node.activeTabId }, btn);
+          }
+        );
+        tabSettingsBtn.dataset.settingsPaneId = node.activeTabId;
+        tabActions.appendChild(tabSettingsBtn);
+
         tabActions.appendChild(
           makeWinBtn('', t('winReloadTip'), SVG_REFRESH, function (btn) {
             triggerSpinFeedback(btn);
@@ -2691,6 +3046,16 @@
 
           const extras = document.createElement('div');
           extras.className = 'omni-pane-corner-extras';
+          const cornerSettingsBtn = makeWinBtn(
+            'is-pane-settings' + (onlyPane.themeOverride || onlyPane.styleInject === false ? ' has-override' : ''),
+            t('winSettingsTip'),
+            SVG_SETTINGS,
+            function (btn) {
+              togglePaneSettingsPopover({ kind: 'pane', id: onlyPid }, btn);
+            }
+          );
+          cornerSettingsBtn.dataset.settingsPaneId = onlyPid;
+          extras.appendChild(cornerSettingsBtn);
           extras.appendChild(
             makeWinBtn('', t('winReloadTip'), SVG_REFRESH, function (btn) {
               triggerSpinFeedback(btn);
@@ -3547,12 +3912,16 @@
           setFrameMinimized(liveFrame.id, true);
         });
       }
+      addMenuItem(t('ctxPaneSettings'), SVG_SETTINGS, function () {
+        togglePaneSettingsPopover({ kind: 'pane', id: item.id }, null, { x: clientX, y: clientY });
+      });
       addMenuItem(
         livePane.styleInject !== false ? t('ctxStyleInjectOn') : t('ctxStyleInjectOff'),
         SVG_EDIT,
         function () {
           livePane.styleInject = livePane.styleInject === false;
           syncSingleIframeTheme(livePane);
+          syncAllPaneSettingsButtons();
           scheduleSaveWorkspace();
         }
       );
@@ -4078,6 +4447,7 @@
           url: p.url,
           isCustom: Boolean(p.isCustom),
           styleInject: p.styleInject !== false,
+          themeOverride: p.themeOverride || null,
           homeDock: p.homeDock ? { ...p.homeDock } : null
         };
       });
@@ -4442,6 +4812,10 @@
               : reg
                 ? reg.allowStyleInjection !== false
                 : true,
+          themeOverride:
+            meta && typeof meta.themeOverride === 'string' && meta.themeOverride.trim()
+              ? meta.themeOverride.trim().toLowerCase()
+              : null,
           homeDock:
             meta && meta.homeDock && typeof meta.homeDock === 'object'
               ? meta.homeDock
@@ -4524,6 +4898,7 @@
     if (!modalCustom) return;
     closeContextMenu();
     closeUiSettingsPopover();
+    closePaneSettingsPopover();
 
     const isEditing = Boolean(
       editTarget &&
@@ -4586,6 +4961,7 @@
     if (!modalReset) return;
     closeContextMenu();
     closeUiSettingsPopover();
+    closePaneSettingsPopover();
     modalReset.hidden = false;
     setTimeout(function () {
       btnConfirmReset.focus();
@@ -4817,6 +5193,39 @@
       });
     }
 
+    if (paneSettingsPopover) {
+      paneSettingsPopover.addEventListener('pointerdown', function (ev) {
+        ev.stopPropagation();
+      });
+      paneSettingsPopover.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+      });
+    }
+
+    if (btnPaneFollowGlobal) {
+      btnPaneFollowGlobal.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (!activePaneSettingsTarget) return;
+        applyThemeOverrideToTarget(activePaneSettingsTarget, null, false);
+      });
+    }
+
+    if (chkPaneStyleInject) {
+      chkPaneStyleInject.addEventListener('change', function () {
+        if (!activePaneSettingsTarget) return;
+        const enabled = Boolean(chkPaneStyleInject.checked);
+        const panes = resolvePaneSettingsTargetPanes(activePaneSettingsTarget);
+        panes.forEach(function (p) {
+          p.styleInject = enabled;
+          syncSingleIframeTheme(p);
+        });
+        syncAllPaneSettingsButtons();
+        syncPaneSettingsPopoverUI();
+        scheduleSaveWorkspace();
+      });
+    }
+
     document.querySelectorAll('.layout-card[data-chrome-option]').forEach(function (card) {
       card.addEventListener('click', function () {
         const opt = card.getAttribute('data-chrome-option');
@@ -4830,12 +5239,14 @@
       });
     });
 
-    document.querySelectorAll('.theme-card[data-theme-option]').forEach(function (card) {
-      card.addEventListener('click', function () {
-        const targetTheme = card.getAttribute('data-theme-option');
-        applyTheme(targetTheme, true, false);
+    if (themeGroupsEl) {
+      themeGroupsEl.querySelectorAll('.theme-card[data-theme-option]').forEach(function (card) {
+        card.addEventListener('click', function () {
+          const targetTheme = card.getAttribute('data-theme-option');
+          applyTheme(targetTheme, true, false);
+        });
       });
-    });
+    }
 
     if (chkSyncChildTheme) {
       chkSyncChildTheme.checked = syncChildTheme;
@@ -4989,6 +5400,18 @@
         ) {
           closeUiSettingsPopover();
         }
+        if (
+          paneSettingsPopover &&
+          paneSettingsPopover.classList.contains('open') &&
+          !paneSettingsPopover.contains(ev.target) &&
+          !(
+            activePaneSettingsTarget &&
+            activePaneSettingsTarget.anchorEl &&
+            activePaneSettingsTarget.anchorEl.contains(ev.target)
+          )
+        ) {
+          closePaneSettingsPopover();
+        }
       },
       true
     );
@@ -5014,6 +5437,8 @@
       if (ev.key === 'Escape') {
         if (contextMenuEl && !contextMenuEl.hidden) {
           closeContextMenu();
+        } else if (paneSettingsPopover && paneSettingsPopover.classList.contains('open')) {
+          closePaneSettingsPopover();
         } else if (uiSettingsPopover && uiSettingsPopover.classList.contains('open')) {
           closeUiSettingsPopover();
         } else if (modalCustom && !modalCustom.hidden) {
@@ -5062,6 +5487,7 @@
     window.addEventListener('blur', function () {
       closeContextMenu();
       closeUiSettingsPopover();
+      closePaneSettingsPopover();
       if (dragShieldReasons.size > 0) {
         showSnapPreview(null);
         showDockPreview(null);
@@ -5090,6 +5516,7 @@
 
     window.addEventListener('resize', function () {
       closeContextMenu();
+      closePaneSettingsPopover();
       if (uiSettingsPopover && uiSettingsPopover.classList.contains('open')) {
         positionUiSettingsPopover();
       }

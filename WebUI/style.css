@@ -1405,6 +1405,23 @@ body.is-layout-locked .omni-slim-titlebar .omni-win-btn {
   display: flex;
 }
 
+.pane-settings-popover {
+  right: auto;
+  z-index: 4300;
+}
+
+.pane-settings-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pane-settings-popover .omni-action-btn-sm.is-following {
+  opacity: 0.62;
+}
+
 .ui-settings-header {
   display: flex;
   align-items: center;
@@ -2324,7 +2341,8 @@ body.is-layout-locked .omni-slim-titlebar .omni-win-btn {
   border-radius: 1px;
 }
 
-.omni-float-pill-zone:hover .omni-pill-bar {
+.omni-float-pill-zone:hover .omni-pill-bar,
+.omni-float-pill-zone.is-popover-open .omni-pill-bar {
   display: none;
 }
 
@@ -2342,7 +2360,8 @@ body.is-layout-locked .omni-slim-titlebar .omni-win-btn {
   white-space: nowrap;
 }
 
-.omni-float-pill-zone:hover .omni-pill-drawer {
+.omni-float-pill-zone:hover .omni-pill-drawer,
+.omni-float-pill-zone.is-popover-open .omni-pill-drawer {
   display: inline-flex;
 }
 
@@ -2448,6 +2467,15 @@ body.show-window-titlebar .omni-float-pill-zone {
 }
 
 .omni-win-btn.is-dock-back:hover {
+  background-color: var(--chip-focus-bg);
+  color: var(--chip-focus-text);
+}
+
+.omni-win-btn.is-pane-settings.has-override {
+  color: var(--brand);
+}
+
+.omni-win-btn.is-pane-settings.has-override:hover {
   background-color: var(--chip-focus-bg);
   color: var(--chip-focus-text);
 }
@@ -2705,7 +2733,8 @@ body.show-window-titlebar .omni-float-pill-zone {
 
 .omni-pane-leaf:hover .omni-pane-corner-tools,
 .omni-pane-corner-tools:hover,
-.omni-pane-corner-tools:focus-within {
+.omni-pane-corner-tools:focus-within,
+.omni-pane-corner-tools.is-popover-open {
   opacity: 1;
   border-color: var(--pill-drawer-border);
 }
@@ -2730,7 +2759,8 @@ body.is-dragging .omni-pane-corner-tools {
 }
 
 .omni-pane-corner-tools:hover .omni-pane-corner-extras,
-.omni-pane-corner-tools:focus-within .omni-pane-corner-extras {
+.omni-pane-corner-tools:focus-within .omni-pane-corner-extras,
+.omni-pane-corner-tools.is-popover-open .omni-pane-corner-extras {
   display: inline-flex;
 }
 

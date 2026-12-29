@@ -34,7 +34,7 @@
       document.documentElement.setAttribute('data-color-scheme', scheme === 'light' ? 'light' : 'dark');
     })();
   </script>
-  <link rel="stylesheet" href="./style.css?v=16" />
+  <link rel="stylesheet" href="./style.css?v=17" />
 </head>
 <body>
   <!-- 顶部响应式精简工具栏 -->
@@ -371,6 +371,22 @@
     </div>
   </div>
 
+  <!-- 单窗口独立配色与外观设置弹窗（由窗口顶部悬浮条/标题栏/分屏窗格 ⚙ 按钮触发） -->
+  <div id="pane-settings-popover" class="ui-settings-popover pane-settings-popover" role="dialog" aria-label="Window Appearance Settings">
+    <div class="ui-settings-header">
+      <span id="pane-settings-title" class="pane-settings-title">窗口配色</span>
+      <button id="btn-pane-follow-global" class="omni-action-btn omni-action-btn-sm" type="button" data-i18n="paneFollowGlobalBtn">跟随全局</button>
+    </div>
+    <div id="pane-theme-groups" class="theme-groups" role="region" aria-label="Window Color Palettes"></div>
+    <div class="ui-settings-divider"></div>
+    <div class="omni-settings-options">
+      <label class="omni-check-pill" data-i18n-title="ctxStyleInjectHint" title="关闭后保护小地图/图表等自定义画布不被换肤">
+        <input type="checkbox" id="chk-pane-style-inject" checked />
+        <span data-i18n="paneStyleInjectLabel">允许注入主题样式</span>
+      </label>
+    </div>
+  </div>
+
   <!-- 轻量输入层：自定义页面 -->
   <div id="modal-custom-page" class="omni-modal-backdrop" hidden>
     <div class="omni-modal" role="dialog" aria-modal="true" aria-labelledby="modal-custom-title">
@@ -434,7 +450,7 @@
   <!-- 轻量状态提示吐司 -->
   <div id="omni-toast" class="omni-toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="./dock-tree.js?v=16"></script>
-  <script src="./app.js?v=16"></script>
+  <script src="./dock-tree.js?v=17"></script>
+  <script src="./app.js?v=17"></script>
 </body>
 </html>

@@ -36,7 +36,7 @@
 | 自动化校验工具 | `DevKit/Tools/verify-adaptation.mjs` | OmniScreen (`DevKit/Tools/`) | 适配开发者 / AI Agent | 零外部依赖，三道门禁：Gate 1（静态/ABI/WCAG/SDK 误用/`defaultDock` 校验/静默丢图检测）+ Gate 2（`--live` 实机 HTTP/SSE 键名比对 + `Player.log`）+ Gate 3（`--screenshot` 无头浏览器 0 报错、坏图检测与空占位符检测） |
 | URL 参数 | `?theme=<id>`、`?lang=zh\|en`、`?popup=1` | OmniScreen (`index.html`, `app.js`) | 独立小窗、外链、子页面 | 保持向后兼容 |
 | 本地配置回退 | `Mods/Omniscreen/Config/panels.json` | OmniScreen (`PanelRegistry.cs`) | 用户手工配置 / 测试 | JSON 数组 `[{ id, title, url }]`，热加载 |
-| 本地存储 | `localStorage['omniscreen.workspace.v1']` (v5 复合分屏/标签树 JSON) | OmniScreen (`app.js`) | OmniScreen 自身 | 含 `frames[]`（分屏/标签递归树）、`paneMeta`（含 `homeDock` 归位记忆与 `styleInject`）、`layoutLocked`；无损自动迁移 v1–v4 存档并清理下线僵尸面板 |
+| 本地存储 | `localStorage['omniscreen.workspace.v1']` (v5 复合分屏/标签树 JSON) | OmniScreen (`app.js`) | OmniScreen 自身 | 含 `frames[]`（分屏/标签递归树）、`paneMeta`（含 `homeDock` 归位记忆、`themeOverride` 单窗独立配色与 `styleInject`）、`layoutLocked`；无损自动迁移 v1–v4 存档并清理下线僵尸面板 |
 | 本地存储 | `localStorage['omniscreen.profiles.v1']` | OmniScreen (`app.js`) | OmniScreen 自身 | 3 槽工作区预设（`{ activeSlot, slots: [{ name, workspaceSnapshot }] }`） |
 | 本地存储 | `localStorage['omniscreen_theme']`、`localStorage['omniscreen_theme_scheme']`、`localStorage['omniscreen_sync_child_theme']` | OmniScreen (`index.html`, `app.js`, `bridge.js`) | 首屏脚本 / 主逻辑 / SDK | 7 套内置 ID + `ingame-live` + 外部主题 ID |
 
