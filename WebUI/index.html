@@ -33,7 +33,7 @@
       document.documentElement.setAttribute('data-color-scheme', scheme === 'light' ? 'light' : 'dark');
     })();
   </script>
-  <link rel="stylesheet" href="./style.css?v=20" />
+  <link rel="stylesheet" href="./style.css?v=21" />
 </head>
 <body>
   <!-- 顶部响应式精简工具栏 -->
@@ -189,7 +189,7 @@
     <div id="omni-desktop-empty" class="omni-watermark">
       <div id="omni-watermark-card" class="omni-watermark-card">
         <h3 id="omni-wm-title" class="omni-watermark-title" data-i18n="wmTitle">OmniScreen 多窗口工作台</h3>
-        <p id="omni-wm-subtitle" class="omni-watermark-subtitle" data-i18n="wmSubtitle">点击顶部或下方按钮打开纯净窗口。按住窗口顶部居中小横条可任意拖动，拖到大屏幕四边即可像 Windows 一样半屏吸附，拖拽窗口四边与四角可自由缩放。</p>
+        <p id="omni-wm-subtitle" class="omni-watermark-subtitle" data-i18n="wmSubtitle">点击顶部或下方按钮打开纯净窗口。拖动窗口顶栏空白、正文留白或顶上悬浮条即可移动（Alt + 左键任意处可拖，按住 Shift 仅叠放不合并），拖到大屏四边可半屏吸附，拖拽四边与四角可自由缩放。</p>
         <div id="omni-wm-actions" class="omni-watermark-actions"></div>
       </div>
     </div>
@@ -198,11 +198,19 @@
     <div id="omni-window-stage" class="omni-window-stage"></div>
 
     <!-- Windows Aero Snap 大屏幕边缘吸附半透明指示框 -->
-    <div id="omni-snap-preview" class="omni-snap-preview" hidden aria-hidden="true"></div>
+    <div id="omni-snap-preview" class="omni-snap-preview" hidden aria-hidden="true">
+      <div class="omni-dock-preview-pill">
+        <span id="omni-snap-preview-badge" class="omni-dock-preview-badge"></span>
+        <span id="omni-snap-preview-hint" class="omni-dock-preview-hint"></span>
+      </div>
+    </div>
 
     <!-- 窗口间磁吸拼合 / 标签页合并 5 区预览指示框 -->
     <div id="omni-dock-preview" class="omni-dock-preview" hidden aria-hidden="true">
-      <span id="omni-dock-preview-badge" class="omni-dock-preview-badge"></span>
+      <div class="omni-dock-preview-pill">
+        <span id="omni-dock-preview-badge" class="omni-dock-preview-badge"></span>
+        <span id="omni-dock-preview-hint" class="omni-dock-preview-hint"></span>
+      </div>
     </div>
   </main>
 
@@ -448,7 +456,7 @@
   <!-- 轻量状态提示吐司 -->
   <div id="omni-toast" class="omni-toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="./dock-tree.js?v=20"></script>
-  <script src="./app.js?v=20"></script>
+  <script src="./dock-tree.js?v=21"></script>
+  <script src="./app.js?v=21"></script>
 </body>
 </html>

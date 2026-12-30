@@ -2058,6 +2058,9 @@ body.is-layout-locked .omni-slim-titlebar .omni-win-btn {
   position: absolute;
   z-index: 2600;
   pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border-radius: var(--radius-panel);
   background: var(--snap-bg);
   border: 1px solid var(--snap-border);
@@ -2089,17 +2092,37 @@ body.is-layout-locked .omni-slim-titlebar .omni-win-btn {
   display: none !important;
 }
 
-.omni-dock-preview-badge {
-  padding: 4px 10px;
+.omni-dock-preview-pill {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 11px;
   border-radius: var(--radius-badge);
   background: var(--pill-drawer-bg);
   border: 1px solid var(--snap-border);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  text-align: center;
+}
+
+.omni-dock-preview-badge {
   color: var(--text-header);
   font-size: 12px;
   font-weight: 600;
-  line-height: 1.3;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  line-height: 1.25;
   white-space: nowrap;
+}
+
+.omni-dock-preview-hint {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.omni-dock-preview-hint:empty {
+  display: none;
 }
 
 /* ==========================================================================
@@ -2319,25 +2342,37 @@ body.is-layout-locked .omni-slim-titlebar .omni-win-btn {
 }
 
 /* ==========================================================================
-   8. 窗口顶部操作区：模式 A（无顶栏居中灵动抓手）与模式 B（26px 常驻窄标题栏）
+   8. 窗口顶部操作区：模式 A（无顶栏外置悬浮条，默认悬于窗顶外侧不遮内容，触顶自动内翻）与模式 B（26px 常驻窄标题栏）
    ========================================================================== */
 .omni-float-pill-zone {
   position: absolute;
-  top: 0;
+  bottom: 100%;
+  top: auto;
   left: 50%;
   transform: translateX(-50%);
   z-index: 60;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: flex-end;
   min-width: 112px;
-  min-height: 14px;
+  min-height: 16px;
   cursor: move;
   user-select: none;
 }
 
+/* 极窄透明悬停桥，连接窗顶外框与上方悬浮抽屉，避免指针移入时闪烁断开 */
+.omni-float-pill-zone::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 6px;
+}
+
 .omni-pill-bar {
-  margin-top: 4px;
+  margin-bottom: 4px;
   width: 58px;
   height: 4px;
   border-radius: 999px;
@@ -2362,12 +2397,35 @@ body.is-layout-locked .omni-slim-titlebar .omni-win-btn {
   gap: 3px;
   height: 28px;
   padding: 0 5px 0 10px;
-  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
   background-color: var(--pill-drawer-bg);
   border: 1px solid var(--pill-drawer-border);
-  border-top: 0;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
+  border-bottom: 0;
+  box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.34);
   white-space: nowrap;
+}
+
+/* 窗口贴近顶部边缘 / 最大化 / 顶部半屏吸附时自动内翻，防裁切 */
+.omni-window.is-pill-inside .omni-float-pill-zone {
+  top: 0;
+  bottom: auto;
+  justify-content: flex-start;
+}
+
+.omni-window.is-pill-inside .omni-float-pill-zone::after {
+  display: none;
+}
+
+.omni-window.is-pill-inside .omni-pill-bar {
+  margin-top: 4px;
+  margin-bottom: 0;
+}
+
+.omni-window.is-pill-inside .omni-pill-drawer {
+  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
+  border-top: 0;
+  border-bottom: 1px solid var(--pill-drawer-border);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
 }
 
 .omni-float-pill-zone:hover .omni-pill-drawer,

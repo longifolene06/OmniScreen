@@ -120,7 +120,7 @@
       errBlockedScheme: '出于安全限制，不支持 javascript: 或 data: 协议。',
       defaultCustomTitle: '自定义窗口',
       noWindowsToArrange: '当前没有打开的窗口可排布',
-      pillDragTip: '按住拖动窗口（拖到大屏幕四边可半屏吸附；双击最大化）',
+      pillDragTip: '按住拖动窗口（也可拖面板顶栏/空白区，Alt+左键任意处可拖，按住 Shift 仅叠放不合并；双击最大化）',
       winReloadTip: '刷新此窗口',
       winSettingsTip: '独立配色与外观设置',
       paneFollowGlobalLabel: '跟随全局',
@@ -135,7 +135,7 @@
       winCloseTip: '关闭窗口',
       wmTitle: 'OmniScreen 多窗口工作台',
       wmSubtitle:
-        '点击顶部或下方按钮打开纯净窗口。按住窗口顶部居中小横条可任意拖动，拖到大屏幕四边即可像 Windows 一样半屏吸附，拖拽窗口四边与四角可自由缩放。',
+        '点击顶部或下方按钮打开纯净窗口。拖动窗口顶栏空白、正文留白或顶上悬浮条即可移动（Alt + 左键任意处可拖，按住 Shift 仅叠放不合并），拖到大屏四边可半屏吸附，拖拽四边与四角可自由缩放。',
       wmOpenPrefix: '打开 ',
       emptyPanelsHint: '暂无已注册面板（可点击右侧“自定义页面”手动添加）',
       customBadge: '自定义',
@@ -153,6 +153,16 @@
       dockTop: '上拼分屏',
       dockBottom: '下拼分屏',
       dockTab: '合并为标签页',
+      dockShiftHint: '按住 Shift 取消合并',
+      snapShiftHint: '按住 Shift 取消吸附',
+      snapLeft: '左半屏',
+      snapRight: '右半屏',
+      snapTop: '上半屏',
+      snapBottom: '下半屏',
+      snapTopLeft: '左上四分屏',
+      snapTopRight: '右上四分屏',
+      snapBottomLeft: '左下四分屏',
+      snapBottomRight: '右下四分屏',
       paneDetachTip: '按住拖出为独立窗口，或点击直接拆出',
       paneDockBackTip: '归位：重新拼回 {0}',
       paneCollapseTip: '折叠此窗格',
@@ -245,7 +255,7 @@
       errBlockedScheme: 'javascript: and data: URLs are blocked for security.',
       defaultCustomTitle: 'Custom Window',
       noWindowsToArrange: 'No open windows to arrange',
-      pillDragTip: 'Drag to move window (drag to screen edges to snap; double-click to maximize)',
+      pillDragTip: 'Drag to move window (or drag panel header/blank area; Alt+drag anywhere; hold Shift to float without docking; double-click to maximize)',
       winReloadTip: 'Reload this window',
       winSettingsTip: 'Window theme & appearance',
       paneFollowGlobalLabel: 'Follow Global',
@@ -260,7 +270,7 @@
       winCloseTip: 'Close window',
       wmTitle: 'OmniScreen Workspace',
       wmSubtitle:
-        'Click a panel button above or below to open a frameless window. Drag the top-center bar to move or snap to screen edges like Windows; drag any border or corner to resize.',
+        'Click a panel button above or below to open a frameless window. Drag any panel header, blank area, or the top bar to move (Alt+drag anywhere, hold Shift to float without docking); drag screen edges to snap or borders to resize.',
       wmOpenPrefix: 'Open ',
       emptyPanelsHint: 'No registered panels found (use "Custom Page" on the right to add one)',
       customBadge: 'Custom',
@@ -278,6 +288,16 @@
       dockTop: 'Dock Top',
       dockBottom: 'Dock Bottom',
       dockTab: 'Merge as Tab',
+      dockShiftHint: 'Hold Shift to float',
+      snapShiftHint: 'Hold Shift to float',
+      snapLeft: 'Left Half',
+      snapRight: 'Right Half',
+      snapTop: 'Top Half',
+      snapBottom: 'Bottom Half',
+      snapTopLeft: 'Top-Left Quarter',
+      snapTopRight: 'Top-Right Quarter',
+      snapBottomLeft: 'Bottom-Left Quarter',
+      snapBottomRight: 'Bottom-Right Quarter',
       paneDetachTip: 'Drag out as separate window, or click to detach',
       paneDockBackTip: 'Dock back into {0}',
       paneCollapseTip: 'Collapse pane',
@@ -499,8 +519,11 @@
   const emptyDesktopEl = document.getElementById('omni-desktop-empty');
   const wmActionsEl = document.getElementById('omni-wm-actions');
   const snapPreviewEl = document.getElementById('omni-snap-preview');
+  const snapPreviewBadgeEl = document.getElementById('omni-snap-preview-badge');
+  const snapPreviewHintEl = document.getElementById('omni-snap-preview-hint');
   const dockPreviewEl = document.getElementById('omni-dock-preview');
   const dockPreviewBadgeEl = document.getElementById('omni-dock-preview-badge');
+  const dockPreviewHintEl = document.getElementById('omni-dock-preview-hint');
 
   const panelStripEl = document.getElementById('panel-strip');
   const btnHealthStatus = document.getElementById('btn-health-status');
@@ -657,6 +680,18 @@
       btnLockLayout.setAttribute('aria-pressed', layoutLocked ? 'true' : 'false');
       btnLockLayout.title = layoutLocked ? t('lockLayoutOnTip') : t('lockLayoutOffTip');
     }
+    panesMap.forEach(function (pane) {
+      try {
+        const cw = pane && pane.iframe && pane.iframe.contentWindow;
+        if (cw && cw.document && cw.document.documentElement) {
+          if (layoutLocked) {
+            cw.document.documentElement.setAttribute('data-omni-layout-locked', 'true');
+          } else {
+            cw.document.documentElement.removeAttribute('data-omni-layout-locked');
+          }
+        }
+      } catch (_) {}
+    });
   }
 
   function updateHealthIndicator(state, detail) {
@@ -1698,10 +1733,11 @@
     const height = Math.min(maxFitH, Math.round(Math.max(220, Math.min(680, host.height * 0.76))));
     const step = typeof stepOverride === 'number' ? stepOverride : floatCascadeIndex++;
     const offset = (step % 6) * 26;
+    const minTop = host.height - height >= 40 ? 32 : 8;
     const baseLeft = Math.max(8, Math.round((host.width - width) * 0.5) - 24);
-    const baseTop = Math.max(8, Math.round((host.height - height) * 0.46) - 20);
+    const baseTop = Math.max(minTop, Math.round((host.height - height) * 0.46) - 20);
     const left = Math.min(Math.max(8, baseLeft + offset), Math.max(8, host.width - width - 8));
-    const top = Math.min(Math.max(8, baseTop + offset), Math.max(8, host.height - height - 8));
+    const top = Math.min(Math.max(minTop, baseTop + offset), Math.max(minTop, host.height - height - 8));
     return snapBoxToDevicePixels({ left: left, top: top, width: width, height: height });
   }
 
@@ -1794,6 +1830,22 @@
     snapPreviewEl.style.top = aligned.top + 'px';
     snapPreviewEl.style.width = aligned.width + 'px';
     snapPreviewEl.style.height = aligned.height + 'px';
+    if (snapPreviewBadgeEl) {
+      const snapKeyMap = {
+        left: 'snapLeft',
+        right: 'snapRight',
+        top: 'snapTop',
+        bottom: 'snapBottom',
+        'top-left': 'snapTopLeft',
+        'top-right': 'snapTopRight',
+        'bottom-left': 'snapBottomLeft',
+        'bottom-right': 'snapBottomRight'
+      };
+      snapPreviewBadgeEl.textContent = t(snapKeyMap[zone.name] || 'snapLeft');
+    }
+    if (snapPreviewHintEl) {
+      snapPreviewHintEl.textContent = t('snapShiftHint');
+    }
     snapPreviewEl.hidden = false;
   }
 
@@ -1824,6 +1876,9 @@
         tab: 'dockTab'
       };
       dockPreviewBadgeEl.textContent = t(keyMap[dropInfo.side] || 'dockTab');
+    }
+    if (dockPreviewHintEl) {
+      dockPreviewHintEl.textContent = t('dockShiftHint');
     }
     dockPreviewEl.hidden = false;
   }
@@ -1896,10 +1951,11 @@
     );
     const step = floatCascadeIndex++;
     const offset = (step % 5) * 24;
+    const minTop = host.height - height >= 40 ? 32 : 8;
     const baseLeft = Math.max(8, Math.round((host.width - width) * 0.5) - 12);
-    const baseTop = Math.max(8, Math.round((host.height - height) * 0.45) - 12);
+    const baseTop = Math.max(minTop, Math.round((host.height - height) * 0.45) - 12);
     const left = Math.min(Math.max(8, baseLeft + offset), Math.max(8, host.width - width - 8));
-    const top = Math.min(Math.max(8, baseTop + offset), Math.max(8, host.height - height - 8));
+    const top = Math.min(Math.max(minTop, baseTop + offset), Math.max(minTop, host.height - height - 8));
     return snapBoxToDevicePixels({ left: left, top: top, width: width, height: height });
   }
 
@@ -1915,6 +1971,14 @@
     return null;
   }
 
+  function syncFramePillPlacement(frame) {
+    if (!frame || !frame.el) return;
+    const needsInside =
+      Boolean(frame.maximized) ||
+      Boolean(frame.box && frame.box.top < 32);
+    frame.el.classList.toggle('is-pill-inside', needsInside);
+  }
+
   function applyFrameGeometry(frame, rawBox) {
     const aligned = snapBoxToDevicePixels(rawBox);
     frame.box = aligned;
@@ -1922,6 +1986,7 @@
     frame.el.style.top = aligned.top + 'px';
     frame.el.style.width = aligned.width + 'px';
     frame.el.style.height = aligned.height + 'px';
+    syncFramePillPlacement(frame);
   }
 
   function syncFrameStateClasses(frame) {
@@ -1933,6 +1998,7 @@
     } else {
       delete frame.el.dataset.snapZone;
     }
+    syncFramePillPlacement(frame);
     if (typeof frame.syncMaxButtons === 'function') {
       frame.syncMaxButtons();
     }
@@ -2410,37 +2476,114 @@
 
   /**
    * Windows 11 风格窗口移动 + 大屏幕边缘半屏/四分屏 Aero Snap + 单窗格磁吸拼合到其他窗口
+   * 支持：
+   * - 窗顶悬浮条 / 窄标题栏直接起拖
+   * - 同源 iframe 顶栏空白 / 正文留白 / Alt+左键任意处无缝移交起拖
+   * - 拖拽中实时按住/松开 Shift 立即取消/恢复合并与边缘吸附（方便自由叠放窗口）
    */
-  function startFrameMoveGesture(ev, frame) {
+  function startFrameMoveGesture(ev, frame, gestureOpts) {
     if (layoutLocked) return;
-    if (ev.button !== 0) return;
-    if (ev.target && typeof ev.target.closest === 'function' && ev.target.closest('button')) {
-      return;
+    const isHandoff = Boolean(gestureOpts && gestureOpts.fromIframe);
+    if (!isHandoff) {
+      if (ev.button !== 0) return;
+      if (ev.target && typeof ev.target.closest === 'function' && ev.target.closest('button')) {
+        return;
+      }
+      ev.preventDefault();
+      ev.stopPropagation();
     }
-
-    ev.preventDefault();
-    ev.stopPropagation();
 
     focusFrame(frame.id);
 
-    const startClientX = ev.clientX;
-    const startClientY = ev.clientY;
+    const sourceWindow =
+      gestureOpts && gestureOpts.sourceWindow && gestureOpts.sourceWindow !== window
+        ? gestureOpts.sourceWindow
+        : null;
+    const sourceIframe = gestureOpts && gestureOpts.sourceIframe ? gestureOpts.sourceIframe : null;
+
+    const startClientX =
+      gestureOpts && Number.isFinite(gestureOpts.startClientX)
+        ? gestureOpts.startClientX
+        : ev.clientX;
+    const startClientY =
+      gestureOpts && Number.isFinite(gestureOpts.startClientY)
+        ? gestureOpts.startClientY
+        : ev.clientY;
+    let lastClientX =
+      gestureOpts && Number.isFinite(gestureOpts.currentClientX)
+        ? gestureOpts.currentClientX
+        : startClientX;
+    let lastClientY =
+      gestureOpts && Number.isFinite(gestureOpts.currentClientY)
+        ? gestureOpts.currentClientY
+        : startClientY;
+
     let baseBox = { ...frame.box };
     const wasSnappedOrMax = Boolean(frame.snapZone || frame.maximized);
     let hasUnsnapped = !wasSnappedOrMax;
-    let hasMovedEnough = false;
+    let hasMovedEnough = Boolean(gestureOpts && gestureOpts.alreadyMoved);
+    let suppressDockSnap = Boolean(ev && ev.shiftKey);
     let activeSnapZone = null;
     let activeDockDrop = null;
+    let finished = false;
 
     const singlePaneIds = DockTree ? DockTree.collectPanelIds(frame.tree) : [];
     const canDockWholeFrame = singlePaneIds.length === 1;
 
     beginGlobalDragShield('window-move', 'move');
 
-    const onMove = function (moveEv) {
-      const dx = moveEv.clientX - startClientX;
-      const dy = moveEv.clientY - startClientY;
-      if (!hasMovedEnough && dx * dx + dy * dy > 49) {
+    function resolveParentCoords(pointerEv) {
+      if (sourceWindow && sourceIframe && pointerEv.view === sourceWindow) {
+        const ir = sourceIframe.getBoundingClientRect();
+        return {
+          x: ir.left + pointerEv.clientX,
+          y: ir.top + pointerEv.clientY
+        };
+      }
+      return {
+        x: pointerEv.clientX,
+        y: pointerEv.clientY
+      };
+    }
+
+    function refreshPreviews(parentX, parentY) {
+      if (suppressDockSnap || !hasMovedEnough) {
+        activeSnapZone = null;
+        activeDockDrop = null;
+        showSnapPreview(null);
+        showDockPreview(null);
+        return;
+      }
+
+      activeSnapZone = resolveBigScreenSnapZone(parentX, parentY);
+      if (activeSnapZone) {
+        activeDockDrop = null;
+        showDockPreview(null);
+        showSnapPreview(activeSnapZone);
+      } else if (canDockWholeFrame) {
+        showSnapPreview(null);
+        activeDockDrop = findDockTargetAtPoint(
+          parentX,
+          parentY,
+          frame.id,
+          singlePaneIds[0]
+        );
+        showDockPreview(activeDockDrop);
+      } else {
+        activeDockDrop = null;
+        showDockPreview(null);
+        showSnapPreview(null);
+      }
+    }
+
+    function applyMoveAt(parentX, parentY, shiftHeld) {
+      lastClientX = parentX;
+      lastClientY = parentY;
+      suppressDockSnap = Boolean(shiftHeld);
+
+      const dx = parentX - startClientX;
+      const dy = parentY - startClientY;
+      if (!hasMovedEnough && dx * dx + dy * dy > 25) {
         hasMovedEnough = true;
       }
 
@@ -2486,45 +2629,52 @@
         height: baseBox.height
       });
 
-      if (moveEv.altKey || !hasMovedEnough) {
-        activeSnapZone = null;
-        activeDockDrop = null;
-        showSnapPreview(null);
-        showDockPreview(null);
+      refreshPreviews(parentX, parentY);
+    }
+
+    const onMove = function (moveEv) {
+      if (finished) return;
+      if (typeof moveEv.buttons === 'number' && (moveEv.buttons & 1) === 0) {
+        onUp();
         return;
       }
+      const pt = resolveParentCoords(moveEv);
+      applyMoveAt(pt.x, pt.y, moveEv.shiftKey);
+    };
 
-      activeSnapZone = resolveBigScreenSnapZone(moveEv.clientX, moveEv.clientY);
-      if (activeSnapZone) {
-        activeDockDrop = null;
-        showDockPreview(null);
-        showSnapPreview(activeSnapZone);
-      } else if (canDockWholeFrame) {
-        showSnapPreview(null);
-        activeDockDrop = findDockTargetAtPoint(
-          moveEv.clientX,
-          moveEv.clientY,
-          frame.id,
-          singlePaneIds[0]
-        );
-        showDockPreview(activeDockDrop);
-      } else {
-        activeDockDrop = null;
-        showDockPreview(null);
-        showSnapPreview(null);
+    const onKeyChange = function (keyEv) {
+      if (finished) return;
+      const nextSuppress = Boolean(keyEv.shiftKey);
+      if (nextSuppress !== suppressDockSnap) {
+        suppressDockSnap = nextSuppress;
+        refreshPreviews(lastClientX, lastClientY);
       }
     };
 
     const onUp = function () {
+      if (finished) return;
+      finished = true;
+
       window.removeEventListener('pointermove', onMove, true);
       window.removeEventListener('pointerup', onUp, true);
       window.removeEventListener('pointercancel', onUp, true);
+      window.removeEventListener('keydown', onKeyChange, true);
+      window.removeEventListener('keyup', onKeyChange, true);
+      if (sourceWindow) {
+        try {
+          sourceWindow.removeEventListener('pointermove', onMove, true);
+          sourceWindow.removeEventListener('pointerup', onUp, true);
+          sourceWindow.removeEventListener('pointercancel', onUp, true);
+          sourceWindow.removeEventListener('keydown', onKeyChange, true);
+          sourceWindow.removeEventListener('keyup', onKeyChange, true);
+        } catch (_) {}
+      }
 
       showSnapPreview(null);
       showDockPreview(null);
       endGlobalDragShield('window-move');
 
-      if (activeDockDrop && canDockWholeFrame) {
+      if (!suppressDockSnap && activeDockDrop && canDockWholeFrame) {
         dockPaneIntoTarget(
           singlePaneIds[0],
           activeDockDrop.targetPanelId,
@@ -2534,7 +2684,7 @@
         return;
       }
 
-      if (activeSnapZone) {
+      if (!suppressDockSnap && activeSnapZone) {
         frame.freeBox = {
           left: baseBox.left,
           top: baseBox.top,
@@ -2555,12 +2705,27 @@
     window.addEventListener('pointermove', onMove, true);
     window.addEventListener('pointerup', onUp, true);
     window.addEventListener('pointercancel', onUp, true);
+    window.addEventListener('keydown', onKeyChange, true);
+    window.addEventListener('keyup', onKeyChange, true);
+    if (sourceWindow) {
+      try {
+        sourceWindow.addEventListener('pointermove', onMove, true);
+        sourceWindow.addEventListener('pointerup', onUp, true);
+        sourceWindow.addEventListener('pointercancel', onUp, true);
+        sourceWindow.addEventListener('keydown', onKeyChange, true);
+        sourceWindow.addEventListener('keyup', onKeyChange, true);
+      } catch (_) {}
+    }
+
+    if (isHandoff && hasMovedEnough) {
+      applyMoveAt(lastClientX, lastClientY, suppressDockSnap);
+    }
   }
 
   /**
    * 复合窗口内窗格拖出（≡ 手柄 / 标签页撕离）：
-   * - 拖到其他窗格的 5 区磁吸热区 -> 重新分屏或合并为标签页；
-   * - 拖到大屏四边 -> 拆出并直接半屏吸附；
+   * - 拖到其他窗格的 5 区磁吸热区 -> 重新分屏或合并为标签页（按住 Shift 取消合并直接悬浮叠放）；
+   * - 拖到大屏四边 -> 拆出并直接半屏吸附（按住 Shift 取消吸附）；
    * - 拖到空白桌面 -> 拆出为鼠标落点处的独立浮动窗口；
    * - 点击 ≡（位移 <= 6px）-> 一键拆出为并排独立窗口。
    */
@@ -2574,20 +2739,15 @@
 
     const startClientX = ev.clientX;
     const startClientY = ev.clientY;
+    let lastClientX = startClientX;
+    let lastClientY = startClientY;
     let dragged = false;
+    let suppressDockSnap = Boolean(ev.shiftKey);
     let activeDockDrop = null;
     let activeSnapZone = null;
 
-    const onMove = function (moveEv) {
-      const dx = moveEv.clientX - startClientX;
-      const dy = moveEv.clientY - startClientY;
-      if (!dragged) {
-        if (dx * dx + dy * dy <= 36) return;
-        dragged = true;
-        beginGlobalDragShield('pane-detach', 'grabbing');
-      }
-
-      if (moveEv.altKey) {
+    function refreshDetachPreviews(clientX, clientY) {
+      if (!dragged || suppressDockSnap) {
         activeDockDrop = null;
         activeSnapZone = null;
         showDockPreview(null);
@@ -2595,7 +2755,7 @@
         return;
       }
 
-      activeSnapZone = resolveBigScreenSnapZone(moveEv.clientX, moveEv.clientY);
+      activeSnapZone = resolveBigScreenSnapZone(clientX, clientY);
       if (activeSnapZone) {
         activeDockDrop = null;
         showDockPreview(null);
@@ -2604,14 +2764,40 @@
       }
 
       showSnapPreview(null);
-      activeDockDrop = findDockTargetAtPoint(moveEv.clientX, moveEv.clientY, null, pane.id);
+      activeDockDrop = findDockTargetAtPoint(clientX, clientY, null, pane.id);
       showDockPreview(activeDockDrop);
+    }
+
+    const onMove = function (moveEv) {
+      lastClientX = moveEv.clientX;
+      lastClientY = moveEv.clientY;
+      suppressDockSnap = Boolean(moveEv.shiftKey);
+
+      const dx = moveEv.clientX - startClientX;
+      const dy = moveEv.clientY - startClientY;
+      if (!dragged) {
+        if (dx * dx + dy * dy <= 36) return;
+        dragged = true;
+        beginGlobalDragShield('pane-detach', 'grabbing');
+      }
+
+      refreshDetachPreviews(moveEv.clientX, moveEv.clientY);
+    };
+
+    const onKeyChange = function (keyEv) {
+      const nextSuppress = Boolean(keyEv.shiftKey);
+      if (nextSuppress !== suppressDockSnap) {
+        suppressDockSnap = nextSuppress;
+        refreshDetachPreviews(lastClientX, lastClientY);
+      }
     };
 
     const onUp = function (upEv) {
       window.removeEventListener('pointermove', onMove, true);
       window.removeEventListener('pointerup', onUp, true);
       window.removeEventListener('pointercancel', onUp, true);
+      window.removeEventListener('keydown', onKeyChange, true);
+      window.removeEventListener('keyup', onKeyChange, true);
 
       showDockPreview(null);
       showSnapPreview(null);
@@ -2626,12 +2812,12 @@
         return;
       }
 
-      if (activeDockDrop) {
+      if (!suppressDockSnap && activeDockDrop) {
         dockPaneIntoTarget(pane.id, activeDockDrop.targetPanelId, activeDockDrop.side, 0.5);
         return;
       }
 
-      if (activeSnapZone) {
+      if (!suppressDockSnap && activeSnapZone) {
         detachPaneToNewFrame(pane.id, activeSnapZone, { snapZone: activeSnapZone.name });
         return;
       }
@@ -2660,6 +2846,8 @@
     window.addEventListener('pointermove', onMove, true);
     window.addEventListener('pointerup', onUp, true);
     window.addEventListener('pointercancel', onUp, true);
+    window.addEventListener('keydown', onKeyChange, true);
+    window.addEventListener('keyup', onKeyChange, true);
   }
 
   /**
@@ -2708,7 +2896,283 @@
   }
 
   /* ==========================================================================
-     PaneRecord 构建器（持久 iframe + 同源零延迟点击置顶 + 跨域后台捕手）
+     方案 A：RimWorld 同构「子页面顶栏 + 空白区智能拖曳」（零改动适配任意宽/高子面板）
+     - 顶栏识别：语义 <header> / [role="banner"|"toolbar"] / [data-omni-drag] / 顶部非滚动结构条（自适应单/双行高度与任意面板宽度）
+     - 控件保护：按钮、链接、输入控件、Canvas、滚动条、cursor:pointer 等交互元素始终优先
+     - 划词保护：正文区精准检测字符字形框，踩中文字保留复制，点中留白/背景即可拖窗
+     - 逃生舱：Alt + 左键任意处（含 Canvas 与按钮）无条件拖窗
+     ========================================================================== */
+  const INTERACTIVE_TAGS = new Set([
+    'BUTTON', 'A', 'INPUT', 'TEXTAREA', 'SELECT', 'OPTION', 'OPTGROUP',
+    'LABEL', 'SUMMARY', 'DETAILS', 'CANVAS', 'VIDEO', 'AUDIO',
+    'IFRAME', 'OBJECT', 'EMBED', 'METER', 'PROGRESS'
+  ]);
+  const INTERACTIVE_ROLES = new Set([
+    'button', 'link', 'menuitem', 'menuitemcheckbox', 'menuitemradio',
+    'tab', 'switch', 'checkbox', 'radio', 'slider', 'spinbutton',
+    'textbox', 'searchbox', 'combobox', 'listbox', 'option', 'scrollbar'
+  ]);
+  const HEADER_NAME_RE = /(?:^|[-_\s])(header|hdr|topbar|top-bar|toolbar|titlebar|title-bar|panel-head|studio-head|wall-head)(?:$|[-_\s])/i;
+  const HEADER_EXCLUDED_TAGS = new Set(['MAIN', 'ARTICLE', 'FORM', 'UL', 'OL', 'TABLE', 'TBODY', 'CANVAS', 'ASIDE']);
+
+  function isLikelyPanelHeaderContainer(cw, el) {
+    if (!el || el.nodeType !== 1) return false;
+    const tag = el.tagName;
+    if (!tag || tag === 'HTML' || tag === 'BODY' || HEADER_EXCLUDED_TAGS.has(tag)) return false;
+    if (el.hasAttribute('data-omni-no-drag')) return false;
+
+    const rect = el.getBoundingClientRect();
+    const vw = cw.innerWidth || 1;
+    const vh = cw.innerHeight || 1;
+    if (rect.width < Math.min(120, vw * 0.55) || rect.height < 18) return false;
+    if (rect.top > 16 || rect.height > 140 || rect.height >= vh * 0.45) return false;
+    if (el.scrollHeight > el.clientHeight + 4) return false;
+
+    if (el.hasAttribute('data-omni-drag')) return true;
+    const role = (el.getAttribute('role') || '').trim().toLowerCase();
+    if (tag === 'HEADER' || role === 'banner' || role === 'toolbar') {
+      return rect.width >= vw * 0.5;
+    }
+
+    const idAndCls = (el.id || '') + ' ' + (typeof el.className === 'string' ? el.className : '');
+    if (HEADER_NAME_RE.test(idAndCls) && rect.width >= vw * 0.55) {
+      return true;
+    }
+
+    if (rect.top <= 8 && rect.height <= 96 && rect.width >= vw * 0.65) {
+      const cs = cw.getComputedStyle(el);
+      if (
+        cs.flexShrink === '0' ||
+        parseFloat(cs.borderBottomWidth) > 0 ||
+        cs.position === 'sticky' ||
+        cs.position === 'fixed'
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function installIframeDragAffordance(cw) {
+    try {
+      const doc = cw && cw.document;
+      if (!doc || !doc.documentElement) return;
+
+      if (layoutLocked) {
+        doc.documentElement.setAttribute('data-omni-layout-locked', 'true');
+      } else {
+        doc.documentElement.removeAttribute('data-omni-layout-locked');
+      }
+
+      const styleId = 'omniscreen-drag-affordance';
+      if (doc.head && !doc.getElementById(styleId)) {
+        const st = doc.createElement('style');
+        st.id = styleId;
+        st.textContent =
+          '[data-omni-drag-header="1"]:not([data-omni-no-drag]), [data-omni-drag]:not([data-omni-no-drag]) { cursor: grab; user-select: none; -webkit-user-select: none; }\n' +
+          '[data-omni-layout-locked="true"] [data-omni-drag-header="1"], [data-omni-layout-locked="true"] [data-omni-drag] { cursor: auto; }\n' +
+          ':is([data-omni-drag-header="1"], [data-omni-drag]) :is(button, a, select, summary, [role="button"], [role="tab"], [role="link"]) { cursor: pointer; }\n' +
+          ':is([data-omni-drag-header="1"], [data-omni-drag]) :is(button:disabled, [aria-disabled="true"]) { cursor: not-allowed; }\n' +
+          ':is([data-omni-drag-header="1"], [data-omni-drag]) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]), textarea, [contenteditable="true"]) { cursor: text; user-select: text; -webkit-user-select: text; }\n' +
+          ':is([data-omni-drag-header="1"], [data-omni-drag]) [data-omni-no-drag] { cursor: auto; user-select: auto; -webkit-user-select: auto; }\n';
+        doc.head.appendChild(st);
+      }
+
+      if (!doc.body) return;
+      const candidates = doc.body.querySelectorAll('header, [role="banner"], [role="toolbar"], [data-omni-drag]');
+      let tagged = 0;
+      for (let i = 0; i < candidates.length; i++) {
+        const el = candidates[i];
+        if (isLikelyPanelHeaderContainer(cw, el)) {
+          el.setAttribute('data-omni-drag-header', '1');
+          tagged++;
+        }
+      }
+      if (tagged === 0) {
+        const topEls = doc.body.querySelectorAll('div, nav, section');
+        const limit = Math.min(topEls.length, 40);
+        for (let j = 0; j < limit; j++) {
+          const el = topEls[j];
+          if (isLikelyPanelHeaderContainer(cw, el)) {
+            el.setAttribute('data-omni-drag-header', '1');
+            break;
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  function isPointOnScrollbar(cw, targetEl, clientX, clientY) {
+    const doc = cw.document;
+    const scroller = doc.scrollingElement || doc.documentElement;
+    let cur = targetEl;
+    while (cur && cur.nodeType === 1) {
+      const isRoot = cur === doc.documentElement || cur === doc.body || cur === scroller;
+      const cs = cw.getComputedStyle(cur);
+      const canScrollY =
+        (isRoot || cs.overflowY === 'auto' || cs.overflowY === 'scroll') &&
+        cur.scrollHeight > cur.clientHeight + 1;
+      const canScrollX =
+        (isRoot || cs.overflowX === 'auto' || cs.overflowX === 'scroll') &&
+        cur.scrollWidth > cur.clientWidth + 1;
+
+      if (canScrollY || canScrollX) {
+        const r = isRoot
+          ? { right: cw.innerWidth, bottom: cw.innerHeight }
+          : cur.getBoundingClientRect();
+        if (canScrollY && clientX >= r.right - 18 && clientX <= r.right + 2) {
+          return true;
+        }
+        if (canScrollX && clientY >= r.bottom - 18 && clientY <= r.bottom + 2) {
+          return true;
+        }
+      }
+      cur = cur.parentElement;
+    }
+    return false;
+  }
+
+  function isPointOnSelectableText(cw, targetEl, clientX, clientY) {
+    const doc = cw.document;
+    if (!targetEl) return false;
+    try {
+      const targetCs = cw.getComputedStyle(targetEl);
+      const us = targetCs.userSelect || targetCs.webkitUserSelect || '';
+      if (us === 'none') return false;
+
+      let textNode = null;
+      let offset = 0;
+      if (typeof doc.caretPositionFromPoint === 'function') {
+        const pos = doc.caretPositionFromPoint(clientX, clientY);
+        if (pos && pos.offsetNode) {
+          textNode = pos.offsetNode;
+          offset = pos.offset || 0;
+        }
+      } else if (typeof doc.caretRangeFromPoint === 'function') {
+        const rng = doc.caretRangeFromPoint(clientX, clientY);
+        if (rng && rng.startContainer) {
+          textNode = rng.startContainer;
+          offset = rng.startOffset || 0;
+        }
+      }
+
+      if (!textNode || textNode.nodeType !== 3) return false;
+      const str = textNode.nodeValue || '';
+      if (!str.trim()) return false;
+
+      const parentEl = textNode.parentElement;
+      if (parentEl) {
+        const pcs = cw.getComputedStyle(parentEl);
+        const pus = pcs.userSelect || pcs.webkitUserSelect || '';
+        if (pus === 'none') return false;
+      }
+
+      const len = str.length;
+      const probeIndices = [];
+      if (offset > 0) probeIndices.push(offset - 1);
+      if (offset < len) probeIndices.push(offset);
+
+      const range = doc.createRange();
+      for (let i = 0; i < probeIndices.length; i++) {
+        const idx = probeIndices[i];
+        const ch = str.charAt(idx);
+        if (!ch || /^\s$/.test(ch)) continue;
+        range.setStart(textNode, idx);
+        range.setEnd(textNode, idx + 1);
+        const rects = range.getClientRects();
+        for (let j = 0; j < rects.length; j++) {
+          const r = rects[j];
+          if (r.width <= 0 || r.height <= 0) continue;
+          if (
+            clientX >= r.left - 4 &&
+            clientX <= r.right + 4 &&
+            clientY >= r.top - 2 &&
+            clientY <= r.bottom + 2
+          ) {
+            return true;
+          }
+        }
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function classifyIframeDragCandidate(cw, ev) {
+    if (!cw || !cw.document || !ev) return null;
+    const targetEl =
+      ev.target && ev.target.nodeType === 1
+        ? ev.target
+        : ev.target && ev.target.parentElement;
+    if (!targetEl) return null;
+
+    if (isPointOnScrollbar(cw, targetEl, ev.clientX, ev.clientY)) {
+      return null;
+    }
+
+    let explicitDragEl = null;
+    let headerEl = null;
+    const inOwnDragHost = Boolean(
+      targetEl.closest && targetEl.closest('[data-omni-drag-header="1"], [data-omni-drag]')
+    );
+    let cur = targetEl;
+    while (cur && cur.nodeType === 1 && cur !== cw.document.documentElement) {
+      if (cur.hasAttribute('data-omni-no-drag')) {
+        return null;
+      }
+      if (INTERACTIVE_TAGS.has(cur.tagName)) {
+        return null;
+      }
+      const role = (cur.getAttribute('role') || '').trim().toLowerCase();
+      if (role && INTERACTIVE_ROLES.has(role)) {
+        return null;
+      }
+      if (cur.isContentEditable || cur.getAttribute('draggable') === 'true') {
+        return null;
+      }
+
+      const cs = cw.getComputedStyle(cur);
+      const cursor = (cs.cursor || '').trim().toLowerCase();
+      if (
+        cursor === 'pointer' ||
+        cursor === 'text' ||
+        cursor === 'crosshair' ||
+        cursor === 'zoom-in' ||
+        cursor === 'zoom-out' ||
+        cursor.indexOf('resize') >= 0
+      ) {
+        return null;
+      }
+
+      if (!explicitDragEl && cur.hasAttribute('data-omni-drag')) {
+        explicitDragEl = cur;
+      }
+      if (!headerEl && (cur.getAttribute('data-omni-drag-header') === '1' || isLikelyPanelHeaderContainer(cw, cur))) {
+        headerEl = cur;
+      }
+
+      if (!inOwnDragHost && !headerEl && (cursor === 'grab' || cursor === 'grabbing' || cursor === 'move')) {
+        return null;
+      }
+
+      cur = cur.parentElement;
+    }
+
+    if (explicitDragEl) return 'explicit';
+    if (headerEl) {
+      if (headerEl.getAttribute('data-omni-drag-header') !== '1') {
+        headerEl.setAttribute('data-omni-drag-header', '1');
+      }
+      return 'header';
+    }
+
+    if (isPointOnSelectableText(cw, targetEl, ev.clientX, ev.clientY)) {
+      return null;
+    }
+    return 'blank';
+  }
+
+  /* ==========================================================================
+     PaneRecord 构建器（持久 iframe + 同源零延迟点击置顶 + 方案 A 智能拖曳 + 跨域后台捕手）
      ========================================================================== */
   function createPaneRecord(opts) {
     const panelId = opts.id;
@@ -2760,20 +3224,167 @@
           syncFocusShield();
           return;
         }
-        const onInnerPointer = function () {
+        installIframeDragAffordance(cw);
+
+        let cancelPendingDrag = null;
+
+        const onInnerPointerCapture = function (ev) {
           if (paneRecord.frameId) {
             focusFrame(paneRecord.frameId);
           }
+          // Alt + 左键：全场景无条件拖窗（含 Canvas / 按钮 / 文本上方）
+          if (
+            ev &&
+            ev.type === 'pointerdown' &&
+            !layoutLocked &&
+            ev.button === 0 &&
+            ev.altKey
+          ) {
+            const parentFrame = paneRecord.frameId ? framesMap.get(paneRecord.frameId) : null;
+            if (!parentFrame) return;
+            ev.preventDefault();
+            ev.stopPropagation();
+            const ir = iframe.getBoundingClientRect();
+            startFrameMoveGesture(ev, parentFrame, {
+              fromIframe: true,
+              sourceWindow: cw,
+              sourceIframe: iframe,
+              startClientX: ir.left + ev.clientX,
+              startClientY: ir.top + ev.clientY,
+              currentClientX: ir.left + ev.clientX,
+              currentClientY: ir.top + ev.clientY,
+              alreadyMoved: false
+            });
+          }
         };
-        cw.addEventListener('pointerdown', onInnerPointer, true);
-        cw.addEventListener('mousedown', onInnerPointer, true);
-        cw.addEventListener('touchstart', onInnerPointer, { capture: true, passive: true });
+
+        const onInnerBubblePointerDown = function (ev) {
+          if (cancelPendingDrag) {
+            cancelPendingDrag();
+            cancelPendingDrag = null;
+          }
+          if (
+            layoutLocked ||
+            !ev ||
+            ev.button !== 0 ||
+            ev.altKey ||
+            ev.shiftKey ||
+            ev.ctrlKey ||
+            ev.metaKey ||
+            ev.defaultPrevented ||
+            ev.detail >= 2
+          ) {
+            return;
+          }
+          const parentFrame = paneRecord.frameId ? framesMap.get(paneRecord.frameId) : null;
+          if (!parentFrame) return;
+
+          const kind = classifyIframeDragCandidate(cw, ev);
+          if (!kind) return;
+
+          const ir0 = iframe.getBoundingClientRect();
+          const startParentX = ir0.left + ev.clientX;
+          const startParentY = ir0.top + ev.clientY;
+          const startInnerX = ev.clientX;
+          const startInnerY = ev.clientY;
+
+          const cleanupPending = function () {
+            try {
+              cw.removeEventListener('pointermove', onPendingMove, true);
+              cw.removeEventListener('pointerup', onPendingCancel, true);
+              cw.removeEventListener('pointercancel', onPendingCancel, true);
+            } catch (_) {}
+            window.removeEventListener('pointermove', onPendingMove, true);
+            window.removeEventListener('pointerup', onPendingCancel, true);
+            window.removeEventListener('pointercancel', onPendingCancel, true);
+            if (cancelPendingDrag === cleanupPending) {
+              cancelPendingDrag = null;
+            }
+          };
+
+          const onPendingCancel = function () {
+            cleanupPending();
+          };
+
+          const onPendingMove = function (moveEv) {
+            if (typeof moveEv.buttons === 'number' && (moveEv.buttons & 1) === 0) {
+              cleanupPending();
+              return;
+            }
+            const curParentX =
+              moveEv.view === cw
+                ? iframe.getBoundingClientRect().left + moveEv.clientX
+                : moveEv.clientX;
+            const curParentY =
+              moveEv.view === cw
+                ? iframe.getBoundingClientRect().top + moveEv.clientY
+                : moveEv.clientY;
+            const dx = curParentX - startParentX;
+            const dy = curParentY - startParentY;
+            if (dx * dx + dy * dy < 25) return;
+
+            cleanupPending();
+            try {
+              const sel = cw.getSelection && cw.getSelection();
+              if (sel && sel.rangeCount > 0) sel.removeAllRanges();
+            } catch (_) {}
+
+            startFrameMoveGesture(moveEv, parentFrame, {
+              fromIframe: true,
+              sourceWindow: cw,
+              sourceIframe: iframe,
+              startClientX: startParentX,
+              startClientY: startParentY,
+              currentClientX: curParentX,
+              currentClientY: curParentY,
+              alreadyMoved: true
+            });
+          };
+
+          cancelPendingDrag = cleanupPending;
+          cw.addEventListener('pointermove', onPendingMove, true);
+          cw.addEventListener('pointerup', onPendingCancel, true);
+          cw.addEventListener('pointercancel', onPendingCancel, true);
+          window.addEventListener('pointermove', onPendingMove, true);
+          window.addEventListener('pointerup', onPendingCancel, true);
+          window.addEventListener('pointercancel', onPendingCancel, true);
+          void startInnerX;
+          void startInnerY;
+        };
+
+        const onInnerBubbleDblClick = function (ev) {
+          if (layoutLocked || !ev || ev.defaultPrevented) return;
+          const parentFrame = paneRecord.frameId ? framesMap.get(paneRecord.frameId) : null;
+          if (!parentFrame) return;
+          const kind = classifyIframeDragCandidate(cw, ev);
+          if (kind === 'header' || kind === 'explicit') {
+            ev.preventDefault();
+            try {
+              const sel = cw.getSelection && cw.getSelection();
+              if (sel && sel.rangeCount > 0) sel.removeAllRanges();
+            } catch (_) {}
+            toggleFrameMaximize(parentFrame.id);
+          }
+        };
+
+        cw.addEventListener('pointerdown', onInnerPointerCapture, true);
+        cw.addEventListener('mousedown', onInnerPointerCapture, true);
+        cw.addEventListener('touchstart', onInnerPointerCapture, { capture: true, passive: true });
+        cw.document.addEventListener('pointerdown', onInnerBubblePointerDown, false);
+        cw.document.addEventListener('dblclick', onInnerBubbleDblClick, false);
+
         innerFocusHooked = true;
         cleanupInnerHook = function () {
+          if (cancelPendingDrag) {
+            cancelPendingDrag();
+            cancelPendingDrag = null;
+          }
           try {
-            cw.removeEventListener('pointerdown', onInnerPointer, true);
-            cw.removeEventListener('mousedown', onInnerPointer, true);
-            cw.removeEventListener('touchstart', onInnerPointer, true);
+            cw.removeEventListener('pointerdown', onInnerPointerCapture, true);
+            cw.removeEventListener('mousedown', onInnerPointerCapture, true);
+            cw.removeEventListener('touchstart', onInnerPointerCapture, true);
+            cw.document.removeEventListener('pointerdown', onInnerBubblePointerDown, false);
+            cw.document.removeEventListener('dblclick', onInnerBubbleDblClick, false);
           } catch (_) {}
         };
       } catch (_) {
@@ -5611,7 +6222,8 @@
       closeContextMenu();
       closeUiSettingsPopover();
       closePaneSettingsPopover();
-      if (dragShieldReasons.size > 0) {
+      const movedToOwnIframe = Boolean(document.activeElement && document.activeElement.tagName === 'IFRAME');
+      if (dragShieldReasons.size > 0 && !movedToOwnIframe) {
         showSnapPreview(null);
         showDockPreview(null);
         endGlobalDragShield();
