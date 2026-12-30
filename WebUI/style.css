@@ -750,7 +750,8 @@ body.is-dragging {
   -webkit-user-select: none !important;
 }
 
-body.is-dragging iframe {
+body.is-dragging iframe,
+body.is-pointer-armed iframe {
   pointer-events: none !important;
 }
 
@@ -2123,6 +2124,91 @@ body.is-layout-locked .omni-slim-titlebar .omni-win-btn {
 
 .omni-dock-preview-hint:empty {
   display: none;
+}
+
+/* 拆离合并窗格 / 撕离标签页时的半透明跟随虚影 */
+.omni-detach-ghost {
+  position: absolute;
+  z-index: 2680;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-panel);
+  border: 2px dashed var(--snap-border);
+  background: var(--snap-bg);
+  background: color-mix(in srgb, var(--bg-primary) 54%, transparent);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  user-select: none;
+}
+
+.omni-detach-ghost[hidden] {
+  display: none !important;
+}
+
+.omni-detach-ghost-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 10px;
+  background: var(--pill-drawer-bg);
+  border-bottom: 1px solid var(--snap-border);
+  flex-shrink: 0;
+}
+
+.omni-detach-ghost-title {
+  color: var(--text-header);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.omni-detach-ghost-badge {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.omni-detach-ghost-body {
+  flex: 1;
+  min-height: 0;
+  background: var(--snap-bg);
+  opacity: 0.55;
+}
+
+/* 当进入吸附或拼合预览区时，虚影收拢为轻量光标随行标签，避免与预览框视觉冲突 */
+.omni-detach-ghost.is-compact {
+  border-style: solid;
+  border-width: 1px;
+  border-radius: var(--radius-badge);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48);
+}
+
+.omni-detach-ghost.is-compact .omni-detach-ghost-header {
+  height: 24px;
+  min-height: 24px;
+  padding: 0 9px;
+  border-bottom: 0;
+}
+
+.omni-detach-ghost.is-compact .omni-detach-ghost-badge,
+.omni-detach-ghost.is-compact .omni-detach-ghost-body {
+  display: none;
+}
+
+.omni-pane-content.is-detaching,
+.omni-tab-item.is-detaching {
+  opacity: 0.42;
+  transition: opacity 0.1s ease;
 }
 
 /* ==========================================================================

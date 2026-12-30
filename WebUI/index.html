@@ -33,7 +33,7 @@
       document.documentElement.setAttribute('data-color-scheme', scheme === 'light' ? 'light' : 'dark');
     })();
   </script>
-  <link rel="stylesheet" href="./style.css?v=22" />
+  <link rel="stylesheet" href="./style.css?v=23" />
 </head>
 <body>
   <!-- 顶部响应式精简工具栏 -->
@@ -211,6 +211,15 @@
         <span id="omni-dock-preview-badge" class="omni-dock-preview-badge"></span>
         <span id="omni-dock-preview-hint" class="omni-dock-preview-hint"></span>
       </div>
+    </div>
+
+    <!-- 拆离标签页 / 分屏窗格时的半透明窗口虚影（实时跟随光标并预示真实落点） -->
+    <div id="omni-detach-ghost" class="omni-detach-ghost" hidden aria-hidden="true">
+      <div class="omni-detach-ghost-header">
+        <span id="omni-detach-ghost-title" class="omni-detach-ghost-title"></span>
+        <span id="omni-detach-ghost-badge" class="omni-detach-ghost-badge"></span>
+      </div>
+      <div class="omni-detach-ghost-body"></div>
     </div>
   </main>
 
@@ -456,7 +465,7 @@
   <!-- 轻量状态提示吐司 -->
   <div id="omni-toast" class="omni-toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="./dock-tree.js?v=22"></script>
-  <script src="./app.js?v=22"></script>
+  <script src="./dock-tree.js?v=23"></script>
+  <script src="./app.js?v=23"></script>
 </body>
 </html>

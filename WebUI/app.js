@@ -164,6 +164,7 @@
       snapBottomLeft: '左下四分屏',
       snapBottomRight: '右下四分屏',
       paneDetachTip: '按住拖出为独立窗口，或点击直接拆出',
+      detachGhostHint: '松开拆出为独立窗口',
       paneDockBackTip: '归位：重新拼回 {0}',
       paneCollapseTip: '折叠此窗格',
       paneExpandTip: '展开此窗格',
@@ -299,6 +300,7 @@
       snapBottomLeft: 'Bottom-Left Quarter',
       snapBottomRight: 'Bottom-Right Quarter',
       paneDetachTip: 'Drag out as separate window, or click to detach',
+      detachGhostHint: 'Drop to detach window',
       paneDockBackTip: 'Dock back into {0}',
       paneCollapseTip: 'Collapse pane',
       paneExpandTip: 'Expand pane',
@@ -524,6 +526,9 @@
   const dockPreviewEl = document.getElementById('omni-dock-preview');
   const dockPreviewBadgeEl = document.getElementById('omni-dock-preview-badge');
   const dockPreviewHintEl = document.getElementById('omni-dock-preview-hint');
+  const detachGhostEl = document.getElementById('omni-detach-ghost');
+  const detachGhostTitleEl = document.getElementById('omni-detach-ghost-title');
+  const detachGhostBadgeEl = document.getElementById('omni-detach-ghost-badge');
 
   const panelStripEl = document.getElementById('panel-strip');
   const btnHealthStatus = document.getElementById('btn-health-status');
@@ -1888,6 +1893,41 @@
     dockPreviewEl.hidden = false;
   }
 
+  function showDetachGhost(state) {
+    if (!detachGhostEl) return;
+    if (!state) {
+      detachGhostEl.hidden = true;
+      detachGhostEl.classList.remove('is-compact');
+      return;
+    }
+    if (detachGhostTitleEl) {
+      detachGhostTitleEl.textContent = state.title || '';
+    }
+    if (detachGhostBadgeEl) {
+      detachGhostBadgeEl.textContent = state.badge || '';
+    }
+    if (state.compact) {
+      detachGhostEl.classList.add('is-compact');
+      detachGhostEl.style.left = Math.round(state.left) + 'px';
+      detachGhostEl.style.top = Math.round(state.top) + 'px';
+      detachGhostEl.style.width = 'auto';
+      detachGhostEl.style.height = 'auto';
+    } else {
+      detachGhostEl.classList.remove('is-compact');
+      const aligned = snapBoxToDevicePixels({
+        left: state.left,
+        top: state.top,
+        width: state.width,
+        height: state.height
+      });
+      detachGhostEl.style.left = aligned.left + 'px';
+      detachGhostEl.style.top = aligned.top + 'px';
+      detachGhostEl.style.width = aligned.width + 'px';
+      detachGhostEl.style.height = aligned.height + 'px';
+    }
+    detachGhostEl.hidden = false;
+  }
+
   function findDockTargetAtPoint(clientX, clientY, excludedFrameId, excludedPanelId) {
     if (!DockTree) return null;
     for (let i = frameStack.length - 1; i >= 0; i--) {
@@ -2479,6 +2519,35 @@
     window.addEventListener('pointercancel', onUp, true);
   }
 
+  function attachDragKeyListeners(handler) {
+    const targets = [window];
+    panesMap.forEach(function (p) {
+      try {
+        const cw = p && p.iframe && p.iframe.contentWindow;
+        if (cw && cw !== window && targets.indexOf(cw) < 0) {
+          targets.push(cw);
+        }
+      } catch (_) {}
+    });
+    targets.forEach(function (win) {
+      try {
+        win.addEventListener('keydown', handler, true);
+        win.addEventListener('keyup', handler, true);
+      } catch (_) {}
+    });
+    try {
+      window.focus();
+    } catch (_) {}
+    return function detachDragKeyListeners() {
+      targets.forEach(function (win) {
+        try {
+          win.removeEventListener('keydown', handler, true);
+          win.removeEventListener('keyup', handler, true);
+        } catch (_) {}
+      });
+    };
+  }
+
   /**
    * Windows 11 风格窗口移动 + 大屏幕边缘半屏/四分屏 Aero Snap + 单窗格磁吸拼合到其他窗口
    * 支持：
@@ -2663,15 +2732,12 @@
       window.removeEventListener('pointermove', onMove, true);
       window.removeEventListener('pointerup', onUp, true);
       window.removeEventListener('pointercancel', onUp, true);
-      window.removeEventListener('keydown', onKeyChange, true);
-      window.removeEventListener('keyup', onKeyChange, true);
+      detachMoveKeys();
       if (sourceWindow) {
         try {
           sourceWindow.removeEventListener('pointermove', onMove, true);
           sourceWindow.removeEventListener('pointerup', onUp, true);
           sourceWindow.removeEventListener('pointercancel', onUp, true);
-          sourceWindow.removeEventListener('keydown', onKeyChange, true);
-          sourceWindow.removeEventListener('keyup', onKeyChange, true);
         } catch (_) {}
       }
 
@@ -2710,15 +2776,12 @@
     window.addEventListener('pointermove', onMove, true);
     window.addEventListener('pointerup', onUp, true);
     window.addEventListener('pointercancel', onUp, true);
-    window.addEventListener('keydown', onKeyChange, true);
-    window.addEventListener('keyup', onKeyChange, true);
+    const detachMoveKeys = attachDragKeyListeners(onKeyChange);
     if (sourceWindow) {
       try {
         sourceWindow.addEventListener('pointermove', onMove, true);
         sourceWindow.addEventListener('pointerup', onUp, true);
         sourceWindow.addEventListener('pointercancel', onUp, true);
-        sourceWindow.addEventListener('keydown', onKeyChange, true);
-        sourceWindow.addEventListener('keyup', onKeyChange, true);
       } catch (_) {}
     }
 
@@ -2729,9 +2792,10 @@
 
   /**
    * 复合窗口内窗格拖出（≡ 手柄 / 标签页撕离）：
-   * - 拖到其他窗格的 5 区磁吸热区 -> 重新分屏或合并为标签页（按住 Shift 取消合并直接悬浮叠放）；
+   * - 拖动超过 6px 立即展示半透明窗口虚影（实时跟随光标并精确预示独立窗口落点与尺寸）；
+   * - 拖到其他窗格的 5 区磁吸热区 -> 重新分屏或合并为标签页（虚影收拢为光标随行标题标签，按住 Shift 取消合并并恢复整窗虚影）；
    * - 拖到大屏四边 -> 拆出并直接半屏吸附（按住 Shift 取消吸附）；
-   * - 拖到空白桌面 -> 拆出为鼠标落点处的独立浮动窗口；
+   * - 拖到空白桌面 -> 按虚影完全一致的像素位置拆出为独立浮动窗口；
    * - 点击 ≡（位移 <= 6px）-> 一键拆出为并排独立窗口。
    */
   function startPaneDetachDragGesture(ev, pane, sourceFrame, opts) {
@@ -2747,16 +2811,81 @@
     let lastClientX = startClientX;
     let lastClientY = startClientY;
     let dragged = false;
+    let finished = false;
     let suppressDockSnap = Boolean(ev.shiftKey);
     let activeDockDrop = null;
     let activeSnapZone = null;
 
+    const initialPaneRect = pane.contentEl.getBoundingClientRect();
+    const initialHost = getHostBounds();
+    const ghostW = Math.max(
+      MIN_WINDOW_WIDTH,
+      Math.min(Math.round(initialPaneRect.width || 520), Math.max(MIN_WINDOW_WIDTH, initialHost.width - 24))
+    );
+    const ghostH = Math.max(
+      MIN_WINDOW_HEIGHT,
+      Math.min(Math.round(initialPaneRect.height || 480), Math.max(MIN_WINDOW_HEIGHT, initialHost.height - 24))
+    );
+    const grabOffsetX = Math.max(
+      48,
+      Math.min(ghostW - 48, Math.round(startClientX - initialPaneRect.left))
+    );
+    const ghostTitle = pane.title || pane.id;
+    const ghostHint = t('detachGhostHint');
+    let sourceTabEl = null;
+
+    function computeDetachDropBox(clientX, clientY) {
+      const host = getHostBounds();
+      const w = Math.min(ghostW, Math.max(MIN_WINDOW_WIDTH, host.width - 16));
+      const h = Math.min(ghostH, Math.max(MIN_WINDOW_HEIGHT, host.height - 16));
+      const maxLeft = Math.max(8, host.width - w - 8);
+      const maxTop = Math.max(8, host.height - h - 8);
+      const left = Math.max(
+        8,
+        Math.min(maxLeft, Math.round(clientX - host.left - grabOffsetX))
+      );
+      const top = Math.max(
+        8,
+        Math.min(maxTop, Math.round(clientY - host.top - 14))
+      );
+      return { left: left, top: top, width: w, height: h };
+    }
+
+    function setDetachingSourceVisual(active) {
+      if (pane && pane.contentEl) {
+        pane.contentEl.classList.toggle('is-detaching', active);
+      }
+      if (active) {
+        sourceTabEl =
+          sourceFrame && sourceFrame.bodyEl
+            ? sourceFrame.bodyEl.querySelector('.omni-tab-item[data-tab-panel-id="' + pane.id + '"]')
+            : null;
+        if (sourceTabEl) sourceTabEl.classList.add('is-detaching');
+      } else if (sourceTabEl) {
+        sourceTabEl.classList.remove('is-detaching');
+        sourceTabEl = null;
+      }
+    }
+
     function refreshDetachPreviews(clientX, clientY) {
-      if (!dragged || suppressDockSnap) {
+      if (!dragged) return;
+      const host = getHostBounds();
+
+      if (suppressDockSnap) {
         activeDockDrop = null;
         activeSnapZone = null;
         showDockPreview(null);
         showSnapPreview(null);
+        const dropBox = computeDetachDropBox(clientX, clientY);
+        showDetachGhost({
+          compact: false,
+          title: ghostTitle,
+          badge: ghostHint,
+          left: dropBox.left,
+          top: dropBox.top,
+          width: dropBox.width,
+          height: dropBox.height
+        });
         return;
       }
 
@@ -2765,15 +2894,45 @@
         activeDockDrop = null;
         showDockPreview(null);
         showSnapPreview(activeSnapZone);
+        showDetachGhost({
+          compact: true,
+          title: ghostTitle,
+          left: Math.max(8, Math.min(host.width - 140, clientX - host.left + 14)),
+          top: Math.max(8, Math.min(host.height - 34, clientY - host.top + 14))
+        });
         return;
       }
 
       showSnapPreview(null);
       activeDockDrop = findDockTargetAtPoint(clientX, clientY, null, pane.id);
       showDockPreview(activeDockDrop);
+      if (activeDockDrop) {
+        showDetachGhost({
+          compact: true,
+          title: ghostTitle,
+          left: Math.max(8, Math.min(host.width - 140, clientX - host.left + 14)),
+          top: Math.max(8, Math.min(host.height - 34, clientY - host.top + 14))
+        });
+      } else {
+        const dropBox = computeDetachDropBox(clientX, clientY);
+        showDetachGhost({
+          compact: false,
+          title: ghostTitle,
+          badge: ghostHint,
+          left: dropBox.left,
+          top: dropBox.top,
+          width: dropBox.width,
+          height: dropBox.height
+        });
+      }
     }
 
     const onMove = function (moveEv) {
+      if (finished) return;
+      if (typeof moveEv.buttons === 'number' && (moveEv.buttons & 1) === 0) {
+        onUp(moveEv);
+        return;
+      }
       lastClientX = moveEv.clientX;
       lastClientY = moveEv.clientY;
       suppressDockSnap = Boolean(moveEv.shiftKey);
@@ -2783,6 +2942,7 @@
       if (!dragged) {
         if (dx * dx + dy * dy <= 36) return;
         dragged = true;
+        setDetachingSourceVisual(true);
         beginGlobalDragShield('pane-detach', 'grabbing');
       }
 
@@ -2790,6 +2950,7 @@
     };
 
     const onKeyChange = function (keyEv) {
+      if (finished) return;
       const nextSuppress = Boolean(keyEv.shiftKey);
       if (nextSuppress !== suppressDockSnap) {
         suppressDockSnap = nextSuppress;
@@ -2798,14 +2959,19 @@
     };
 
     const onUp = function (upEv) {
+      if (finished) return;
+      finished = true;
+
       window.removeEventListener('pointermove', onMove, true);
       window.removeEventListener('pointerup', onUp, true);
       window.removeEventListener('pointercancel', onUp, true);
-      window.removeEventListener('keydown', onKeyChange, true);
-      window.removeEventListener('keyup', onKeyChange, true);
+      detachPaneKeys();
 
       showDockPreview(null);
       showSnapPreview(null);
+      showDetachGhost(null);
+      setDetachingSourceVisual(false);
+      document.body.classList.remove('is-pointer-armed');
       if (dragged) {
         endGlobalDragShield('pane-detach');
       }
@@ -2827,32 +2993,16 @@
         return;
       }
 
-      const host = getHostBounds();
-      const paneRect = pane.contentEl.getBoundingClientRect();
-      const w = Math.max(
-        MIN_WINDOW_WIDTH,
-        Math.min(Math.round(paneRect.width || 520), Math.max(MIN_WINDOW_WIDTH, host.width - 24))
-      );
-      const h = Math.max(
-        MIN_WINDOW_HEIGHT,
-        Math.min(Math.round(paneRect.height || 480), Math.max(MIN_WINDOW_HEIGHT, host.height - 24))
-      );
-      const left = Math.max(
-        8,
-        Math.min(upEv.clientX - host.left - Math.round(w * 0.5), host.width - w - 8)
-      );
-      const top = Math.max(
-        8,
-        Math.min(upEv.clientY - host.top - 16, host.height - h - 8)
-      );
-      detachPaneToNewFrame(pane.id, { left: left, top: top, width: w, height: h });
+      const endX = upEv && Number.isFinite(upEv.clientX) ? upEv.clientX : lastClientX;
+      const endY = upEv && Number.isFinite(upEv.clientY) ? upEv.clientY : lastClientY;
+      detachPaneToNewFrame(pane.id, computeDetachDropBox(endX, endY));
     };
 
     window.addEventListener('pointermove', onMove, true);
     window.addEventListener('pointerup', onUp, true);
     window.addEventListener('pointercancel', onUp, true);
-    window.addEventListener('keydown', onKeyChange, true);
-    window.addEventListener('keyup', onKeyChange, true);
+    const detachPaneKeys = attachDragKeyListeners(onKeyChange);
+    document.body.classList.add('is-pointer-armed');
   }
 
   /**
@@ -6434,6 +6584,7 @@
       if (dragShieldReasons.size > 0 && !movedToOwnIframe) {
         showSnapPreview(null);
         showDockPreview(null);
+        showDetachGhost(null);
         endGlobalDragShield();
         return;
       }
@@ -6452,6 +6603,7 @@
       if (document.hidden && dragShieldReasons.size > 0) {
         showSnapPreview(null);
         showDockPreview(null);
+        showDetachGhost(null);
         endGlobalDragShield();
       }
       notifyAllWindowsVisibility();
