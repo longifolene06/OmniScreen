@@ -33,7 +33,7 @@
       document.documentElement.setAttribute('data-color-scheme', scheme === 'light' ? 'light' : 'dark');
     })();
   </script>
-  <link rel="stylesheet" href="./style.css?v=23" />
+  <link rel="stylesheet" href="./style.css?v=24" />
 </head>
 <body>
   <!-- 顶部响应式精简工具栏 -->
@@ -220,6 +220,20 @@
         <span id="omni-detach-ghost-badge" class="omni-detach-ghost-badge"></span>
       </div>
       <div class="omni-detach-ghost-body"></div>
+    </div>
+
+    <!-- 触屏拖拽原地长按取消合并/吸附的环形计时器（悬浮于触点上方避开手指遮挡） -->
+    <div id="omni-touch-hold-ring" class="omni-touch-hold-ring" hidden aria-hidden="true">
+      <div class="omni-touch-hold-circle">
+        <svg class="omni-touch-hold-svg" viewBox="0 0 44 44" aria-hidden="true">
+          <circle class="omni-touch-hold-track" cx="22" cy="22" r="18"></circle>
+          <circle id="omni-touch-hold-progress" class="omni-touch-hold-progress" cx="22" cy="22" r="18"></circle>
+        </svg>
+        <svg class="omni-touch-hold-check" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M3.5 8.2L6.7 11.4L12.8 4.8" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <span id="omni-touch-hold-label" class="omni-touch-hold-label"></span>
     </div>
   </main>
 
@@ -465,7 +479,7 @@
   <!-- 轻量状态提示吐司 -->
   <div id="omni-toast" class="omni-toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="./dock-tree.js?v=23"></script>
-  <script src="./app.js?v=23"></script>
+  <script src="./dock-tree.js?v=24"></script>
+  <script src="./app.js?v=24"></script>
 </body>
 </html>

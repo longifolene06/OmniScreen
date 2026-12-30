@@ -136,6 +136,8 @@
       wmTitle: 'OmniScreen 多窗口工作台',
       wmSubtitle:
         '点击顶部或下方按钮打开纯净窗口。拖动窗口顶栏空白、正文留白或顶上悬浮条即可移动（Alt + 左键任意处可拖，按住 Shift 仅叠放不合并），拖到大屏四边可半屏吸附，拖拽四边与四角可自由缩放。',
+      wmSubtitleTouch:
+        '点击顶部或下方按钮打开窗口。拖动窗口顶部标题栏移动，拖到屏幕四边半屏吸附，拖到其他窗口上拼合分屏或标签页（触发合并/吸附时原地停住即可画圈取消并自由叠放），拖拽四角热区可自由缩放。',
       wmOpenPrefix: '打开 ',
       emptyPanelsHint: '暂无已注册面板（可点击右侧“自定义页面”手动添加）',
       customBadge: '自定义',
@@ -155,6 +157,12 @@
       dockTab: '合并为标签页',
       dockShiftHint: '按住 Shift 取消合并',
       snapShiftHint: '按住 Shift 取消吸附',
+      dockTouchHoldHint: '原地停住取消合并',
+      snapTouchHoldHint: '原地停住取消吸附',
+      touchHoldDockLabel: '取消合并',
+      touchHoldSnapLabel: '取消吸附',
+      touchHoldCanceledDockLabel: '已取消合并 · 自由叠放',
+      touchHoldCanceledSnapLabel: '已取消吸附 · 自由叠放',
       snapLeft: '左半屏',
       snapRight: '右半屏',
       snapTop: '上半屏',
@@ -272,6 +280,8 @@
       wmTitle: 'OmniScreen Workspace',
       wmSubtitle:
         'Click a panel button above or below to open a frameless window. Drag any panel header, blank area, or the top bar to move (Alt+drag anywhere, hold Shift to float without docking); drag screen edges to snap or borders to resize.',
+      wmSubtitleTouch:
+        'Tap a panel button above or below to open a window. Drag the window titlebar to move, drag to screen edges to snap or onto another window to dock (hold still while dragging to cancel docking and float freely), and drag corners to resize.',
       wmOpenPrefix: 'Open ',
       emptyPanelsHint: 'No registered panels found (use "Custom Page" on the right to add one)',
       customBadge: 'Custom',
@@ -291,6 +301,12 @@
       dockTab: 'Merge as Tab',
       dockShiftHint: 'Hold Shift to float',
       snapShiftHint: 'Hold Shift to float',
+      dockTouchHoldHint: 'Hold still to float',
+      snapTouchHoldHint: 'Hold still to float',
+      touchHoldDockLabel: 'Cancel dock',
+      touchHoldSnapLabel: 'Cancel snap',
+      touchHoldCanceledDockLabel: 'Dock canceled · Floating',
+      touchHoldCanceledSnapLabel: 'Snap canceled · Floating',
       snapLeft: 'Left Half',
       snapRight: 'Right Half',
       snapTop: 'Top Half',
@@ -348,10 +364,27 @@
     return str;
   }
 
+  function isCoarsePointerDevice() {
+    try {
+      return Boolean(
+        window.matchMedia &&
+          window.matchMedia('(hover: none), (pointer: coarse)').matches
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+
   function applyStaticDomTranslations() {
     document.documentElement.lang = ACTIVE_LOCALE === 'zh' ? 'zh-CN' : 'en';
+    const isCoarse = isCoarsePointerDevice();
     document.querySelectorAll('[data-i18n]').forEach(function (el) {
-      el.textContent = t(el.getAttribute('data-i18n'));
+      const key = el.getAttribute('data-i18n');
+      if (key === 'wmSubtitle' && isCoarse) {
+        el.textContent = t('wmSubtitleTouch');
+      } else {
+        el.textContent = t(key);
+      }
     });
     document.querySelectorAll('[data-i18n-title]').forEach(function (el) {
       const translated = t(el.getAttribute('data-i18n-title'));
@@ -529,6 +562,9 @@
   const detachGhostEl = document.getElementById('omni-detach-ghost');
   const detachGhostTitleEl = document.getElementById('omni-detach-ghost-title');
   const detachGhostBadgeEl = document.getElementById('omni-detach-ghost-badge');
+  const touchHoldRingEl = document.getElementById('omni-touch-hold-ring');
+  const touchHoldProgressEl = document.getElementById('omni-touch-hold-progress');
+  const touchHoldLabelEl = document.getElementById('omni-touch-hold-label');
 
   const panelStripEl = document.getElementById('panel-strip');
   const btnHealthStatus = document.getElementById('btn-health-status');
@@ -1823,7 +1859,7 @@
     return null;
   }
 
-  function showSnapPreview(zone) {
+  function showSnapPreview(zone, isTouchInput) {
     if (!snapPreviewEl) return;
     if (!zone) {
       snapPreviewEl.hidden = true;
@@ -1854,12 +1890,12 @@
       snapPreviewBadgeEl.textContent = t(snapKeyMap[zone.name] || 'snapLeft');
     }
     if (snapPreviewHintEl) {
-      snapPreviewHintEl.textContent = t('snapShiftHint');
+      snapPreviewHintEl.textContent = t(isTouchInput ? 'snapTouchHoldHint' : 'snapShiftHint');
     }
     snapPreviewEl.hidden = false;
   }
 
-  function showDockPreview(dropInfo) {
+  function showDockPreview(dropInfo, isTouchInput) {
     if (!dockPreviewEl) return;
     if (!dropInfo || !dropInfo.previewRect) {
       dockPreviewEl.hidden = true;
@@ -1888,9 +1924,192 @@
       dockPreviewBadgeEl.textContent = t(keyMap[dropInfo.side] || 'dockTab');
     }
     if (dockPreviewHintEl) {
-      dockPreviewHintEl.textContent = t('dockShiftHint');
+      dockPreviewHintEl.textContent = t(isTouchInput ? 'dockTouchHoldHint' : 'dockShiftHint');
     }
     dockPreviewEl.hidden = false;
+  }
+
+  /* 触屏拖拽原地停驻画圈计时控制器（仅非鼠标 PointerEvent 启用，替代 Shift 取消合并/吸附） */
+  const TOUCH_HOLD_GRACE_MS = 160;
+  const TOUCH_HOLD_DURATION_MS = 580;
+  const TOUCH_HOLD_JITTER_SQ = 14 * 14;
+  const TOUCH_HOLD_CONFIRM_MS = 700;
+  const TOUCH_HOLD_RING_CIRCUMFERENCE = 2 * Math.PI * 18;
+
+  function hideTouchHoldRing() {
+    if (!touchHoldRingEl) return;
+    touchHoldRingEl.hidden = true;
+    touchHoldRingEl.classList.remove('is-confirmed');
+    if (touchHoldProgressEl) {
+      touchHoldProgressEl.style.strokeDasharray = TOUCH_HOLD_RING_CIRCUMFERENCE.toFixed(2);
+      touchHoldProgressEl.style.strokeDashoffset = TOUCH_HOLD_RING_CIRCUMFERENCE.toFixed(2);
+    }
+    if (touchHoldLabelEl) {
+      touchHoldLabelEl.textContent = '';
+    }
+  }
+
+  function positionTouchHoldRing(clientX, clientY) {
+    if (!touchHoldRingEl) return;
+    const host = getHostBounds();
+    const relX = clientX - host.left;
+    const relY = clientY - host.top;
+    const marginX = 64;
+    const clampedX = Math.max(marginX, Math.min(Math.max(marginX, host.width - marginX), relX));
+    // 默认悬浮于触点正上方 58px 避开手指遮挡；贴近顶边时自动翻转至触点下方
+    const aboveY = relY - 58;
+    const finalY =
+      aboveY >= 44
+        ? aboveY
+        : Math.min(Math.max(44, host.height - 44), relY + 62);
+    touchHoldRingEl.style.left = Math.round(clampedX) + 'px';
+    touchHoldRingEl.style.top = Math.round(finalY) + 'px';
+  }
+
+  function createTouchHoldCancelController(opts) {
+    if (!opts || !opts.enabled || !touchHoldRingEl) {
+      return {
+        update: function () {},
+        cancel: function () {},
+        isTriggered: function () {
+          return false;
+        }
+      };
+    }
+
+    let triggered = false;
+    let destroyed = false;
+    let activeKind = null;
+    let activeTargetKey = '';
+    let anchorX = 0;
+    let anchorY = 0;
+    let holdStartAt = 0;
+    let rafId = 0;
+    let confirmHideTimer = 0;
+
+    function stopRaf() {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function resetPending() {
+      stopRaf();
+      activeKind = null;
+      activeTargetKey = '';
+      holdStartAt = 0;
+      if (!triggered) {
+        hideTouchHoldRing();
+      }
+    }
+
+    function tick() {
+      rafId = 0;
+      if (destroyed || triggered || !activeKind) return;
+
+      const elapsed = performance.now() - holdStartAt;
+      if (elapsed < TOUCH_HOLD_GRACE_MS) {
+        rafId = window.requestAnimationFrame(tick);
+        return;
+      }
+
+      const progress = Math.min(1, (elapsed - TOUCH_HOLD_GRACE_MS) / TOUCH_HOLD_DURATION_MS);
+      positionTouchHoldRing(anchorX, anchorY);
+      touchHoldRingEl.classList.remove('is-confirmed');
+      if (touchHoldProgressEl) {
+        touchHoldProgressEl.style.strokeDasharray = TOUCH_HOLD_RING_CIRCUMFERENCE.toFixed(2);
+        touchHoldProgressEl.style.strokeDashoffset = (
+          TOUCH_HOLD_RING_CIRCUMFERENCE *
+          (1 - progress)
+        ).toFixed(2);
+      }
+      if (touchHoldLabelEl) {
+        touchHoldLabelEl.textContent = t(
+          activeKind === 'snap' ? 'touchHoldSnapLabel' : 'touchHoldDockLabel'
+        );
+      }
+      touchHoldRingEl.hidden = false;
+
+      if (progress >= 1) {
+        triggered = true;
+        const confirmedKind = activeKind;
+        activeKind = null;
+        activeTargetKey = '';
+        touchHoldRingEl.classList.add('is-confirmed');
+        if (touchHoldProgressEl) {
+          touchHoldProgressEl.style.strokeDashoffset = '0';
+        }
+        if (touchHoldLabelEl) {
+          touchHoldLabelEl.textContent = t(
+            confirmedKind === 'snap'
+              ? 'touchHoldCanceledSnapLabel'
+              : 'touchHoldCanceledDockLabel'
+          );
+        }
+        try {
+          if (navigator && typeof navigator.vibrate === 'function') {
+            navigator.vibrate(18);
+          }
+        } catch (_) {}
+        if (confirmHideTimer) {
+          clearTimeout(confirmHideTimer);
+        }
+        confirmHideTimer = setTimeout(function () {
+          confirmHideTimer = 0;
+          hideTouchHoldRing();
+        }, TOUCH_HOLD_CONFIRM_MS);
+        if (typeof opts.onTriggered === 'function') {
+          opts.onTriggered(confirmedKind);
+        }
+        return;
+      }
+
+      rafId = window.requestAnimationFrame(tick);
+    }
+
+    return {
+      update: function (kind, targetKey, clientX, clientY) {
+        if (destroyed || triggered) return;
+        if (!kind) {
+          resetPending();
+          return;
+        }
+        const nextKey = String(targetKey || kind);
+        const dx = clientX - anchorX;
+        const dy = clientY - anchorY;
+        const needReset =
+          !activeKind ||
+          activeKind !== kind ||
+          activeTargetKey !== nextKey ||
+          dx * dx + dy * dy > TOUCH_HOLD_JITTER_SQ;
+
+        if (needReset) {
+          activeKind = kind;
+          activeTargetKey = nextKey;
+          anchorX = clientX;
+          anchorY = clientY;
+          holdStartAt = performance.now();
+          hideTouchHoldRing();
+          stopRaf();
+          rafId = window.requestAnimationFrame(tick);
+        } else if (!rafId) {
+          rafId = window.requestAnimationFrame(tick);
+        }
+      },
+      cancel: function () {
+        destroyed = true;
+        stopRaf();
+        if (confirmHideTimer) {
+          clearTimeout(confirmHideTimer);
+          confirmHideTimer = 0;
+        }
+        hideTouchHoldRing();
+      },
+      isTriggered: function () {
+        return triggered;
+      }
+    };
   }
 
   function showDetachGhost(state) {
@@ -2465,6 +2684,9 @@
     }
 
     const onMove = function (moveEv) {
+      if (typeof pointerId === 'number' && typeof moveEv.pointerId === 'number' && moveEv.pointerId !== pointerId) {
+        return;
+      }
       const dx = moveEv.clientX - startClientX;
       const dy = moveEv.clientY - startClientY;
       const host = getHostBounds();
@@ -2500,7 +2722,10 @@
       });
     };
 
-    const onUp = function () {
+    const onUp = function (upEv) {
+      if (upEv && typeof pointerId === 'number' && typeof upEv.pointerId === 'number' && upEv.pointerId !== pointerId) {
+        return;
+      }
       window.removeEventListener('pointermove', onMove, true);
       window.removeEventListener('pointerup', onUp, true);
       window.removeEventListener('pointercancel', onUp, true);
@@ -2596,13 +2821,28 @@
     const wasSnappedOrMax = Boolean(frame.snapZone || frame.maximized);
     let hasUnsnapped = !wasSnappedOrMax;
     let hasMovedEnough = Boolean(gestureOpts && gestureOpts.alreadyMoved);
-    let suppressDockSnap = Boolean(ev && ev.shiftKey);
+    const activePointerId = typeof ev.pointerId === 'number' ? ev.pointerId : null;
+    const isTouchDrag = Boolean(ev && ev.pointerType && ev.pointerType !== 'mouse');
+    let shiftHeld = Boolean(ev && ev.shiftKey);
+    let touchSuppressLocked = false;
     let activeSnapZone = null;
     let activeDockDrop = null;
     let finished = false;
 
     const singlePaneIds = DockTree ? DockTree.collectPanelIds(frame.tree) : [];
     const canDockWholeFrame = singlePaneIds.length === 1;
+
+    function isDockSnapSuppressed() {
+      return Boolean(shiftHeld || touchSuppressLocked);
+    }
+
+    const touchHoldCtrl = createTouchHoldCancelController({
+      enabled: isTouchDrag,
+      onTriggered: function () {
+        touchSuppressLocked = true;
+        refreshPreviews(lastClientX, lastClientY);
+      }
+    });
 
     beginGlobalDragShield('window-move', 'move');
 
@@ -2621,11 +2861,12 @@
     }
 
     function refreshPreviews(parentX, parentY) {
-      if (suppressDockSnap || !hasMovedEnough) {
+      if (isDockSnapSuppressed() || !hasMovedEnough) {
         activeSnapZone = null;
         activeDockDrop = null;
         showSnapPreview(null);
         showDockPreview(null);
+        touchHoldCtrl.update(null, '', parentX, parentY);
         return;
       }
 
@@ -2633,7 +2874,8 @@
       if (activeSnapZone) {
         activeDockDrop = null;
         showDockPreview(null);
-        showSnapPreview(activeSnapZone);
+        showSnapPreview(activeSnapZone, isTouchDrag);
+        touchHoldCtrl.update('snap', 'snap:' + activeSnapZone.name, parentX, parentY);
       } else if (canDockWholeFrame) {
         showSnapPreview(null);
         activeDockDrop = findDockTargetAtPoint(
@@ -2642,18 +2884,29 @@
           frame.id,
           singlePaneIds[0]
         );
-        showDockPreview(activeDockDrop);
+        showDockPreview(activeDockDrop, isTouchDrag);
+        if (activeDockDrop) {
+          touchHoldCtrl.update(
+            'dock',
+            'dock:' + activeDockDrop.targetPanelId + ':' + activeDockDrop.side,
+            parentX,
+            parentY
+          );
+        } else {
+          touchHoldCtrl.update(null, '', parentX, parentY);
+        }
       } else {
         activeDockDrop = null;
         showDockPreview(null);
         showSnapPreview(null);
+        touchHoldCtrl.update(null, '', parentX, parentY);
       }
     }
 
-    function applyMoveAt(parentX, parentY, shiftHeld) {
+    function applyMoveAt(parentX, parentY, nextShiftHeld) {
       lastClientX = parentX;
       lastClientY = parentY;
-      suppressDockSnap = Boolean(shiftHeld);
+      shiftHeld = Boolean(nextShiftHeld);
 
       const dx = parentX - startClientX;
       const dy = parentY - startClientY;
@@ -2708,7 +2961,10 @@
 
     const onMove = function (moveEv) {
       if (finished) return;
-      if (typeof moveEv.buttons === 'number' && (moveEv.buttons & 1) === 0) {
+      if (activePointerId !== null && typeof moveEv.pointerId === 'number' && moveEv.pointerId !== activePointerId) {
+        return;
+      }
+      if (!isTouchDrag && typeof moveEv.buttons === 'number' && (moveEv.buttons & 1) === 0) {
         onUp();
         return;
       }
@@ -2718,15 +2974,18 @@
 
     const onKeyChange = function (keyEv) {
       if (finished) return;
-      const nextSuppress = Boolean(keyEv.shiftKey);
-      if (nextSuppress !== suppressDockSnap) {
-        suppressDockSnap = nextSuppress;
+      const nextShift = Boolean(keyEv.shiftKey);
+      if (nextShift !== shiftHeld) {
+        shiftHeld = nextShift;
         refreshPreviews(lastClientX, lastClientY);
       }
     };
 
-    const onUp = function () {
+    const onUp = function (upEv) {
       if (finished) return;
+      if (upEv && activePointerId !== null && typeof upEv.pointerId === 'number' && upEv.pointerId !== activePointerId) {
+        return;
+      }
       finished = true;
 
       window.removeEventListener('pointermove', onMove, true);
@@ -2741,11 +3000,13 @@
         } catch (_) {}
       }
 
+      touchHoldCtrl.cancel();
       showSnapPreview(null);
       showDockPreview(null);
       endGlobalDragShield('window-move');
 
-      if (!suppressDockSnap && activeDockDrop && canDockWholeFrame) {
+      const suppressed = isDockSnapSuppressed();
+      if (!suppressed && activeDockDrop && canDockWholeFrame) {
         dockPaneIntoTarget(
           singlePaneIds[0],
           activeDockDrop.targetPanelId,
@@ -2755,7 +3016,7 @@
         return;
       }
 
-      if (!suppressDockSnap && activeSnapZone) {
+      if (!suppressed && activeSnapZone) {
         frame.freeBox = {
           left: baseBox.left,
           top: baseBox.top,
@@ -2786,7 +3047,7 @@
     }
 
     if (isHandoff && hasMovedEnough) {
-      applyMoveAt(lastClientX, lastClientY, suppressDockSnap);
+      applyMoveAt(lastClientX, lastClientY, shiftHeld);
     }
   }
 
@@ -2812,9 +3073,24 @@
     let lastClientY = startClientY;
     let dragged = false;
     let finished = false;
-    let suppressDockSnap = Boolean(ev.shiftKey);
+    const activePointerId = typeof ev.pointerId === 'number' ? ev.pointerId : null;
+    const isTouchDrag = Boolean(ev && ev.pointerType && ev.pointerType !== 'mouse');
+    let shiftHeld = Boolean(ev.shiftKey);
+    let touchSuppressLocked = false;
     let activeDockDrop = null;
     let activeSnapZone = null;
+
+    function isDockSnapSuppressed() {
+      return Boolean(shiftHeld || touchSuppressLocked);
+    }
+
+    const touchHoldCtrl = createTouchHoldCancelController({
+      enabled: isTouchDrag,
+      onTriggered: function () {
+        touchSuppressLocked = true;
+        refreshDetachPreviews(lastClientX, lastClientY);
+      }
+    });
 
     const initialPaneRect = pane.contentEl.getBoundingClientRect();
     const initialHost = getHostBounds();
@@ -2871,11 +3147,12 @@
       if (!dragged) return;
       const host = getHostBounds();
 
-      if (suppressDockSnap) {
+      if (isDockSnapSuppressed()) {
         activeDockDrop = null;
         activeSnapZone = null;
         showDockPreview(null);
         showSnapPreview(null);
+        touchHoldCtrl.update(null, '', clientX, clientY);
         const dropBox = computeDetachDropBox(clientX, clientY);
         showDetachGhost({
           compact: false,
@@ -2893,7 +3170,8 @@
       if (activeSnapZone) {
         activeDockDrop = null;
         showDockPreview(null);
-        showSnapPreview(activeSnapZone);
+        showSnapPreview(activeSnapZone, isTouchDrag);
+        touchHoldCtrl.update('snap', 'snap:' + activeSnapZone.name, clientX, clientY);
         showDetachGhost({
           compact: true,
           title: ghostTitle,
@@ -2905,8 +3183,14 @@
 
       showSnapPreview(null);
       activeDockDrop = findDockTargetAtPoint(clientX, clientY, null, pane.id);
-      showDockPreview(activeDockDrop);
+      showDockPreview(activeDockDrop, isTouchDrag);
       if (activeDockDrop) {
+        touchHoldCtrl.update(
+          'dock',
+          'dock:' + activeDockDrop.targetPanelId + ':' + activeDockDrop.side,
+          clientX,
+          clientY
+        );
         showDetachGhost({
           compact: true,
           title: ghostTitle,
@@ -2914,6 +3198,7 @@
           top: Math.max(8, Math.min(host.height - 34, clientY - host.top + 14))
         });
       } else {
+        touchHoldCtrl.update(null, '', clientX, clientY);
         const dropBox = computeDetachDropBox(clientX, clientY);
         showDetachGhost({
           compact: false,
@@ -2929,13 +3214,16 @@
 
     const onMove = function (moveEv) {
       if (finished) return;
-      if (typeof moveEv.buttons === 'number' && (moveEv.buttons & 1) === 0) {
+      if (activePointerId !== null && typeof moveEv.pointerId === 'number' && moveEv.pointerId !== activePointerId) {
+        return;
+      }
+      if (!isTouchDrag && typeof moveEv.buttons === 'number' && (moveEv.buttons & 1) === 0) {
         onUp(moveEv);
         return;
       }
       lastClientX = moveEv.clientX;
       lastClientY = moveEv.clientY;
-      suppressDockSnap = Boolean(moveEv.shiftKey);
+      shiftHeld = Boolean(moveEv.shiftKey);
 
       const dx = moveEv.clientX - startClientX;
       const dy = moveEv.clientY - startClientY;
@@ -2951,15 +3239,18 @@
 
     const onKeyChange = function (keyEv) {
       if (finished) return;
-      const nextSuppress = Boolean(keyEv.shiftKey);
-      if (nextSuppress !== suppressDockSnap) {
-        suppressDockSnap = nextSuppress;
+      const nextShift = Boolean(keyEv.shiftKey);
+      if (nextShift !== shiftHeld) {
+        shiftHeld = nextShift;
         refreshDetachPreviews(lastClientX, lastClientY);
       }
     };
 
     const onUp = function (upEv) {
       if (finished) return;
+      if (upEv && activePointerId !== null && typeof upEv.pointerId === 'number' && upEv.pointerId !== activePointerId) {
+        return;
+      }
       finished = true;
 
       window.removeEventListener('pointermove', onMove, true);
@@ -2967,6 +3258,7 @@
       window.removeEventListener('pointercancel', onUp, true);
       detachPaneKeys();
 
+      touchHoldCtrl.cancel();
       showDockPreview(null);
       showSnapPreview(null);
       showDetachGhost(null);
@@ -2983,12 +3275,13 @@
         return;
       }
 
-      if (!suppressDockSnap && activeDockDrop) {
+      const suppressed = isDockSnapSuppressed();
+      if (!suppressed && activeDockDrop) {
         dockPaneIntoTarget(pane.id, activeDockDrop.targetPanelId, activeDockDrop.side, 0.5);
         return;
       }
 
-      if (!suppressDockSnap && activeSnapZone) {
+      if (!suppressed && activeSnapZone) {
         detachPaneToNewFrame(pane.id, activeSnapZone, { snapZone: activeSnapZone.name });
         return;
       }
@@ -3024,10 +3317,14 @@
     const totalSize = isHorizontal ? branchRect.width : branchRect.height;
     if (totalSize < 40) return;
 
+    const activePointerId = typeof ev.pointerId === 'number' ? ev.pointerId : null;
     sashEl.classList.add('is-dragging');
     beginGlobalDragShield('split-sash', isHorizontal ? 'ew-resize' : 'ns-resize');
 
     const onMove = function (moveEv) {
+      if (activePointerId !== null && typeof moveEv.pointerId === 'number' && moveEv.pointerId !== activePointerId) {
+        return;
+      }
       const pos = isHorizontal
         ? moveEv.clientX - branchRect.left
         : moveEv.clientY - branchRect.top;
@@ -3036,7 +3333,10 @@
       slotFirstEl.style.flexBasis = (nextRatio * 100).toFixed(3) + '%';
     };
 
-    const onUp = function () {
+    const onUp = function (upEv) {
+      if (upEv && activePointerId !== null && typeof upEv.pointerId === 'number' && upEv.pointerId !== activePointerId) {
+        return;
+      }
       window.removeEventListener('pointermove', onMove, true);
       window.removeEventListener('pointerup', onUp, true);
       window.removeEventListener('pointercancel', onUp, true);
@@ -3589,6 +3889,12 @@
 
           const kind = classifyIframeDragCandidate(cw, ev);
           if (!kind) return;
+          // 触屏下禁用正文留白（以及已显露常驻窄标题栏时的子页面内）拖拽劫持，避免与内容滑动滚动打架
+          if (ev.pointerType && ev.pointerType !== 'mouse') {
+            if (kind === 'blank' || showSlimTitlebar || isCoarsePointerDevice()) {
+              return;
+            }
+          }
 
           const ir0 = iframe.getBoundingClientRect();
           const startParentX = ir0.left + ev.clientX;
