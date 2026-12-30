@@ -31,13 +31,14 @@
 ============================================================
 【阶段 2：按需披露规范后再编码】
 ============================================================
-一、6 条永驻硬红线（所有分支通用）
+一、7 条永驻硬红线（所有分支通用）
 1. 单向协议：禁止硬编码其他第三方 Mod 的 packageId、localStorage 键名或私有 JS 全局函数名。
 2. 零硬依赖：禁止在 .csproj 引用 Omniscreen.dll（C# 调用仅限运行时反射）；About.xml 禁止将 Longifolene.Omniscreen 设为强依赖（modDependencies），仅可选加 loadAfter。
 3. 媒体规范：禁止在 JSON / SSE 文本中嵌入大体积 Base64 图片（data:image/...）。
 4. 独立降级与零破坏：脱离 OmniScreen 或独立浏览器打开时零报错；不破坏现有功能、路由与已有 panels.json 条目（增量追加）。
 5. Fail-Loud 诊断：禁止空 catch 吞掉 HTTP 4xx/5xx，禁止用总线心跳覆盖 HTTP 失败提示；关键字段缺失（undefined）时在 console.warn 输出实际键名并给出可见提示。
-6. 渲染保真与媒体全分支审计：移植游戏内 C# 窗口时以最终渲染代码（DoWindowContents / *Renderer 实际传给 GUI.color / Widgets.Label / GUI.DrawTexture / PortraitsCache.Get 的值）为准，勿盲信数据类同名字段；**必须追完每一处图片/贴图/肖像加载器（本地磁盘图、Unity Textures 路径、远程 http(s):// 预览图、小人肖像）的所有分支，严禁把非空 texPath/imageUrl/portrait 静默过滤为空（例如用 `!StartsWith("http")` 丢弃远程安利横幅）**；复杂多子视图窗口先做完核心主视图并确认无误后再增量扩展。
+6. 渲染保真与媒体全分支审计：移植游戏内 C# 窗口时以最终渲染代码（DoWindowContents / *Renderer 实际传给 GUI.color / Widgets.Label / GUI.DrawTexture / PortraitsCache.Get 的值）为准，勿盲信数据类同名字段；**必须追完每一处图片/贴图/肖像加载器（本地磁盘图、Unity Textures 路径、远程 http(s):// 预览图、小人肖像）的所有分支，严禁把非空 texPath/imageUrl/portrait 静默过滤为空（例如用 `!StartsWith("http")` 丢弃远程安利横幅）**；按钮 `:hover` 必须成对使用 `var(--btn-bg-hover)` 与 `var(--btn-text-hover, var(--btn-text))`（主按钮对应 `--btn-primary-bg-hover` / `--btn-primary-text-hover`）以兼容反色主题；复杂多子视图窗口先做完核心主视图并确认无误后再增量扩展。
+7. 脱离游戏内窗口保活：玩家使用 OmniScreen 副屏时通常会**隐藏/关闭游戏内原窗口**！必须排查目标 Mod 是否把数据生成、定时推进或缓存刷新绑定在 `Window.DoWindowContents` 或 `Find.WindowStack.IsOpen<T>()` 门控上；若是，必须通过副屏活跃租约（WebUI Lease / `GameComponentTick` 或按需刷新）保证**游戏内窗口隐藏后副屏依然持续更新**，并在阶段 4 汇报中明确确认这一点。
 
 二、渐进式按需阅读（确认分支后，只读本次用得到的 `<DevKit>/Docs/INTEGRATION_GUIDE.md` 章节）
 - 涉及任何声明式配置（panels.json、零 C# 静态面板 panels/<id>/、themes/<id>.json、adapters/<panelId>.css、assets/）→ 必读 `Tier L0`
@@ -66,6 +67,6 @@
 ============================================================
 1. 范围确认：改动/新增的文件与目标窗口清单（确认未触碰清单外窗口）。
 2. 自动检验结果：贴出 verify-adaptation.mjs 的原始 Summary 行与实际跑通的 Gate 层级（跑了 Gate 3 则附审图结论）。
-3. 功能验证矩阵：明列哪些 GET 接口已真机跑通、每一类游戏内图片/肖像来源的映射状态（若有主动省略项必须明示原因），以及哪些写操作（POST/PUT/DELETE，见 WRITE_ENDPOINTS_INVENTORY）或受限门禁需进游戏顺手点测。
+3. 功能验证矩阵：明列哪些 GET 接口已真机跑通、每一类游戏内图片/肖像来源的映射状态（若有主动省略项必须明示原因）、**隐藏游戏内原窗口后数据是否仍能持续更新的核查结论**，以及哪些写操作（POST/PUT/DELETE，见 WRITE_ENDPOINTS_INVENTORY）或受限门禁需进游戏顺手点测。
 4. 临时副本清理提醒：若检测到 `<TargetRoot>/DevKit/` 是临时拷入的副本，明确提醒我在提交 Git 或上传创意工坊前删除它。
 ```

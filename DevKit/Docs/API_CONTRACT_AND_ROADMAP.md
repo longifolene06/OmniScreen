@@ -53,7 +53,7 @@
 | 样式注入节点 | `<style id="omniscreen-injected-theme">`（外壳注入）/ `<style id="omniscreen-sdk-theme">`（SDK 兜底） | 同源子 `iframe` `head` | 按窗口 `styleInject` 开关控制；保护自定义画布 |
 | DOM 属性 | `<html data-theme="<id>" data-color-scheme="dark\|light" data-omni-visibility="visible\|minimized\|hidden" data-omni-docked="true\|false" data-omni-dock-mode="standalone\|split\|tab">` | OmniScreen / `bridge.js` | 统一主题、可见性与拼接态钩子 |
 | 内嵌精简类名 | `document.body.classList.add('embedded-mode')` | OmniScreen / `bridge.js` | 通知子页面隐藏冗余外框与独立小窗按钮 |
-| CSS 语义变量 | 32 个标准变量：`--bg-primary` / `--bg-header` / `--bg-secondary` / `--bg-card` / `--bg-canvas` / `--bg-log` / `--bg-tertiary` / `--border-*` / `--text-*` / `--brand*` / `--green` / `--yellow` / `--red` / `--btn-*` / `--radius-*` | 共同约定 | 见 [INTEGRATION_GUIDE.md](./INTEGRATION_GUIDE.md) 完整表 |
+| CSS 语义变量 | 34 个标准变量：`--bg-primary` / `--bg-header` / `--bg-secondary` / `--bg-card` / `--bg-canvas` / `--bg-log` / `--bg-tertiary` / `--border-*` / `--text-*` / `--brand*` / `--green` / `--yellow` / `--red` / `--btn-bg*` / `--btn-border*` / `--btn-text` / `--btn-text-hover` / `--btn-primary-*`（含 `--btn-primary-text-hover`） / `--radius-*`；后端与前端自动对所有内置及第三方主题执行悬停文字 WCAG ≥ 4.5:1 守卫，并支持 `data-omni-btn="normal\|primary\|plain"`（未标注时 `bridge.js` 自动按背景色识别填充按钮，自动继承 RimWorld 45° 斜切、Monolyn 极性反色与 `ingame-live` 九宫格贴图） | 共同约定 | 见 [INTEGRATION_GUIDE.md](./INTEGRATION_GUIDE.md) 完整表 |
 
 ### 1.3 历史定向特判（Legacy — 仅针对 RimTalk，禁止再新增此类耦合）
 

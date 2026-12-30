@@ -495,7 +495,114 @@ namespace Omniscreen
                 cssUrl = input.cssUrl
             };
 
+            EnsureHoverContrastTokens(clone.tokens);
             return clone;
+        }
+
+        /// <summary>
+        /// 通用 WCAG 悬停文字对比度守卫：
+        /// 对所有内置与第三方 Mod 主题自动补齐并校正 --btn-text-hover 与 --btn-primary-text-hover，
+        /// 彻底杜绝高反差/极性反色主题（如 Monolyn 或未来第三方主题）悬停时出现白底白字或黑底黑字。
+        /// </summary>
+        private static void EnsureHoverContrastTokens(Dictionary<string, string> tokens)
+        {
+            if (tokens == null)
+                return;
+
+            EnsureHoverTextPair(tokens, "--btn-bg-hover", "--btn-text", "--btn-text-hover");
+            EnsureHoverTextPair(tokens, "--btn-primary-bg-hover", "--btn-primary-text", "--btn-primary-text-hover");
+        }
+
+        private static void EnsureHoverTextPair(Dictionary<string, string> tokens, string bgKey, string baseTextKey, string hoverTextKey)
+        {
+            if (!tokens.TryGetValue(bgKey, out string bgRaw) || !TryParseHexOrRgb(bgRaw, out double bgR, out double bgG, out double bgB))
+                return;
+
+            string candidateRaw = null;
+            if (tokens.TryGetValue(hoverTextKey, out string explicitHover) && !string.IsNullOrWhiteSpace(explicitHover))
+            {
+                candidateRaw = explicitHover.Trim();
+            }
+            else if (tokens.TryGetValue(baseTextKey, out string baseText) && !string.IsNullOrWhiteSpace(baseText))
+            {
+                candidateRaw = baseText.Trim();
+            }
+
+            double bgLum = RelativeLuminance(bgR, bgG, bgB);
+            if (!string.IsNullOrEmpty(candidateRaw) && TryParseHexOrRgb(candidateRaw, out double fgR, out double fgG, out double fgB))
+            {
+                double fgLum = RelativeLuminance(fgR, fgG, fgB);
+                double ratio = (Math.Max(bgLum, fgLum) + 0.05) / (Math.Min(bgLum, fgLum) + 0.05);
+                if (ratio >= 4.5)
+                {
+                    tokens[hoverTextKey] = candidateRaw;
+                    return;
+                }
+            }
+
+            // 对比度不足 4.5:1（例如白底配白字）时自动反色为高对比安全前景色
+            tokens[hoverTextKey] = bgLum > 0.36 ? "#050507" : "#f5f5f5";
+        }
+
+        private static bool TryParseHexOrRgb(string raw, out double r, out double g, out double b)
+        {
+            r = g = b = 0;
+            if (string.IsNullOrWhiteSpace(raw))
+                return false;
+
+            string s = raw.Trim();
+            if (s[0] == '#')
+            {
+                string hex = s.Substring(1);
+                if (hex.Length == 3)
+                {
+                    if (int.TryParse(new string(hex[0], 2), System.Globalization.NumberStyles.HexNumber, null, out int ri) &&
+                        int.TryParse(new string(hex[1], 2), System.Globalization.NumberStyles.HexNumber, null, out int gi) &&
+                        int.TryParse(new string(hex[2], 2), System.Globalization.NumberStyles.HexNumber, null, out int bi))
+                    {
+                        r = ri; g = gi; b = bi;
+                        return true;
+                    }
+                    return false;
+                }
+                if (hex.Length == 6)
+                {
+                    if (int.TryParse(hex.Substring(0, 2), System.Globalization.NumberStyles.HexNumber, null, out int ri) &&
+                        int.TryParse(hex.Substring(2, 2), System.Globalization.NumberStyles.HexNumber, null, out int gi) &&
+                        int.TryParse(hex.Substring(4, 2), System.Globalization.NumberStyles.HexNumber, null, out int bi))
+                    {
+                        r = ri; g = gi; b = bi;
+                        return true;
+                    }
+                    return false;
+                }
+                return false;
+            }
+
+            if (s.StartsWith("rgb(", StringComparison.OrdinalIgnoreCase) && s.EndsWith(")", StringComparison.Ordinal))
+            {
+                string inner = s.Substring(4, s.Length - 5);
+                string[] parts = inner.Split(',');
+                if (parts.Length == 3 &&
+                    double.TryParse(parts[0].Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out r) &&
+                    double.TryParse(parts[1].Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out g) &&
+                    double.TryParse(parts[2].Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out b))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static double RelativeLuminance(double r, double g, double b)
+        {
+            double Linearize(double v)
+            {
+                double c = Math.Max(0, Math.Min(255, v)) / 255.0;
+                return c <= 0.03928 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+            }
+            return 0.2126 * Linearize(r) + 0.7152 * Linearize(g) + 0.0722 * Linearize(b);
         }
 
         private static ThemeManifest CloneManifest(ThemeManifest src)
@@ -522,6 +629,7 @@ namespace Omniscreen
             };
 
             EnrichSourceModMeta(clone);
+            EnsureHoverContrastTokens(clone.tokens);
             return clone;
         }
 
@@ -657,9 +765,92 @@ namespace Omniscreen
         {
             manifest.isBuiltin = true;
             manifest.sourceMod = "OmniScreen";
+            EnsureHoverContrastTokens(manifest.tokens);
             BuiltinThemes.Add(manifest);
             BuiltinIds.Add(manifest.id);
         }
+
+        private const string RimWorldBuiltinButtonCss =
+@"[data-theme=""rimworld""] :is([data-omni-btn=""normal""], [data-omni-btn-auto=""normal""]) {
+  background: #6a512e !important;
+  border-style: solid !important;
+  border-width: 2px !important;
+  border-top-color: #7d6133 !important;
+  border-right-color: #7d6133 !important;
+  border-bottom-color: #4f3d21 !important;
+  border-left-color: #4e3c21 !important;
+  border-radius: 0 !important;
+  box-shadow: 0 0 0 1px #010101 !important;
+  color: #f2eee6 !important;
+  font-weight: 400;
+}
+[data-theme=""rimworld""] :is([data-omni-btn=""normal""], [data-omni-btn-auto=""normal""]):hover:not(:disabled) {
+  background: #7a5e36 !important;
+  border-top-color: #92723e !important;
+  border-right-color: #92723e !important;
+  border-bottom-color: #5c4625 !important;
+  border-left-color: #5b4525 !important;
+  color: #fff8e6 !important;
+}
+[data-theme=""rimworld""] :is([data-omni-btn=""normal""], [data-omni-btn-auto=""normal""]):active:not(:disabled) {
+  background: #5f4828 !important;
+  border-top-color: #4f3d21 !important;
+  border-right-color: #4f3d21 !important;
+  border-bottom-color: #7d6133 !important;
+  border-left-color: #7d6133 !important;
+  transform: none !important;
+}
+[data-theme=""rimworld""] :is([data-omni-btn=""primary""], [data-omni-btn-auto=""primary""]) {
+  background: #846537 !important;
+  border-style: solid !important;
+  border-width: 2px !important;
+  border-top-color: #a17d45 !important;
+  border-right-color: #a17d45 !important;
+  border-bottom-color: #594322 !important;
+  border-left-color: #584221 !important;
+  border-radius: 0 !important;
+  box-shadow: 0 0 0 1px #010101 !important;
+  color: #fff8e6 !important;
+}
+[data-theme=""rimworld""] :is([data-omni-btn=""primary""], [data-omni-btn-auto=""primary""]):hover:not(:disabled) {
+  background: #967340 !important;
+  border-top-color: #b38c4e !important;
+  border-right-color: #b38c4e !important;
+  border-bottom-color: #664d27 !important;
+  border-left-color: #654c26 !important;
+  color: #ffffff !important;
+}
+[data-theme=""rimworld""] :is([data-omni-btn=""primary""], [data-omni-btn-auto=""primary""]):active:not(:disabled) {
+  background: #6e542e !important;
+  border-top-color: #594322 !important;
+  border-right-color: #594322 !important;
+  border-bottom-color: #a17d45 !important;
+  border-left-color: #a17d45 !important;
+  transform: none !important;
+}";
+
+        private const string MonolynBuiltinButtonCss =
+@"[data-theme=""monolyn""] :is([data-omni-btn=""normal""], [data-omni-btn-auto=""normal""]):hover:not(:disabled) {
+  background-color: var(--btn-bg-hover, #ffffff) !important;
+  border-color: var(--btn-border-hover, #ffffff) !important;
+  color: var(--btn-text-hover, #050507) !important;
+}
+[data-theme=""monolyn""] :is([data-omni-btn=""primary""], [data-omni-btn-auto=""primary""]) {
+  background-color: var(--btn-primary-bg, #ffffff) !important;
+  border-color: var(--btn-primary-border, #ffffff) !important;
+  color: var(--btn-primary-text, #050507) !important;
+}
+[data-theme=""monolyn""] :is([data-omni-btn=""primary""], [data-omni-btn-auto=""primary""]):hover:not(:disabled) {
+  background-color: var(--btn-primary-bg-hover, #dfe3ea) !important;
+  border-color: var(--btn-primary-border, #ffffff) !important;
+  color: var(--btn-primary-text-hover, #050507) !important;
+}";
+
+        private const string CyberpunkBuiltinButtonCss =
+@"[data-theme=""cyberpunk""] :is([data-omni-btn=""primary""], [data-omni-btn-auto=""primary""]) {
+  border-radius: 0 !important;
+  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
+}";
 
         private static void InitializeBuiltins()
         {
@@ -705,15 +896,18 @@ namespace Omniscreen
                     { "--btn-border", "#4f3d21" },
                     { "--btn-border-hover", "#92723e" },
                     { "--btn-text", "#f2eee6" },
-                    { "--btn-primary-bg", "#735832" },
-                    { "--btn-primary-bg-hover", "#84663a" },
-                    { "--btn-primary-border", "#554122" },
-                    { "--btn-primary-text", "#fbf5e6" },
+                    { "--btn-text-hover", "#fff8e6" },
+                    { "--btn-primary-bg", "#846537" },
+                    { "--btn-primary-bg-hover", "#967340" },
+                    { "--btn-primary-border", "#594322" },
+                    { "--btn-primary-text", "#fff8e6" },
+                    { "--btn-primary-text-hover", "#ffffff" },
                     { "--radius-btn", "0px" },
                     { "--radius-panel", "1px" },
                     { "--radius-badge", "1px" },
                     { "--radius-card", "1px" }
-                }
+                },
+                extraCss = RimWorldBuiltinButtonCss
             });
 
             // 2. discord
@@ -811,15 +1005,18 @@ namespace Omniscreen
                     { "--btn-border", "rgba(255, 255, 255, 0.65)" },
                     { "--btn-border-hover", "#ffffff" },
                     { "--btn-text", "#ffffff" },
+                    { "--btn-text-hover", "#050507" },
                     { "--btn-primary-bg", "#ffffff" },
                     { "--btn-primary-bg-hover", "#dfe3ea" },
                     { "--btn-primary-border", "#ffffff" },
                     { "--btn-primary-text", "#050507" },
+                    { "--btn-primary-text-hover", "#050507" },
                     { "--radius-btn", "0px" },
                     { "--radius-panel", "0px" },
                     { "--radius-badge", "0px" },
                     { "--radius-card", "0px" }
-                }
+                },
+                extraCss = MonolynBuiltinButtonCss
             });
 
             // 4. cyberpunk
@@ -869,11 +1066,13 @@ namespace Omniscreen
                     { "--btn-primary-bg-hover", "#fff338" },
                     { "--btn-primary-border", "#f3e600" },
                     { "--btn-primary-text", "#090a0d" },
+                    { "--btn-primary-text-hover", "#090a0d" },
                     { "--radius-btn", "0px" },
                     { "--radius-panel", "0px" },
                     { "--radius-badge", "0px" },
                     { "--radius-card", "0px" }
-                }
+                },
+                extraCss = CyberpunkBuiltinButtonCss
             });
 
             // 5. ratkin

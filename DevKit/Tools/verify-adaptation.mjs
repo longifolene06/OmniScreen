@@ -487,20 +487,24 @@ function runGate1(modRoot) {
             record('Gate1', 'PASS', 'THEME_TOKENS', `${tf} defines all 32 standard CSS semantic tokens`);
           }
 
-          // WCAG 2.1 contrast checks
+          // WCAG 2.1 contrast checks (including hover polarity safety for --btn-bg-hover & --btn-primary-bg-hover)
+          const effectiveHoverText = tokens['--btn-text-hover'] || tokens['--btn-text'];
+          const effectivePriHoverText = tokens['--btn-primary-text-hover'] || tokens['--btn-primary-text'];
           const pairs = [
-            ['--text-normal', '--bg-primary', 4.5, 'FAIL'],
-            ['--text-normal', '--bg-secondary', 4.5, 'FAIL'],
-            ['--text-header', '--bg-header', 4.5, 'FAIL'],
-            ['--text-muted', '--bg-primary', 4.5, 'FAIL'],
-            ['--text-muted', '--bg-secondary', 4.5, 'FAIL'],
-            ['--btn-text', '--btn-bg', 4.5, 'WARN'],
-            ['--btn-primary-text', '--btn-primary-bg', 4.5, 'WARN'],
-            ['--brand-text', '--brand', 4.5, 'WARN']
+            ['--text-normal', tokens['--text-normal'], '--bg-primary', tokens['--bg-primary'], 4.5, 'FAIL'],
+            ['--text-normal', tokens['--text-normal'], '--bg-secondary', tokens['--bg-secondary'], 4.5, 'FAIL'],
+            ['--text-header', tokens['--text-header'], '--bg-header', tokens['--bg-header'], 4.5, 'FAIL'],
+            ['--text-muted', tokens['--text-muted'], '--bg-primary', tokens['--bg-primary'], 4.5, 'FAIL'],
+            ['--text-muted', tokens['--text-muted'], '--bg-secondary', tokens['--bg-secondary'], 4.5, 'FAIL'],
+            ['--btn-text', tokens['--btn-text'], '--btn-bg', tokens['--btn-bg'], 4.5, 'WARN'],
+            [tokens['--btn-text-hover'] ? '--btn-text-hover' : '--btn-text(hover)', effectiveHoverText, '--btn-bg-hover', tokens['--btn-bg-hover'], 4.5, 'FAIL'],
+            ['--btn-primary-text', tokens['--btn-primary-text'], '--btn-primary-bg', tokens['--btn-primary-bg'], 4.5, 'WARN'],
+            [tokens['--btn-primary-text-hover'] ? '--btn-primary-text-hover' : '--btn-primary-text(hover)', effectivePriHoverText, '--btn-primary-bg-hover', tokens['--btn-primary-bg-hover'], 4.5, 'FAIL'],
+            ['--brand-text', tokens['--brand-text'], '--brand', tokens['--brand'], 4.5, 'WARN']
           ];
           const contrastIssues = [];
-          for (const [fgK, bgK, minRatio, sev] of pairs) {
-            const ratio = contrastRatio(tokens[fgK], tokens[bgK]);
+          for (const [fgK, fgV, bgK, bgV, minRatio, sev] of pairs) {
+            const ratio = contrastRatio(fgV, bgV);
             if (ratio !== null && ratio < minRatio) {
               contrastIssues.push({ fgK, bgK, ratio: ratio.toFixed(2), minRatio, sev });
             }
@@ -638,6 +642,16 @@ function runGate1(modRoot) {
             'In-game renderers (e.g. UnityWebRequest remote banners/Steam UGC previews) often store http(s):// URLs in texPath. Pass safe http(s):// URLs through to <img referrerpolicy="no-referrer"> or proxy them instead of silently dropping them to empty strings.'
           );
         }
+      }
+
+      if (/\bWindowStack\.IsOpen\b|\bDoWindowContents\b/.test(text)) {
+        record(
+          'Gate1',
+          'WARN',
+          'CS_WINDOW_VISIBILITY_GATE',
+          `${rel} references WindowStack.IsOpen / DoWindowContents; verify data keeps updating when the in-game window is closed/hidden!`,
+          'OmniScreen users typically hide the in-game window while viewing the second screen. Use a WebUI activity lease or GameComponentTick so updates do not stall.'
+        );
       }
     }
 
@@ -802,6 +816,18 @@ function runGate1(modRoot) {
     if (/\.embedded-mode\b/.test(text)) hasEmbeddedCss = true;
     if (/data:image\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]{2048,}/i.test(text)) {
       record('Gate1', 'FAIL', 'CSS_BASE64', `${rel} embeds a large Base64 image blob.`);
+    }
+    // Check if :hover sets var(--btn-bg-hover) without pairing a foreground color declaration (polarity-flip contrast risk)
+    const hoverBlocks = text.match(/:hover[^{]*\{[^}]*var\(--btn-bg-hover[^}]*\}/g) || [];
+    const missingHoverColor = hoverBlocks.filter((blk) => !/(?:^|[;{\s])color\s*:/.test(blk));
+    if (missingHoverColor.length > 0) {
+      record(
+        'Gate1',
+        'WARN',
+        'CSS_HOVER_MISSING_TEXT_TOKEN',
+        `${rel} has ${missingHoverColor.length} :hover block(s) using var(--btn-bg-hover) without setting color: var(--btn-text-hover, var(--btn-text))`,
+        'Polarity-flip themes (e.g. Monolyn or custom third-party dark/light hover themes) can turn white-on-white unless hover background and text color are paired.'
+      );
     }
   }
   if (cssFiles.length > 0 && !hasEmbeddedCss) {

@@ -63,12 +63,14 @@
   --btn-border: #4f3d21;
   --btn-border-hover: #92723e;
   --btn-text: #f2eee6;
+  --btn-text-hover: #fff8e6;
   --btn-shadow: 0 0 0 1px #010101;
 
-  --btn-primary-bg: #735832;
-  --btn-primary-bg-hover: #84663a;
-  --btn-primary-border: #554122;
-  --btn-primary-text: #fbf5e6;
+  --btn-primary-bg: #846537;
+  --btn-primary-bg-hover: #967340;
+  --btn-primary-border: #594322;
+  --btn-primary-text: #fff8e6;
+  --btn-primary-text-hover: #ffffff;
 
   --btn-danger-bg: #783532;
   --btn-danger-bg-hover: #8a3e3a;
@@ -164,12 +166,14 @@
   --btn-border: #45474f;
   --btn-border-hover: #5c5f69;
   --btn-text: #e3e5e8;
+  --btn-text-hover: #ffffff;
   --btn-shadow: none;
 
   --btn-primary-bg: #5865f2;
   --btn-primary-bg-hover: #4752c4;
   --btn-primary-border: #5865f2;
   --btn-primary-text: #ffffff;
+  --btn-primary-text-hover: #ffffff;
 
   --btn-danger-bg: #da373c;
   --btn-danger-bg-hover: #b82d31;
@@ -259,12 +263,14 @@
   --btn-border: rgba(255, 255, 255, 0.65);
   --btn-border-hover: #ffffff;
   --btn-text: #ffffff;
+  --btn-text-hover: #050507;
   --btn-shadow: none;
 
   --btn-primary-bg: #ffffff;
   --btn-primary-bg-hover: #dfe3ea;
   --btn-primary-border: #ffffff;
   --btn-primary-text: #050507;
+  --btn-primary-text-hover: #050507;
 
   --btn-danger-bg: #1f060a;
   --btn-danger-bg-hover: #ff334b;
@@ -354,12 +360,14 @@
   --btn-border: rgba(0, 216, 239, 0.38);
   --btn-border-hover: #00d8ef;
   --btn-text: #dce8f8;
+  --btn-text-hover: #ffffff;
   --btn-shadow: none;
 
   --btn-primary-bg: #f3e600;
   --btn-primary-bg-hover: #fff338;
   --btn-primary-border: #f3e600;
   --btn-primary-text: #090a0d;
+  --btn-primary-text-hover: #090a0d;
 
   --btn-danger-bg: #ff2a5f;
   --btn-danger-bg-hover: #ff4775;
@@ -449,12 +457,14 @@
   --btn-border: #cbb392;
   --btn-border-hover: #b28754;
   --btn-text: #3a2a1e;
+  --btn-text-hover: #261910;
   --btn-shadow: 0 1px 2px rgba(84, 56, 28, 0.08);
 
   --btn-primary-bg: #b85635;
   --btn-primary-bg-hover: #9f4628;
   --btn-primary-border: #9f4628;
   --btn-primary-text: #ffffff;
+  --btn-primary-text-hover: #ffffff;
 
   --btn-danger-bg: #be3134;
   --btn-danger-bg-hover: #a12629;
@@ -543,6 +553,7 @@
   --btn-border: #d5ccb7;
   --btn-border-hover: #b29963;
   --btn-text: #242b38;
+  --btn-text-hover: #161c26;
   --btn-shadow: 0 1px 2px rgba(24, 32, 48, 0.05);
 
   /* 深香槟金确保白字对比度 5.15:1 >= WCAG 4.5:1 */
@@ -550,6 +561,7 @@
   --btn-primary-bg-hover: #735825;
   --btn-primary-border: #735825;
   --btn-primary-text: #ffffff;
+  --btn-primary-text-hover: #ffffff;
 
   --btn-danger-bg: #bc2f3d;
   --btn-danger-bg-hover: #9f2531;
@@ -639,12 +651,14 @@
   --btn-border: #4d3942;
   --btn-border-hover: #d9ad64;
   --btn-text: #f0e4e7;
+  --btn-text-hover: #ffffff;
   --btn-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 
   --btn-primary-bg: #c93846;
   --btn-primary-bg-hover: #b32c3a;
   --btn-primary-border: #e56a76;
   --btn-primary-text: #fff7f8;
+  --btn-primary-text-hover: #ffffff;
 
   --btn-danger-bg: #b82937;
   --btn-danger-bg-hover: #9e202c;

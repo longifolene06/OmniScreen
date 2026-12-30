@@ -226,7 +226,11 @@ body.embedded-mode .standalone-only {
 }
 ```
 
-### 2. 标准 CSS 语义令牌表（32 个通用 Token）
+### 2. 标准 CSS 语义令牌表（34 个通用 Token）
+
+> **按钮材质与防反色白字约定**：
+> 1. 所有填充按钮的 `:hover` 规则**必须成对书写** `background: var(--btn-bg-hover)` 与 `color: var(--btn-text-hover, var(--btn-text))`（主按钮对应 `--btn-primary-bg-hover` + `--btn-primary-text-hover`），避免高反差/极性反色主题（如 `monolyn` 或第三方主题）在悬停时出现白底白字或黑底黑字。
+> 2. OmniScreen 内置 `bridge.js` 会自动识别使用 `var(--btn-bg)` / `var(--btn-primary-bg)` 的按钮并注入 RimWorld 45° 斜切、`ingame-live` 九宫格贴图与悬停反色守卫；你也可显式添加 `data-omni-btn="normal" | "primary" | "plain"` 精确指定或排除特定语义彩色按钮（如绿色确认/红色警告按钮）。
 
 | 分类 | CSS 变量名 | 含义说明 | 默认基准（`rimworld`） |
 | :--- | :--- | :--- | :--- |
@@ -254,10 +258,12 @@ body.embedded-mode .standalone-only {
 | | `--btn-border` | 普通按钮边框 | `#4f3d21` |
 | | `--btn-border-hover` | 普通按钮悬停边框 | `#92723e` |
 | | `--btn-text` | 普通按钮文字 | `#f2eee6` |
-| | `--btn-primary-bg` | 主操作按钮背景 | `#735832` |
-| | `--btn-primary-bg-hover` | 主操作按钮悬停背景 | `#84663a` |
-| | `--btn-primary-border` | 主操作按钮边框 | `#554122` |
-| | `--btn-primary-text` | 主操作按钮文字 | `#fbf5e6` |
+| | `--btn-text-hover` | 普通按钮悬停文字（可选，缺省时 OmniScreen 按 WCAG ≥ 4.5:1 自动补齐/反色） | `#fff8e6` |
+| | `--btn-primary-bg` | 主操作按钮背景 | `#846537` |
+| | `--btn-primary-bg-hover` | 主操作按钮悬停背景 | `#967340` |
+| | `--btn-primary-border` | 主操作按钮边框 | `#594322` |
+| | `--btn-primary-text` | 主操作按钮文字 | `#fff8e6` |
+| | `--btn-primary-text-hover` | 主操作按钮悬停文字（可选，缺省时自动 WCAG 守卫） | `#ffffff` |
 | **几何圆角** | `--radius-btn` | 按钮圆角 | `0px` |
 | | `--radius-panel` | 面板 / 弹窗圆角 | `1px` |
 | | `--radius-badge` | 角标 / 标签胶囊圆角 | `1px` |
@@ -337,7 +343,9 @@ if (window.OmniScreen) {
    - 正确引用优先级：优先检查工坊 `3593423732\1.7\Assemblies\RIMAPI.dll` 或 `Mods\RIMAPI\1.7\Assemblies\RIMAPI.dll`（与 `Mods\Omniscreen\Source\Omniscreen.csproj` 保持一致）。
 2. **避开 `ResponseBuilder.Success` 的 `SnakeCaseContractResolver`**：该方法会强制把 `camelCase` 键改写成 `snake_case`。请使用 `System.Text.Json.JsonSerializer`（显式 `PropertyNamingPolicy = JsonNamingPolicy.CamelCase`）配合 `ResponseBuilder.SendRawJson(context.Response, json, HttpStatusCode.OK)`。
 3. **对齐 `Omniscreen.EventBus.Publish` 序列化大小写**：`EventBus.Publish(topic, payload)` 使用 `System.Text.Json` `PropertyNamingPolicy = JsonNamingPolicy.CamelCase`（`DictionaryKeyPolicy = null`），标准 C# PascalCase DTO 属性会自动转为 `camelCase`（字典键原样保留）；若使用自定义字典或需兼容旧版 OmniScreen，请显式保持字典键为 `camelCase` 或标注 `[JsonPropertyName]`，并务必用 `--live` 实测核对总线报文与前端字段一致。
-4. **交付前必跑自动化校验工具**：
+4. **防休眠红线：隐藏游戏内窗口后不得停止数据更新**：OmniScreen 的核心价值是让玩家**关闭/隐藏游戏内窗口**、改在副屏浏览。很多 RimWorld Mod 把数据生成、缓存刷新或状态推进写在 `Window.DoWindowContents(Rect)`、`MainTabWindow.PostOpen()` 或 `if (Find.WindowStack.IsOpen<MyWindow>())` 里——一旦关闭游戏内窗口，副屏 WebUI 就会卡死不动！
+   - **正确做法**：排查目标 Mod 是否存在“仅游戏内窗口打开时才刷新/生成”的门控条件；若有，请在 `GameComponentTick` 中引入轻量级**副屏活跃租约（WebUI Lease）**——每次 `GET` 接口被调用或 `EventBus` 有订阅者时刷新 `lastWebUiUtc = DateTime.UtcNow`，在租约有效期（如 30 秒）内即便游戏内窗口关闭也照常推进数据更新（无副屏打开时零额外开销）。
+5. **交付前必跑自动化校验工具**：
    ```powershell
    node "<RimWorldDir>\Mods\Omniscreen\DevKit\Tools\verify-adaptation.mjs" --mod "<TargetModRoot>" --live --screenshot "<outDir>"
    ```

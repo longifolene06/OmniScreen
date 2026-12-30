@@ -242,10 +242,128 @@
     }
 
     syncInjectedStyle(id, tokens, data.extraCss, data.adapterCss);
+    scheduleAutoButtonSync();
 
     if (notify) {
       notifyThemeListeners();
     }
+  }
+
+  var autoBtnObserver = null;
+  var autoBtnTimer = null;
+  var autoBtnProbeEl = null;
+
+  function parseCssRgb(raw) {
+    if (!raw || typeof raw !== 'string') return null;
+    var m = raw.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+    if (!m) return null;
+    return {
+      r: Number(m[1]),
+      g: Number(m[2]),
+      b: Number(m[3]),
+      a: m[4] === undefined ? 1 : Number(m[4])
+    };
+  }
+
+  function rgbNear(c1, c2) {
+    if (!c1 || !c2 || c1.a < 0.5 || c2.a < 0.5) return false;
+    return (
+      Math.abs(c1.r - c2.r) <= 5 &&
+      Math.abs(c1.g - c2.g) <= 5 &&
+      Math.abs(c1.b - c2.b) <= 5
+    );
+  }
+
+  function resolveCssColorVar(varExpr) {
+    if (!document.body) return null;
+    if (!autoBtnProbeEl) {
+      autoBtnProbeEl = document.createElement('span');
+      autoBtnProbeEl.style.display = 'none';
+      autoBtnProbeEl.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(autoBtnProbeEl);
+    }
+    autoBtnProbeEl.style.backgroundColor = '';
+    autoBtnProbeEl.style.backgroundColor = varExpr;
+    return parseCssRgb(window.getComputedStyle(autoBtnProbeEl).backgroundColor);
+  }
+
+  function syncAutoButtonMarkers() {
+    if (!document.body) return;
+    var normalRgb = resolveCssColorVar('var(--btn-bg)');
+    var primaryRgb = resolveCssColorVar('var(--btn-primary-bg)');
+    if (!normalRgb && !primaryRgb) return;
+
+    var sameNormalAndPrimary = Boolean(normalRgb && primaryRgb && rgbNear(normalRgb, primaryRgb));
+    var nodes = document.body.querySelectorAll('button, [role="button"], input[type="button"], input[type="submit"]');
+
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (!el || el.hasAttribute('data-omni-btn')) continue;
+      if (el.classList && (el.classList.contains('theme-card') || el.classList.contains('layout-card'))) continue;
+
+      var prev = el.getAttribute('data-omni-btn-auto') || '';
+      var isHovering = false;
+      try {
+        isHovering = el.matches(':hover');
+      } catch (_) {}
+      if (isHovering && prev) continue;
+
+      if (prev) el.removeAttribute('data-omni-btn-auto');
+      var bgRgb = parseCssRgb(window.getComputedStyle(el).backgroundColor);
+      var next = '';
+
+      if (bgRgb && bgRgb.a >= 0.5) {
+        var looksPrimary = Boolean(
+          (el.classList && (el.classList.contains('primary') || el.classList.contains('btn-primary') || el.classList.contains('active') || el.classList.contains('is-active'))) ||
+          el.getAttribute('aria-pressed') === 'true' ||
+          el.getAttribute('aria-selected') === 'true'
+        );
+        if (primaryRgb && rgbNear(bgRgb, primaryRgb) && (!sameNormalAndPrimary || looksPrimary)) {
+          next = 'primary';
+        } else if (normalRgb && rgbNear(bgRgb, normalRgb)) {
+          next = 'normal';
+        }
+      }
+
+      if (next) {
+        el.setAttribute('data-omni-btn-auto', next);
+      }
+    }
+  }
+
+  function scheduleAutoButtonSync() {
+    if (autoBtnTimer) return;
+    autoBtnTimer = setTimeout(function () {
+      autoBtnTimer = null;
+      syncAutoButtonMarkers();
+    }, 16);
+  }
+
+  function ensureAutoButtonObserver() {
+    if (autoBtnObserver || typeof MutationObserver !== 'function') return;
+    onBodyReady(function () {
+      if (autoBtnObserver || !document.body) return;
+      syncAutoButtonMarkers();
+      autoBtnObserver = new MutationObserver(function (mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          if (m.type === 'childList' && m.addedNodes && m.addedNodes.length > 0) {
+            scheduleAutoButtonSync();
+            return;
+          }
+          if (m.type === 'attributes' && m.attributeName !== 'data-omni-btn-auto') {
+            scheduleAutoButtonSync();
+            return;
+          }
+        }
+      });
+      autoBtnObserver.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['class', 'aria-pressed', 'aria-selected']
+      });
+    });
   }
 
   function applyVisibilityData(state, hidden) {
@@ -973,6 +1091,7 @@
   });
 
   initThemeAndEmbeddedClass();
+  ensureAutoButtonObserver();
 
   window.OmniScreen = {
     version: SDK_VERSION,
@@ -986,6 +1105,7 @@
     onDockChange: onDockChange,
     openSharedSse: openSharedSse,
     subscribe: subscribe,
-    publish: publish
+    publish: publish,
+    _syncAutoButtons: syncAutoButtonMarkers
   };
 })();

@@ -924,32 +924,194 @@
     return null;
   }
 
+  const BUILTIN_EXTRA_CSS_FALLBACK = {
+    rimworld:
+      '[data-theme="rimworld"] :is([data-omni-btn="normal"], [data-omni-btn-auto="normal"]) {\n' +
+      '  background: #6a512e !important;\n' +
+      '  border-style: solid !important;\n' +
+      '  border-width: 2px !important;\n' +
+      '  border-top-color: #7d6133 !important;\n' +
+      '  border-right-color: #7d6133 !important;\n' +
+      '  border-bottom-color: #4f3d21 !important;\n' +
+      '  border-left-color: #4e3c21 !important;\n' +
+      '  border-radius: 0 !important;\n' +
+      '  box-shadow: 0 0 0 1px #010101 !important;\n' +
+      '  color: #f2eee6 !important;\n' +
+      '  font-weight: 400;\n' +
+      '}\n' +
+      '[data-theme="rimworld"] :is([data-omni-btn="normal"], [data-omni-btn-auto="normal"]):hover:not(:disabled) {\n' +
+      '  background: #7a5e36 !important;\n' +
+      '  border-top-color: #92723e !important;\n' +
+      '  border-right-color: #92723e !important;\n' +
+      '  border-bottom-color: #5c4625 !important;\n' +
+      '  border-left-color: #5b4525 !important;\n' +
+      '  color: #fff8e6 !important;\n' +
+      '}\n' +
+      '[data-theme="rimworld"] :is([data-omni-btn="normal"], [data-omni-btn-auto="normal"]):active:not(:disabled) {\n' +
+      '  background: #5f4828 !important;\n' +
+      '  border-top-color: #4f3d21 !important;\n' +
+      '  border-right-color: #4f3d21 !important;\n' +
+      '  border-bottom-color: #7d6133 !important;\n' +
+      '  border-left-color: #7d6133 !important;\n' +
+      '  transform: none !important;\n' +
+      '}\n' +
+      '[data-theme="rimworld"] :is([data-omni-btn="primary"], [data-omni-btn-auto="primary"]) {\n' +
+      '  background: #846537 !important;\n' +
+      '  border-style: solid !important;\n' +
+      '  border-width: 2px !important;\n' +
+      '  border-top-color: #a17d45 !important;\n' +
+      '  border-right-color: #a17d45 !important;\n' +
+      '  border-bottom-color: #594322 !important;\n' +
+      '  border-left-color: #584221 !important;\n' +
+      '  border-radius: 0 !important;\n' +
+      '  box-shadow: 0 0 0 1px #010101 !important;\n' +
+      '  color: #fff8e6 !important;\n' +
+      '}\n' +
+      '[data-theme="rimworld"] :is([data-omni-btn="primary"], [data-omni-btn-auto="primary"]):hover:not(:disabled) {\n' +
+      '  background: #967340 !important;\n' +
+      '  border-top-color: #b38c4e !important;\n' +
+      '  border-right-color: #b38c4e !important;\n' +
+      '  border-bottom-color: #664d27 !important;\n' +
+      '  border-left-color: #654c26 !important;\n' +
+      '  color: #ffffff !important;\n' +
+      '}\n' +
+      '[data-theme="rimworld"] :is([data-omni-btn="primary"], [data-omni-btn-auto="primary"]):active:not(:disabled) {\n' +
+      '  background: #6e542e !important;\n' +
+      '  border-top-color: #594322 !important;\n' +
+      '  border-right-color: #594322 !important;\n' +
+      '  border-bottom-color: #a17d45 !important;\n' +
+      '  border-left-color: #a17d45 !important;\n' +
+      '  transform: none !important;\n' +
+      '}',
+    monolyn:
+      '[data-theme="monolyn"] :is([data-omni-btn="normal"], [data-omni-btn-auto="normal"]):hover:not(:disabled) {\n' +
+      '  background-color: var(--btn-bg-hover, #ffffff) !important;\n' +
+      '  border-color: var(--btn-border-hover, #ffffff) !important;\n' +
+      '  color: var(--btn-text-hover, #050507) !important;\n' +
+      '}\n' +
+      '[data-theme="monolyn"] :is([data-omni-btn="primary"], [data-omni-btn-auto="primary"]) {\n' +
+      '  background-color: var(--btn-primary-bg, #ffffff) !important;\n' +
+      '  border-color: var(--btn-primary-border, #ffffff) !important;\n' +
+      '  color: var(--btn-primary-text, #050507) !important;\n' +
+      '}\n' +
+      '[data-theme="monolyn"] :is([data-omni-btn="primary"], [data-omni-btn-auto="primary"]):hover:not(:disabled) {\n' +
+      '  background-color: var(--btn-primary-bg-hover, #dfe3ea) !important;\n' +
+      '  border-color: var(--btn-primary-border, #ffffff) !important;\n' +
+      '  color: var(--btn-primary-text-hover, #050507) !important;\n' +
+      '}',
+    cyberpunk:
+      '[data-theme="cyberpunk"] :is([data-omni-btn="primary"], [data-omni-btn-auto="primary"]) {\n' +
+      '  border-radius: 0 !important;\n' +
+      '  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));\n' +
+      '}'
+  };
+
+  function parseSimpleColorRgb(raw) {
+    if (typeof raw !== 'string') return null;
+    const s = raw.trim().toLowerCase();
+    let m = s.match(/^#([0-9a-f]{3})$/);
+    if (m) {
+      const h = m[1];
+      return { r: parseInt(h[0] + h[0], 16), g: parseInt(h[1] + h[1], 16), b: parseInt(h[2] + h[2], 16) };
+    }
+    m = s.match(/^#([0-9a-f]{6})$/);
+    if (m) {
+      const h = m[1];
+      return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16) };
+    }
+    m = s.match(/^rgb\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*\)$/);
+    if (m) {
+      return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]) };
+    }
+    return null;
+  }
+
+  function relLum(rgb) {
+    const lin = [rgb.r, rgb.g, rgb.b].map(function (v) {
+      const c = Math.max(0, Math.min(255, v)) / 255;
+      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+  }
+
+  function ensureHoverContrastTokensJs(rawTokens) {
+    if (!rawTokens || typeof rawTokens !== 'object') return rawTokens;
+    const tokens = Object.assign({}, rawTokens);
+    function fixPair(bgKey, baseTextKey, hoverTextKey) {
+      const bgRgb = parseSimpleColorRgb(tokens[bgKey]);
+      if (!bgRgb) return;
+      const bgLum = relLum(bgRgb);
+      const candidate = tokens[hoverTextKey] || tokens[baseTextKey] || '';
+      const fgRgb = parseSimpleColorRgb(candidate);
+      if (fgRgb) {
+        const fgLum = relLum(fgRgb);
+        const ratio = (Math.max(bgLum, fgLum) + 0.05) / (Math.min(bgLum, fgLum) + 0.05);
+        if (ratio >= 4.5) {
+          tokens[hoverTextKey] = candidate;
+          return;
+        }
+      }
+      tokens[hoverTextKey] = bgLum > 0.36 ? '#050507' : '#f5f5f5';
+    }
+    fixPair('--btn-bg-hover', '--btn-text', '--btn-text-hover');
+    fixPair('--btn-primary-bg-hover', '--btn-primary-text', '--btn-primary-text-hover');
+    return tokens;
+  }
+
   function buildInjectedThemeCss(themeId, manifest, adapterCss) {
     const parts = [];
     const safeId = String(themeId || '').replace(/[^a-zA-Z0-9_-]/g, '');
-    const tokens = manifest && manifest.tokens ? manifest.tokens : null;
+    const tokens = manifest && manifest.tokens ? ensureHoverContrastTokensJs(manifest.tokens) : null;
     if (tokens) {
       const decls = buildTokensCssDeclarations(tokens);
       if (decls) {
         parts.push(':root, [data-theme="' + safeId + '"] {\n' + decls + '\n}');
       }
     }
-    if (manifest && manifest.extraCss && typeof manifest.extraCss === 'string') {
-      parts.push(manifest.extraCss);
+
+    const extraCss =
+      (manifest && typeof manifest.extraCss === 'string' && manifest.extraCss.trim())
+        ? manifest.extraCss
+        : BUILTIN_EXTRA_CSS_FALLBACK[safeId] || '';
+    if (extraCss) {
+      parts.push(extraCss);
     }
-    // 对非内置主题或未适配按钮的第三方页面补充通用语义表面与按钮覆写规则
+
+    // 通用悬停极性对比度守卫：任何主题（含第三方 Mod 主题）只要悬停文字色与常态不同，自动成对注入背景+文字反色
+    if (tokens) {
+      const normText = String(tokens['--btn-text'] || '').trim().toLowerCase();
+      const normHoverText = String(tokens['--btn-text-hover'] || '').trim().toLowerCase();
+      if (normHoverText && normHoverText !== normText) {
+        parts.push(
+          '[data-theme="' + safeId + '"] :is([data-omni-btn="normal"], [data-omni-btn-auto="normal"]):hover:not(:disabled) {\n' +
+          '  background-color: var(--btn-bg-hover) !important;\n' +
+          '  color: var(--btn-text-hover) !important;\n' +
+          '  border-color: var(--btn-border-hover, var(--btn-border)) !important;\n' +
+          '}'
+        );
+      }
+      const priText = String(tokens['--btn-primary-text'] || '').trim().toLowerCase();
+      const priHoverText = String(tokens['--btn-primary-text-hover'] || '').trim().toLowerCase();
+      if (priHoverText && priHoverText !== priText) {
+        parts.push(
+          '[data-theme="' + safeId + '"] :is([data-omni-btn="primary"], [data-omni-btn-auto="primary"]):hover:not(:disabled) {\n' +
+          '  background-color: var(--btn-primary-bg-hover) !important;\n' +
+          '  color: var(--btn-primary-text-hover) !important;\n' +
+          '  border-color: var(--btn-primary-border, var(--btn-border-hover)) !important;\n' +
+          '}'
+        );
+      }
+    }
+
+    // 对非内置主题补充通用语义表面与已识别按钮覆写规则（不再粗暴覆盖透明/语义图标按钮）
     if (tokens && !BUILTIN_THEME_META[themeId]) {
       const bgPri = tokens['--bg-primary'] || '';
       const bgLog = tokens['--bg-log'] || tokens['--bg-canvas'] || bgPri;
       const textNorm = tokens['--text-normal'] || '';
-      const btnBg = tokens['--btn-bg'] || '';
-      const btnText = tokens['--btn-text'] || '';
-      const btnBorder = tokens['--btn-border'] || '';
       if (bgPri && textNorm) {
         parts.push(
           'body { background-color: ' + bgPri + '; color: ' + textNorm + '; }\n' +
-          (bgLog ? '#dialogue-list, .chat-container { background-color: ' + bgLog + '; }\n' : '') +
-          (btnBg ? 'button:not(.theme-card):not(.layout-card) { background: ' + btnBg + '; color: ' + (btnText || textNorm) + (btnBorder ? '; border-color: ' + btnBorder : '') + '; }' : '')
+          (bgLog ? '#dialogue-list, .chat-container { background-color: ' + bgLog + '; }\n' : '')
         );
       }
     }
@@ -1227,8 +1389,8 @@
     '--text-normal', '--text-header', '--text-muted',
     '--brand', '--brand-hover', '--brand-text',
     '--green', '--yellow', '--red',
-    '--btn-bg', '--btn-bg-hover', '--btn-border', '--btn-border-hover', '--btn-text',
-    '--btn-primary-bg', '--btn-primary-bg-hover', '--btn-primary-border', '--btn-primary-text',
+    '--btn-bg', '--btn-bg-hover', '--btn-border', '--btn-border-hover', '--btn-text', '--btn-text-hover',
+    '--btn-primary-bg', '--btn-primary-bg-hover', '--btn-primary-border', '--btn-primary-text', '--btn-primary-text-hover',
     '--radius-btn', '--radius-panel', '--radius-badge', '--radius-card'
   ];
 
@@ -1281,8 +1443,14 @@
     const targetThemeId = winRecord ? getEffectiveThemeIdForPane(winRecord) : currentThemeId;
     const scheme = THEME_META[targetThemeId] || 'dark';
     const manifest = externalThemesMap.has(targetThemeId) ? externalThemesMap.get(targetThemeId) : null;
-    const effectiveTokens = collectStandardTokensForTheme(targetThemeId, manifest);
-    const effectiveManifest = manifest || { id: targetThemeId, tokens: effectiveTokens, extraCss: '' };
+    const effectiveTokens = ensureHoverContrastTokensJs(collectStandardTokensForTheme(targetThemeId, manifest));
+    const effectiveExtraCss =
+      (manifest && typeof manifest.extraCss === 'string' && manifest.extraCss.trim())
+        ? manifest.extraCss
+        : BUILTIN_EXTRA_CSS_FALLBACK[targetThemeId] || '';
+    const effectiveManifest = manifest
+      ? Object.assign({}, manifest, { tokens: effectiveTokens, extraCss: effectiveExtraCss })
+      : { id: targetThemeId, tokens: effectiveTokens, extraCss: effectiveExtraCss };
     const adapterCss = winId && adaptersMap[winId] ? adaptersMap[winId] : '';
     const isBuiltin = Boolean(BUILTIN_THEME_META[targetThemeId]);
 
@@ -1332,11 +1500,16 @@
             theme: targetThemeId,
             colorScheme: scheme,
             tokens: effectiveTokens,
-            extraCss: manifest && manifest.extraCss ? manifest.extraCss : '',
+            extraCss: effectiveExtraCss,
             adapterCss: adapterCss || ''
           },
           '*'
         );
+        try {
+          if (cw.OmniScreen && typeof cw.OmniScreen._syncAutoButtons === 'function') {
+            cw.OmniScreen._syncAutoButtons();
+          }
+        } catch (_) {}
       } else {
         try {
           if (cw.document) {
