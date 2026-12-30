@@ -18,27 +18,27 @@
   <loadAfter>
     <li>RedEyeDev.RIMAPI</li>
   </loadAfter>
-  <description>将多个基于 RIMAPI 的 Mod 网页端聚合到同一个浏览器工作台中统一管理，专为副屏与平板跨设备打造。
+  <description>将 RIMAPI 网页面板聚合到同一浏览器，方便副屏管理。
 
 主要功能：
-- 纯原生多窗口引擎：支持 Windows 风格自由拖拽、八向缩放、贴边半屏/四分屏吸附、布局锁定、3 槽工作区预设导入/导出及触屏平板自适应。
-- 跨 Mod 主题与零代码生态：内置 7 套深浅主题 + 实机当前 UI 皮肤实时采样（ingame-live），自动扫描各 Mod 的 OmniScreen/ 声明包，并支持向同源子页面动态注入主题样式与适配器 CSS。
-- 统一事件总线与前端 SDK：提供 /api/v1/omniscreen/sdk/bridge.js 与共享 SSE 多路复用总线，突破 HTTP/1.1 连接数限制，支持后台窗口降频通知与二进制帧推送。
+- 自由拖拽、缩放、贴边吸附与分屏拼接。
+- 多套深浅主题、实机皮肤采样与单窗配色。
+- 自定义页面、布局预设、锁定与独立小窗。
 
-使用：前往 选项 ➔ Mod 设置 ➔ OmniScreen，点击在默认浏览器中打开工作台。
+使用：底部栏 OmniScreen 按钮或 Mod 设置打开。
 兼容：不写入存档数据，可随时中途添加或移除。
 
 注：本 Mod 的制作大量使用了生成式 AI。
 ---
-Combines multiple RIMAPI-based mod web panels into a single browser workspace for unified management on second monitors and tablets.
+Combines RIMAPI web panels into one browser workspace for second monitors.
 
 Features:
-- Native zero-dependency window engine: Windows-style free dragging, 8-way resizing, half/quarter edge snapping, layout lock, 3 exportable workspace presets, and touch/tablet adaptation.
-- Cross-mod themes &amp; zero-code ecosystem: 7 built-in palettes plus live in-game UI skin sampling (ingame-live), automatic discovery of OmniScreen/ declarative packs across enabled mods, and same-origin theme/adapter CSS injection.
-- Unified event bus &amp; 1-line SDK: provides /api/v1/omniscreen/sdk/bridge.js and a shared multiplexed SSE bus to bypass browser connection limits, with visibility throttling and binary frame support.
+- Free drag, resize, edge snapping, and split/tab docking.
+- Built-in themes, live game skin sync, and per-window colors.
+- Custom pages, layout presets, lock, and minimal popout.
 
-Usage: Go to Options ➔ Mod Settings ➔ OmniScreen ➔ Open OmniScreen Workspace in Default Browser.
-Compatibility: Writes no data to save files; safe to add or remove mid-save.
+Usage: Bottom-bar OmniScreen button or Mod Settings.
+Compatibility: Writes no save data; safe to add or remove mid-save.
 
 Note: Generative AI was extensively used in the creation of this mod.</description>
 </ModMetaData>
