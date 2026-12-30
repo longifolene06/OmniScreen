@@ -31,3 +31,7 @@ Desktop.ini
 .stversions/
 .syncthing.*.tmp
 ~syncthing~*
+
+# RimWorld generated asset cache
+Assets.zip
+Assets.zip.*
