@@ -22,6 +22,7 @@
   <Omniscreen_NoPanels>  利用可能なパネルはありません。</Omniscreen_NoPanels>
 
   <Omniscreen_ShowMainButtonLabel>画面下部バー（メニューの左）に OmniScreen ボタンを表示</Omniscreen_ShowMainButtonLabel>
+  <Omniscreen_MainBtn_Tooltip>OmniScreen サブ画面</Omniscreen_MainBtn_Tooltip>
   <Omniscreen_MainBtn_OpenWebUI>ローカル WebUI を開く</Omniscreen_MainBtn_OpenWebUI>
   <Omniscreen_MainBtn_OpenSettings>設定を開く</Omniscreen_MainBtn_OpenSettings>
 

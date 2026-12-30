@@ -22,6 +22,7 @@
   <Omniscreen_NoPanels>  Aucun panneau disponible.</Omniscreen_NoPanels>
 
   <Omniscreen_ShowMainButtonLabel>Afficher le bouton OmniScreen dans la barre inférieure (à gauche du Menu)</Omniscreen_ShowMainButtonLabel>
+  <Omniscreen_MainBtn_Tooltip>Écran secondaire OmniScreen</Omniscreen_MainBtn_Tooltip>
   <Omniscreen_MainBtn_OpenWebUI>Ouvrir l&apos;interface Web locale</Omniscreen_MainBtn_OpenWebUI>
   <Omniscreen_MainBtn_OpenSettings>Paramètres du mod</Omniscreen_MainBtn_OpenSettings>
 

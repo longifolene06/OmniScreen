@@ -22,6 +22,7 @@
   <Omniscreen_NoPanels>  No panels available.</Omniscreen_NoPanels>
 
   <Omniscreen_ShowMainButtonLabel>Show OmniScreen quick-access button on bottom bar (left of Menu)</Omniscreen_ShowMainButtonLabel>
+  <Omniscreen_MainBtn_Tooltip>OmniScreen Second Screen</Omniscreen_MainBtn_Tooltip>
   <Omniscreen_MainBtn_OpenWebUI>Open Local WebUI</Omniscreen_MainBtn_OpenWebUI>
   <Omniscreen_MainBtn_OpenSettings>Mod Settings</Omniscreen_MainBtn_OpenSettings>
 

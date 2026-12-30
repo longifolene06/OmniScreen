@@ -9,7 +9,6 @@
   <MainButtonDef>
     <defName>Omniscreen_MainButton</defName>
     <label>OmniScreen</label>
-    <description>Open the OmniScreen multi-window WebUI workspace in your browser or configure OmniScreen settings.</description>
     <workerClass>Omniscreen.MainButtonWorker_Omniscreen</workerClass>
     <order>499</order>
     <validWithoutMap>true</validWithoutMap>

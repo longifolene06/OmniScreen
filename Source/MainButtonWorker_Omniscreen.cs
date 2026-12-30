@@ -1,6 +1,7 @@
 // AI 辅助生成
 using System.Collections.Generic;
 using RimWorld;
+using UnityEngine;
 using Verse;
 
 namespace Omniscreen
@@ -12,6 +13,15 @@ namespace Omniscreen
     public sealed class MainButtonWorker_Omniscreen : MainButtonWorker
     {
         public override bool Visible => base.Visible && (OmniscreenMod.Settings == null || OmniscreenMod.Settings.showMainButton);
+
+        public override void DoButton(Rect rect)
+        {
+            base.DoButton(rect);
+            if (!Disabled && Mouse.IsOver(rect))
+            {
+                TooltipHandler.TipRegion(rect, "Omniscreen_MainBtn_Tooltip".Translate());
+            }
+        }
 
         public override void Activate()
         {

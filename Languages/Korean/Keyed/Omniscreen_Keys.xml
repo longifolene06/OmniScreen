@@ -22,6 +22,7 @@
   <Omniscreen_NoPanels>  사용 가능한 패널이 없습니다.</Omniscreen_NoPanels>
 
   <Omniscreen_ShowMainButtonLabel>하단 바(메뉴 버튼 왼쪽)에 OmniScreen 빠른 실행 버튼 표시</Omniscreen_ShowMainButtonLabel>
+  <Omniscreen_MainBtn_Tooltip>OmniScreen 보조 화면</Omniscreen_MainBtn_Tooltip>
   <Omniscreen_MainBtn_OpenWebUI>로컬 웹페이지 열기</Omniscreen_MainBtn_OpenWebUI>
   <Omniscreen_MainBtn_OpenSettings>모드 설정</Omniscreen_MainBtn_OpenSettings>
 
