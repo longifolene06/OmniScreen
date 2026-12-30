@@ -18,7 +18,6 @@
   const PROFILES_KEY = 'omniscreen.profiles.v1';
   const OMNI_THEME_KEY = 'omniscreen_theme';
   const OMNI_THEME_SCHEME_KEY = 'omniscreen_theme_scheme';
-  const RIMTALK_THEME_KEY = 'rimtalk_webui_theme';
   const OMNI_SYNC_CHILD_KEY = 'omniscreen_sync_child_theme';
   const DEFAULT_THEME_ID = 'rimworld';
   const BUILTIN_THEME_META = {
@@ -79,7 +78,7 @@
       theme_milira: '米莉拉圣殿',
       theme_kurin: '魅狐朱漆',
       syncChildThemeLabel: '联动内嵌子页面配色',
-      syncChildThemeTip: '切换配色时自动同步给内嵌的 RimTalk 等同源子窗口',
+      syncChildThemeTip: '切换配色时自动同步给所有支持 OmniScreen 协议的同源子窗口',
       resetUiPrefsDoneToast: '已恢复默认 RimWorld 界面外观',
       healthConnectingTip: '正在连接 RIMAPI 事件总线...',
       healthConnectedTip: 'RIMAPI 已连接 · 游戏状态: {0}（点击同步面板与主题）',
@@ -107,9 +106,9 @@
       customModalTitle: '添加自定义窗口',
       editCustomModalTitle: '编辑自定义窗口',
       customNameLabel: '窗口名称',
-      customNamePlaceholder: '例如：RimTalk 副屏 / 殖民地监控（留空则按 URL 生成）',
+      customNamePlaceholder: '例如：殖民地监控 / 交易面板（留空则按 URL 生成）',
       customUrlLabel: '页面 URL',
-      customUrlPlaceholder: '支持相对路径（如 /api/v1/rimtalk/ui）或完整 http(s):// 地址',
+      customUrlPlaceholder: '支持相对路径（如 /api/v1/mymod/ui）或完整 http(s):// 地址',
       cancelBtn: '取消',
       addAndOpenBtn: '添加并打开',
       saveChangesBtn: '保存修改',
@@ -204,7 +203,7 @@
       theme_milira: 'Milira Sanctuary',
       theme_kurin: 'Kurin Lacquer',
       syncChildThemeLabel: 'Sync Embedded Panel Theme',
-      syncChildThemeTip: 'Automatically sync color palette with embedded RimTalk and same-origin panels',
+      syncChildThemeTip: 'Automatically sync color palette with embedded same-origin panels',
       resetUiPrefsDoneToast: 'Restored default RimWorld appearance',
       healthConnectingTip: 'Connecting to RIMAPI event bus...',
       healthConnectedTip: 'RIMAPI connected · State: {0} (click to sync)',
@@ -232,9 +231,9 @@
       customModalTitle: 'Add Custom Window',
       editCustomModalTitle: 'Edit Custom Window',
       customNameLabel: 'Window Title',
-      customNamePlaceholder: 'e.g. RimTalk / Colony Monitor (optional)',
+      customNamePlaceholder: 'e.g. Colony Monitor / Trade Panel (optional)',
       customUrlLabel: 'Page URL',
-      customUrlPlaceholder: 'Relative path (e.g. /api/v1/rimtalk/ui) or full http(s):// URL',
+      customUrlPlaceholder: 'Relative path (e.g. /api/v1/mymod/ui) or full http(s):// URL',
       cancelBtn: 'Cancel',
       addAndOpenBtn: 'Add & Open',
       saveChangesBtn: 'Save Changes',
@@ -1103,16 +1102,12 @@
       }
     }
 
-    // 对非内置主题补充通用语义表面与已识别按钮覆写规则（不再粗暴覆盖透明/语义图标按钮）
+    // 对非内置主题补充通用语义表面覆写规则（不再粗暴覆盖透明/语义图标按钮或特定 Mod DOM ID）
     if (tokens && !BUILTIN_THEME_META[themeId]) {
       const bgPri = tokens['--bg-primary'] || '';
-      const bgLog = tokens['--bg-log'] || tokens['--bg-canvas'] || bgPri;
       const textNorm = tokens['--text-normal'] || '';
       if (bgPri && textNorm) {
-        parts.push(
-          'body { background-color: ' + bgPri + '; color: ' + textNorm + '; }\n' +
-          (bgLog ? '#dialogue-list, .chat-container { background-color: ' + bgLog + '; }\n' : '')
-        );
+        parts.push('body { background-color: ' + bgPri + '; color: ' + textNorm + '; }\n');
       }
     }
     if (adapterCss && typeof adapterCss === 'string' && adapterCss.trim()) {
@@ -1452,7 +1447,6 @@
       ? Object.assign({}, manifest, { tokens: effectiveTokens, extraCss: effectiveExtraCss })
       : { id: targetThemeId, tokens: effectiveTokens, extraCss: effectiveExtraCss };
     const adapterCss = winId && adaptersMap[winId] ? adaptersMap[winId] : '';
-    const isBuiltin = Boolean(BUILTIN_THEME_META[targetThemeId]);
 
     try {
       const cw = iframe.contentWindow;
@@ -1463,9 +1457,7 @@
           if (cw.document && cw.document.body) {
             cw.document.body.classList.add('embedded-mode');
           }
-          if (isBuiltin && typeof cw.applyTheme === 'function') {
-            cw.applyTheme(targetThemeId, false);
-          } else if (cw.document && cw.document.documentElement) {
+          if (cw.document && cw.document.documentElement) {
             cw.document.documentElement.setAttribute('data-theme', targetThemeId);
             cw.document.documentElement.setAttribute('data-color-scheme', scheme);
           }
@@ -1473,20 +1465,13 @@
           if (cw.document && cw.document.head) {
             const styleId = 'omniscreen-injected-theme';
             const existingStyle = cw.document.getElementById(styleId);
-            const hasNativeApply = isBuiltin && typeof cw.applyTheme === 'function';
-            const shouldInject = !hasNativeApply || Boolean(adapterCss);
-
-            if (shouldInject) {
-              const cssText = buildInjectedThemeCss(targetThemeId, effectiveManifest, adapterCss);
-              if (cssText.trim()) {
-                const st = existingStyle || cw.document.createElement('style');
-                st.id = styleId;
-                st.textContent = cssText;
-                if (!existingStyle) {
-                  cw.document.head.appendChild(st);
-                }
-              } else if (existingStyle) {
-                existingStyle.remove();
+            const cssText = buildInjectedThemeCss(targetThemeId, effectiveManifest, adapterCss);
+            if (cssText.trim()) {
+              const st = existingStyle || cw.document.createElement('style');
+              st.id = styleId;
+              st.textContent = cssText;
+              if (!existingStyle) {
+                cw.document.head.appendChild(st);
               }
             } else if (existingStyle) {
               existingStyle.remove();
@@ -1647,9 +1632,6 @@
       try {
         window.localStorage.setItem(OMNI_THEME_KEY, target);
         window.localStorage.setItem(OMNI_THEME_SCHEME_KEY, scheme);
-        if (syncChildTheme && BUILTIN_THEME_META[target]) {
-          window.localStorage.setItem(RIMTALK_THEME_KEY, target);
-        }
       } catch (_) {}
       try {
         const url = new URL(window.location.href);
@@ -5403,9 +5385,6 @@
         syncChildTheme = Boolean(chkSyncChildTheme.checked);
         try {
           window.localStorage.setItem(OMNI_SYNC_CHILD_KEY, syncChildTheme ? '1' : '0');
-          if (syncChildTheme) {
-            window.localStorage.setItem(RIMTALK_THEME_KEY, currentThemeId);
-          }
         } catch (_) {}
         if (syncChildTheme) {
           broadcastThemeToAllIframes();
@@ -5598,15 +5577,10 @@
       }
     });
 
-    // 跨标签页 / 同源子页面配色双向实时同步
+    // 跨标签页配色实时同步
     window.addEventListener('storage', function (ev) {
       if (!ev || !ev.newValue) return;
       if (ev.key === OMNI_THEME_KEY) {
-        applyTheme(ev.newValue, false, true);
-      } else if (ev.key === RIMTALK_THEME_KEY && syncChildTheme) {
-        try {
-          window.localStorage.setItem(OMNI_THEME_KEY, ev.newValue);
-        } catch (_) {}
         applyTheme(ev.newValue, false, true);
       }
     });

@@ -8,7 +8,7 @@
   <Omniscreen_StatusSummary>RIMAPI 상태: {0}   |   엔드포인트: {1}:{2}   |   패널: {3}개 (직접 등록 {4}개)</Omniscreen_StatusSummary>
   <Omniscreen_RestartServerBtn>RIMAPI 서버 재시작</Omniscreen_RestartServerBtn>
 
-  <Omniscreen_FallbackToggleLabel>기본 감지 및 Config/panels.json 폴백 활성화 (등록된 모드가 없을 때 RimTalk 패널 자동 로드)</Omniscreen_FallbackToggleLabel>
+  <Omniscreen_FallbackToggleLabel>Config/panels.json 수동 폴백 패널 활성화 (수정 시 즉시 반영)</Omniscreen_FallbackToggleLabel>
 
   <Omniscreen_LocalUrlTitle>1. 로컬 브라우저 워크스페이스 주소 (Localhost):</Omniscreen_LocalUrlTitle>
   <Omniscreen_OpenLocalBtn>기본 브라우저에서 OmniScreen 워크스페이스 열기</Omniscreen_OpenLocalBtn>

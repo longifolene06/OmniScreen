@@ -8,7 +8,7 @@
   <Omniscreen_StatusSummary>RIMAPI Status: {0}   |   Endpoint: {1}:{2}   |   Available Panels: {3} ({4} explicitly registered)</Omniscreen_StatusSummary>
   <Omniscreen_RestartServerBtn>Restart RIMAPI Server</Omniscreen_RestartServerBtn>
 
-  <Omniscreen_FallbackToggleLabel>Enable default detection &amp; Config/panels.json fallback (loads RimTalk test panel when no mod registers)</Omniscreen_FallbackToggleLabel>
+  <Omniscreen_FallbackToggleLabel>Enable Config/panels.json manual fallback panels (for manually configured panels; hot-reloads on edit)</Omniscreen_FallbackToggleLabel>
 
   <Omniscreen_LocalUrlTitle>1. Local Browser Workspace URL (Localhost):</Omniscreen_LocalUrlTitle>
   <Omniscreen_OpenLocalBtn>Open OmniScreen Workspace in Default Browser</Omniscreen_OpenLocalBtn>

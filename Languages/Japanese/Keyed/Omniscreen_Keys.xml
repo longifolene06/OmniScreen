@@ -8,7 +8,7 @@
   <Omniscreen_StatusSummary>RIMAPI 状態: {0}   |   エンドポイント: {1}:{2}   |   利用可能パネル: {3} ({4} 登録済)</Omniscreen_StatusSummary>
   <Omniscreen_RestartServerBtn>RIMAPI サーバーを再起動</Omniscreen_RestartServerBtn>
 
-  <Omniscreen_FallbackToggleLabel>デフォルト検出と Config/panels.json フォールバックを有効化（登録がない場合に RimTalk パネルを読込）</Omniscreen_FallbackToggleLabel>
+  <Omniscreen_FallbackToggleLabel>Config/panels.json の手動フォールバックパネルを有効化（編集時に即時反映）</Omniscreen_FallbackToggleLabel>
 
   <Omniscreen_LocalUrlTitle>1. ローカルブラウザ用ワークスペース URL (Localhost):</Omniscreen_LocalUrlTitle>
   <Omniscreen_OpenLocalBtn>既定のブラウザで OmniScreen を開く</Omniscreen_OpenLocalBtn>

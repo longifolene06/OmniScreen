@@ -8,7 +8,7 @@
   <Omniscreen_StatusSummary>Статус RIMAPI: {0}   |   Адрес: {1}:{2}   |   Панели: {3} (зарегистрировано: {4})</Omniscreen_StatusSummary>
   <Omniscreen_RestartServerBtn>Перезапустить сервер RIMAPI</Omniscreen_RestartServerBtn>
 
-  <Omniscreen_FallbackToggleLabel>Включить автоопределение и Config/panels.json (загружать панель RimTalk по умолчанию)</Omniscreen_FallbackToggleLabel>
+  <Omniscreen_FallbackToggleLabel>Включить ручные панели из Config/panels.json (перезагружается на лету при изменении)</Omniscreen_FallbackToggleLabel>
 
   <Omniscreen_LocalUrlTitle>1. Локальный адрес рабочей области (Localhost):</Omniscreen_LocalUrlTitle>
   <Omniscreen_OpenLocalBtn>Открыть OmniScreen в браузере по умолчанию</Omniscreen_OpenLocalBtn>

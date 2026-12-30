@@ -8,7 +8,7 @@
   <Omniscreen_StatusSummary>État RIMAPI : {0}   |   Point d&apos;écoute : {1}:{2}   |   Panneaux : {3} ({4} enregistrés)</Omniscreen_StatusSummary>
   <Omniscreen_RestartServerBtn>Redémarrer le serveur RIMAPI</Omniscreen_RestartServerBtn>
 
-  <Omniscreen_FallbackToggleLabel>Activer la détection par défaut et Config/panels.json (charge le panneau RimTalk si aucun mod ne s&apos;enregistre)</Omniscreen_FallbackToggleLabel>
+  <Omniscreen_FallbackToggleLabel>Activer les panneaux manuels de Config/panels.json (rechargement à chaud lors de la modification)</Omniscreen_FallbackToggleLabel>
 
   <Omniscreen_LocalUrlTitle>1. URL locale de l&apos;espace de travail (Localhost) :</Omniscreen_LocalUrlTitle>
   <Omniscreen_OpenLocalBtn>Ouvrir OmniScreen dans le navigateur par défaut</Omniscreen_OpenLocalBtn>

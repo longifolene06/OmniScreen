@@ -8,7 +8,7 @@
   <Omniscreen_StatusSummary>RIMAPI 状态: {0}   |   监听端点: {1}:{2}   |   可用面板: {3} 个 (主动注册 {4} 个)</Omniscreen_StatusSummary>
   <Omniscreen_RestartServerBtn>重启 RIMAPI 服务器</Omniscreen_RestartServerBtn>
 
-  <Omniscreen_FallbackToggleLabel>启用默认检测与 Config/panels.json 回退面板（无其他 Mod 主动注册时自动提供 RimTalk 测试面板）</Omniscreen_FallbackToggleLabel>
+  <Omniscreen_FallbackToggleLabel>启用 Config/panels.json 手动配置回退面板（用于补充未自动注册的面板，修改后热生效）</Omniscreen_FallbackToggleLabel>
 
   <Omniscreen_LocalUrlTitle>1. 本机浏览器工作台地址 (Localhost):</Omniscreen_LocalUrlTitle>
   <Omniscreen_OpenLocalBtn>在默认浏览器中打开 OmniScreen 工作台</Omniscreen_OpenLocalBtn>

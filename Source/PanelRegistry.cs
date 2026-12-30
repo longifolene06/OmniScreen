@@ -41,14 +41,11 @@ namespace Omniscreen
     /// <summary>
     /// 面向其他 Mod 暴露的极简跨 Mod 面板注册表。
     /// 其他 Mod 可在启动时（如 Mod 构造函数或 [StaticConstructorOnStartup]）直接调用：
-    /// Omniscreen.PanelRegistry.Register("rimtalk", "RimTalk", "/api/v1/rimtalk/ui");
+    /// Omniscreen.PanelRegistry.Register("mymod", "My Mod", "/api/v1/mymod/ui");
+    /// 推荐优先使用声明式 &lt;Mod&gt;/OmniScreen/panels.json 零代码接入。
     /// </summary>
     public static class PanelRegistry
     {
-        public const string DefaultRimTalkId = "rimtalk";
-        public const string DefaultRimTalkTitle = "RimTalk";
-        public const string DefaultRimTalkUrl = "/api/v1/rimtalk/ui";
-
         private static readonly object SyncRoot = new object();
         private static readonly List<PanelInfo> ExplicitPanels = new List<PanelInfo>();
         private static readonly List<PanelInfo> DeclarativePanels = new List<PanelInfo>();
@@ -217,8 +214,7 @@ namespace Omniscreen
         /// 获取当前所有生效面板：
         /// 1. 代码显式注册 PanelRegistry.Register(...)（最高优先级）
         /// 2. 声明式 &lt;Mod&gt;/OmniScreen/panels.json（后加载覆盖先加载的同 id 项）
-        /// 3. Mods/Omniscreen/Config/panels.json（仅当启用回退时）
-        /// 4. 默认 RimTalk 检测回退（仅当启用回退时）
+        /// 3. Mods/Omniscreen/Config/panels.json（仅当启用手动配置回退时）
         /// </summary>
         public static List<PanelInfo> GetPanels()
         {
@@ -259,20 +255,6 @@ namespace Omniscreen
                 {
                     result.Add(CloneWithAdapter(cfgItem));
                 }
-            }
-
-            // 4. 默认检测与空列表兜底机制：
-            //    当没有任何其他 Mod 注册（且配置文件为空/缺失），或检测到 RimTalkWebUI 已启用但尚未注册时，
-            //    自动补充 /api/v1/rimtalk/ui 作为默认测试面板。
-            if (!seenIds.Contains(DefaultRimTalkId) && (result.Count == 0 || IsRimTalkWebUiDetected()))
-            {
-                seenIds.Add(DefaultRimTalkId);
-                result.Add(CloneWithAdapter(new PanelInfo
-                {
-                    id = DefaultRimTalkId,
-                    title = DefaultRimTalkTitle,
-                    url = DefaultRimTalkUrl
-                }));
             }
 
             return result;
@@ -420,32 +402,6 @@ namespace Omniscreen
                 return prop.GetString();
             }
             return null;
-        }
-
-        private static bool IsRimTalkWebUiDetected()
-        {
-            try
-            {
-                var runningMods = LoadedModManager.RunningModsListForReading;
-                if (runningMods != null)
-                {
-                    for (int i = 0; i < runningMods.Count; i++)
-                    {
-                        var mod = runningMods[i];
-                        if (mod != null && string.Equals(mod.PackageIdPlayerFacing, "Longifolene.RimTalkWebUI", StringComparison.OrdinalIgnoreCase))
-                        {
-                            return true;
-                        }
-                    }
-                }
-
-                return AppDomain.CurrentDomain.GetAssemblies()
-                    .Any(a => string.Equals(a.GetName().Name, "RimTalkWebUI", StringComparison.OrdinalIgnoreCase));
-            }
-            catch
-            {
-                return false;
-            }
         }
     }
 }

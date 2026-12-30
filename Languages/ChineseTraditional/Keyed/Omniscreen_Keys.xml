@@ -8,7 +8,7 @@
   <Omniscreen_StatusSummary>RIMAPI 狀態: {0}   |   監聽端點: {1}:{2}   |   可用面板: {3} 個 (主動註冊 {4} 個)</Omniscreen_StatusSummary>
   <Omniscreen_RestartServerBtn>重啟 RIMAPI 伺服器</Omniscreen_RestartServerBtn>
 
-  <Omniscreen_FallbackToggleLabel>啟用預設偵測與 Config/panels.json 回退面板（無其他 Mod 主動註冊時自動提供 RimTalk 測試面板）</Omniscreen_FallbackToggleLabel>
+  <Omniscreen_FallbackToggleLabel>啟用 Config/panels.json 手動設定回退面板（用於補充未自動註冊的面板，修改後即時生效）</Omniscreen_FallbackToggleLabel>
 
   <Omniscreen_LocalUrlTitle>1. 本機瀏覽器工作台位址 (Localhost):</Omniscreen_LocalUrlTitle>
   <Omniscreen_OpenLocalBtn>在預設瀏覽器中開啟 OmniScreen 工作台</Omniscreen_OpenLocalBtn>

@@ -3,7 +3,7 @@
 > **维护原则（防耦合失控红线）**：
 > 1. **严格单向依赖**：`OmniScreen` 是通用底座，**不再为任何新 Mod 添加定向特判代码**（不再硬编码其他 Mod 的 `packageId`、`localStorage` 键名或私有 JS 函数名）。
 > 2. **先契约、后实现**：任何跨 Mod 交互都必须先登记到本清单并归类为通用协议，再写代码。
-> 3. **历史特判只减不增**：当前仅存的 3 处 RimTalk 历史特判标记为 `Legacy`，在通用协议落地后逐步降级或退场，绝不扩散到第二个 Mod。
+> 3. **历史特判已清零**：早期仅存的 3 处 RimTalk 历史特判已全部退场（见 1.3 节），OmniScreen 现与所有下游 Mod 保持 100% 通用协议解耦，禁止再新增任何特定 Mod 特判。
 >
 > **接入文档**：[INTEGRATION_GUIDE.md](./INTEGRATION_GUIDE.md) · **AI 适配提示词**：[AI_ADAPTATION_PROMPT.md](./AI_ADAPTATION_PROMPT.md)
 
@@ -16,11 +16,11 @@
 | 层级 | 精确标识 / 签名 | 提供方 | 已知消费方 | 兼容要求 |
 | :--- | :--- | :--- | :--- | :--- |
 | Mod 标识 | `packageId = Longifolene.Omniscreen` | OmniScreen (`About.xml`) | RimTalkWebUI (`loadAfter` & `ModLister` 检测)、Steam Workshop | **永久冻结**（显示名用 `OmniScreen`，包名不变） |
-| C# 面板注册 | `Omniscreen.PanelRegistry.Register(string id, string title, string url)` | OmniScreen (`PanelRegistry.cs`) | RimTalkWebUI (`OmniscreenCompatBridge` 反射调用) | **永久冻结**（命名空间 `Omniscreen`、类名、静态签名大小写敏感） |
+| C# 面板注册 | `Omniscreen.PanelRegistry.Register(string id, string title, string url)` | OmniScreen (`PanelRegistry.cs`) | 代码显式注册 Mod / 旧版兼容回退 | **永久冻结**（命名空间 `Omniscreen`、类名、静态签名大小写敏感） |
 | C# 面板辅助 | `Unregister(id)` / `IsRegistered(id)` / `Clear()` / `GetPanels()` / `ExplicitCount` / `ClearDeclarative()` / `RegisterDeclarative(PanelInfo)`（v1.3.0 新增可选字段 `PanelInfo.GroupId` / `GroupTitle` / `DefaultDock: PanelDockSpec`） | OmniScreen (`PanelRegistry.cs`) | 未来外部 Mod | 保持向后兼容；只增可选字段 |
 | C# 主题注册 | `Omniscreen.ThemeRegistry.Register(ThemeManifest)` / `RegisterFromJson(json, sourceMod)` / `Unregister(id)` / `GetThemes()` / `GetTheme(id)` / `GetActiveThemeId()` / `SetActiveTheme(id, broadcast)` / `RegisterAdapterCss(...)` / `GetAdapters()` | OmniScreen (`ThemeRegistry.cs`) | 外部 UI/主题 Mod、前端 | 只增不删改签名；所有 DTO 均为精确 camelCase |
 | C# 事件总线 | `Omniscreen.EventBus.Publish(string topic, object payload)` / `PublishBinaryFrame(string topic, string mimeType, byte[] data)` / `ClientCount` | OmniScreen (`EventBus.cs`) | 外部监控/状态 Mod | 只增不删改签名；统一使用 `System.Text.Json` `PropertyNamingPolicy = JsonNamingPolicy.CamelCase`（`DictionaryKeyPolicy = null` 保留字典键原样），标准 C# PascalCase DTO 会自动序列化为 camelCase |
-| C# 声明式扫描 | `<AnyEnabledMod>/OmniScreen/panels.json`、`themes/*.json`、`themes/*.css`、`adapters/*.css` | OmniScreen (`DeclarativeScanner.cs`) | 任意零代码接入 Mod / 社区补丁包 | 加载顺序后者覆盖前者；优先级：显式 C# > 声明式 > `Config/panels.json` > 默认回退 |
+| C# 声明式扫描 | `<AnyEnabledMod>/OmniScreen/panels.json`、`themes/*.json`、`themes/*.css`、`adapters/*.css` | OmniScreen (`DeclarativeScanner.cs`) | 任意零代码接入 Mod / 社区补丁包 | 加载顺序后者覆盖前者；优先级：显式 C# > 声明式 > `Config/panels.json` |
 | C# 实机采样 | `Omniscreen.InGameThemeSampler.SampleAndRegisterSafe()` / `GetOrExportTextureAsync(slot, path)` | OmniScreen (`InGameThemeSampler.cs`) | 自身及外部主题消费者 | 主线程导出一次后常驻 `byte[]` PNG 缓存 |
 | C# 主线程调度 | `Omniscreen.MainThreadDispatcher.EnqueueAsync<T>(work, timeoutMs)` | OmniScreen (`MainThreadDispatcher.cs`) | 自身后端服务 | 自动检测主线程避免死锁 |
 | HTTP 入口 | `GET /api/v1/omniscreen/ui`（及 `/ui/...` 静态资源） | OmniScreen (`OmniscreenExtension.cs`) | RimTalkWebUI 设置页快捷按钮、用户书签 | **永久冻结** |
@@ -55,13 +55,15 @@
 | 内嵌精简类名 | `document.body.classList.add('embedded-mode')` | OmniScreen / `bridge.js` | 通知子页面隐藏冗余外框与独立小窗按钮 |
 | CSS 语义变量 | 34 个标准变量：`--bg-primary` / `--bg-header` / `--bg-secondary` / `--bg-card` / `--bg-canvas` / `--bg-log` / `--bg-tertiary` / `--border-*` / `--text-*` / `--brand*` / `--green` / `--yellow` / `--red` / `--btn-bg*` / `--btn-border*` / `--btn-text` / `--btn-text-hover` / `--btn-primary-*`（含 `--btn-primary-text-hover`） / `--radius-*`；后端与前端自动对所有内置及第三方主题执行悬停文字 WCAG ≥ 4.5:1 守卫，并支持 `data-omni-btn="normal\|primary\|plain"`（未标注时 `bridge.js` 自动按背景色识别填充按钮，自动继承 RimWorld 45° 斜切、Monolyn 极性反色与 `ingame-live` 九宫格贴图） | 共同约定 | 见 [INTEGRATION_GUIDE.md](./INTEGRATION_GUIDE.md) 完整表 |
 
-### 1.3 历史定向特判（Legacy — 仅针对 RimTalk，禁止再新增此类耦合）
+### 1.3 历史定向特判（Legacy — 已全部清零）
 
-| 耦合点 | 所在位置 | 耦合原因 | 计划退场方式 |
+> 以下 3 处早期针对 RimTalk 的定向兼容特判已随着 `RimTalkWebUI` 全面迁移至 OmniScreen v1.3.0 标准协议（`OmniScreen/panels.json` + `bridge.js` `onThemeChange` / `openSharedSse` / `onVisibilityChange`）**全部退场清除**，当前遗留特判数为 **0**。
+
+| 历史耦合点 | 原所在位置 | 状态 | 现行标准替代协议 |
 | :--- | :--- | :--- | :--- |
-| 读写 `localStorage['rimtalk_webui_theme']` | `WebUI/index.html`, `WebUI/app.js` | 与 RimTalk 双向同步配色 | 待 RimTalk 接入 `bridge.js` 后仅留作可选兼容层 |
-| 直调 `iframe.contentWindow.applyTheme(id, false)` | `WebUI/app.js` (`syncSingleIframeTheme`) | 零刷新热切换内置 7 套 RimTalk 主题 | 同上；外部主题与 `ingame-live` 已统一走 `<style id="omniscreen-injected-theme">` 通用注入 |
-| 硬编码检测 `Longifolene.RimTalkWebUI` 与默认 `/api/v1/rimtalk/ui` | `Source/PanelRegistry.cs` | 早期无主动注册时的默认测试面板 | 已由 `enableFallbackPanels` 开关隔离，后续交由声明式 `OmniScreen/panels.json` 自动发现 |
+| 读写 `localStorage['rimtalk_webui_theme']` | `WebUI/index.html`, `WebUI/app.js` | **已清除 (Retired)** | 统一走 `omniscreen_theme` + `bridge.js` `onThemeChange` |
+| 直调 `iframe.contentWindow.applyTheme(id, false)` | `WebUI/app.js` (`syncSingleIframeTheme`) | **已清除 (Retired)** | 统一走 `<style id="omniscreen-injected-theme">` + `postMessage('omniscreen:theme-change')` |
+| 硬编码检测 `Longifolene.RimTalkWebUI` 与默认 `/api/v1/rimtalk/ui` | `Source/PanelRegistry.cs`, `Config/panels.json` | **已清除 (Retired)** | 由下游 Mod 自身 `OmniScreen/panels.json` 声明式自动发现；`Config/panels.json` 仅保留为空数组 `[]` 供用户手工热配置 |
 
 ### 1.4 外部框架硬依赖（RIMAPI）
 
