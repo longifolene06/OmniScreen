@@ -6,6 +6,13 @@
 
 ## 中文
 
+### 未发布
+
+- 将无顶栏窗口顶部悬浮条改为圆形抓手（含 28×28px 扩大点击热区与 `rimworld` 暗铁铜圈外观），并为顶部抓手抽屉与分屏右上角工具条加入约 300ms 移出延迟与无缝悬停区，横向移动鼠标不易意外收起。
+- 将窗口按钮栏上的「重命名」与「独立配色」合并为单一「自定义」入口：弹窗顶部支持直接编辑窗口名称（回车或失焦保存），自定义页面同时提供「编辑 URL…」快捷入口；右键菜单保持不变。
+- 为窗口关闭按钮增加常态危险警示样式（采用主题 `--red` 色并在全部 7 套内置配色下满足 WCAG 4.5:1 对比度，悬停时进一步高亮），一眼即可与常规操作按钮区分。
+- 精简中英文工具提示、弹窗占位符与吐司文案，去除冗长描述与底层实现术语。
+
 ### v1.3.1
 
 - 改进窗口移动交互：支持直接拖动子面板顶栏空白与正文非文字留白移窗（自动保护按钮、画布、滚动条与划词复制），支持双击顶栏最大化/还原，以及任意处 `Alt + 左键` 强制拖窗。
@@ -37,6 +44,13 @@
 ---
 
 ## English
+
+### Unreleased
+
+- Replaced the frameless window top bar with a round floating handle (with an expanded 28×28px hit target and a brass-rimmed `rimworld` style) and added a ~300ms hover-leave tolerance plus gapless hover zones for both the floating handle drawer and split-pane corner tools.
+- Merged the window Rename and Theme buttons into a single Customize entry with inline title editing (saves on Enter/blur) and an "Edit URL..." shortcut for custom pages; the right-click context menu remains unchanged.
+- Gave the window close button a distinct danger style at rest using each theme's `--red` token (meeting WCAG 4.5:1 contrast across all 7 built-in themes, with stronger hover feedback).
+- Shortened verbose tooltips, placeholders, and toast messages across Chinese and English locales, removing implementation jargon.
 
 ### v1.3.1
 
