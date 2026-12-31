@@ -14,20 +14,20 @@
 (function () {
   'use strict';
 
-  const STORAGE_KEY = 'omniscreen.workspace.v1';
-  const PROFILES_KEY = 'omniscreen.profiles.v1';
-  const PROFILE_SLOT_COUNT = 3;
-
-  const SCHEMA_VERSION = 5;
   const DockTree = window.OmniDockTree;
-  if (!window.OmniI18n || !window.OmniIcons || !window.OmniGeometry || !window.OmniTheme || !window.OmniBus || !window.OmniIframeDrag) {
-    console.error('[OmniScreen] 必需模块 OmniI18n / OmniIcons / OmniGeometry / OmniTheme / OmniBus / OmniIframeDrag 未加载');
+  if (!window.OmniI18n || !window.OmniIcons || !window.OmniGeometry || !window.OmniTheme || !window.OmniBus || !window.OmniIframeDrag || !window.OmniPersistence) {
+    console.error('[OmniScreen] 必需模块未完整加载 (OmniI18n / OmniIcons / OmniGeometry / OmniTheme / OmniBus / OmniIframeDrag / OmniPersistence)');
     return;
   }
   const Geometry = window.OmniGeometry;
   const OmniTheme = window.OmniTheme;
   const OmniBus = window.OmniBus;
   const IframeDrag = window.OmniIframeDrag;
+  const Persistence = window.OmniPersistence;
+  const STORAGE_KEY = Persistence.STORAGE_KEY;
+  const PROFILES_KEY = Persistence.PROFILES_KEY;
+  const PROFILE_SLOT_COUNT = Persistence.PROFILE_SLOT_COUNT;
+  const SCHEMA_VERSION = Persistence.SCHEMA_VERSION;
   const SAVE_DEBOUNCE_MS = 120;
   const MIN_WINDOW_WIDTH = 160;
   const MIN_WINDOW_HEIGHT = 100;
@@ -196,52 +196,15 @@
   }
 
   function normalizeAndValidateUrl(rawUrl) {
-    if (typeof rawUrl !== 'string') {
-      return { ok: false, error: t('errInvalidUrl') };
-    }
-    const trimmed = rawUrl.trim();
-    if (!trimmed) {
-      return { ok: false, error: t('errEmptyUrl') };
-    }
-
-    const lower = trimmed.toLowerCase();
-    if (
-      lower.startsWith('javascript:') ||
-      lower.startsWith('vbscript:') ||
-      lower.startsWith('data:')
-    ) {
-      return { ok: false, error: t('errBlockedScheme') };
-    }
-
-    if (
-      lower.startsWith('http://') ||
-      lower.startsWith('https://') ||
-      trimmed.startsWith('/') ||
-      trimmed.startsWith('./') ||
-      trimmed.startsWith('../')
-    ) {
-      return { ok: true, url: trimmed };
-    }
-
-    if (/^[a-z0-9.-]+:\d+(\/|$)/i.test(trimmed)) {
-      return { ok: true, url: 'http://' + trimmed };
-    }
-
-    return { ok: true, url: '/' + trimmed };
+    return Persistence.normalizeAndValidateUrl(rawUrl, {
+      invalid: t('errInvalidUrl'),
+      empty: t('errEmptyUrl'),
+      blocked: t('errBlockedScheme')
+    });
   }
 
   function inferTitleFromUrl(url) {
-    try {
-      const cleaned = url.split('?')[0].split('#')[0].replace(/\/+$/, '');
-      const parts = cleaned.split('/').filter(Boolean);
-      if (parts.length >= 2 && parts[parts.length - 1].toLowerCase() === 'ui') {
-        return parts[parts.length - 2];
-      }
-      if (parts.length > 0) {
-        return parts[parts.length - 1];
-      }
-    } catch (_) {}
-    return t('defaultCustomTitle');
+    return Persistence.inferTitleFromUrl(url, t('defaultCustomTitle'));
   }
 
   function showToast(message, durationMs) {
@@ -4050,7 +4013,7 @@
   }
 
   /* ==========================================================================
-     JSON 持久化 (Schema v5 分屏/标签树 + v1~v4 无损迁移 + 损坏自动回退空工作台)
+     JSON 持久化（纯 schema 序列化与迁移逻辑已抽至 omni-persistence.js）
      ========================================================================== */
   function clearAllWindows() {
     const pSnap = Array.from(panesMap.values());
@@ -4070,46 +4033,16 @@
     if (isBootstrapping || isDormantAfterPopout) return;
     pendingSave = false;
     try {
-      const paneMeta = {};
-      panesMap.forEach(function (p, pid) {
-        paneMeta[pid] = {
-          id: p.id,
-          title: p.title,
-          url: p.url,
-          isCustom: Boolean(p.isCustom),
-          styleInject: p.styleInject !== false,
-          themeOverride: p.themeOverride || null,
-          homeDock: p.homeDock ? { ...p.homeDock } : null
-        };
+      const snapshot = Persistence.buildWorkspaceSnapshot({
+        schemaVersion: SCHEMA_VERSION,
+        showSlimTitlebar: showSlimTitlebar,
+        layoutLocked: layoutLocked,
+        titleOverrides: titleOverrides,
+        customPanels: customPanels,
+        panesMap: panesMap,
+        frameStack: frameStack,
+        dockTree: DockTree
       });
-
-      const serializedFrames = frameStack.map(function (f) {
-        return {
-          id: f.id,
-          left: f.box.left,
-          top: f.box.top,
-          width: f.box.width,
-          height: f.box.height,
-          freeBox: f.freeBox ? { ...f.freeBox } : { ...f.box },
-          snapZone: f.snapZone || null,
-          maximized: Boolean(f.maximized),
-          minimized: Boolean(f.minimized),
-          tree: DockTree ? DockTree.serializeTree(f.tree) : null
-        };
-      });
-
-      const snapshot = {
-        version: SCHEMA_VERSION,
-        savedAt: Date.now(),
-        showSlimTitlebar: Boolean(showSlimTitlebar),
-        layoutLocked: Boolean(layoutLocked),
-        titleOverrides: { ...titleOverrides },
-        customPanels: customPanels.map(function (p) {
-          return { id: p.id, title: p.title, url: p.url };
-        }),
-        paneMeta: paneMeta,
-        frames: serializedFrames
-      };
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
       if (profileSlots && profileSlots[activeProfileSlot]) {
         profileSlots[activeProfileSlot].workspaceSnapshot = snapshot;
@@ -4129,50 +4062,6 @@
     saveTimerId = setTimeout(saveWorkspaceNow, SAVE_DEBOUNCE_MS);
   }
 
-  function parseSavedTitleOverrides(rawObj) {
-    const clean = {};
-    if (rawObj && typeof rawObj === 'object' && !Array.isArray(rawObj)) {
-      Object.keys(rawObj).forEach(function (k) {
-        const id = k.trim();
-        const val = typeof rawObj[k] === 'string' ? rawObj[k].trim() : '';
-        if (id && val) {
-          clean[id] = val.slice(0, 48);
-        }
-      });
-    }
-    return clean;
-  }
-
-  function parseSavedCustomPanels(list) {
-    const restoredCustom = [];
-    const seenCustomIds = new Set();
-    if (Array.isArray(list)) {
-      for (let i = 0; i < list.length; i++) {
-        const item = list[i];
-        if (!item || typeof item !== 'object') continue;
-        const id = typeof item.id === 'string' ? item.id.trim() : '';
-        const urlCheck = normalizeAndValidateUrl(item.url);
-        if (!id || !urlCheck.ok || seenCustomIds.has(id)) continue;
-        seenCustomIds.add(id);
-        restoredCustom.push({
-          id: id,
-          title:
-            typeof item.title === 'string' && item.title.trim()
-              ? item.title.trim()
-              : inferTitleFromUrl(urlCheck.url),
-          url: urlCheck.url
-        });
-      }
-    }
-    return restoredCustom;
-  }
-
-  /**
-   * 尝试从 localStorage 恢复布局：
-   * - 支持 v4 原生扁平窗口结构直接恢复；
-   * - 支持 v1 / v2 / v3 (Dockview 旧格式) 自动提取自定义页面与窗口坐标无损升级；
-   * - 若 JSON 损坏或包含未知高版本号，捕获异常清除脏缓存并安全回退到空工作台。
-   */
   function tryRestoreWorkspaceFromStorage() {
     let raw = null;
     try {
@@ -4192,74 +4081,31 @@
         throw new Error('Invalid workspace JSON root');
       }
 
-      // 旧版 v1 ~ v3 存档平滑迁移到 v4 原生引擎
       if (parsed.version === 1 || parsed.version === 2 || parsed.version === 3) {
-        titleOverrides = parseSavedTitleOverrides(parsed.titleOverrides);
-        customPanels = parseSavedCustomPanels(parsed.customPanels);
+        titleOverrides = Persistence.parseSavedTitleOverrides(parsed.titleOverrides);
+        customPanels = Persistence.parseSavedCustomPanels(
+          parsed.customPanels,
+          normalizeAndValidateUrl,
+          inferTitleFromUrl
+        );
         showSlimTitlebar = Boolean(parsed.showSlimTitlebar);
         applyChromeModeUI();
 
-        // 若是 v3 浮动窗口存档，顺手提取之前已经摆好的窗口位置尺寸直接还原
-        if (
-          parsed.version === 3 &&
-          parsed.layout &&
-          parsed.layout.panels &&
-          typeof parsed.layout.panels === 'object'
-        ) {
-          const panelsObj = parsed.layout.panels;
-          const floatArr = Array.isArray(parsed.layout.floatingGroups)
-            ? parsed.layout.floatingGroups
-            : [];
-          const savedZones =
-            parsed.snapZones && typeof parsed.snapZones === 'object' ? parsed.snapZones : {};
-          const minSet = new Set(
-            Array.isArray(parsed.minimizedGroups) ? parsed.minimizedGroups : []
-          );
-
-          let migratedCount = 0;
-          floatArr.forEach(function (fg) {
-            const gid = fg && fg.data && fg.data.id;
-            const views = fg && fg.data && Array.isArray(fg.data.views) ? fg.data.views : [];
-            const pos = fg && fg.position ? fg.position : null;
-            const firstId = views[0];
-            const pState = firstId ? panelsObj[firstId] : null;
-            const urlCheck = normalizeAndValidateUrl(pState && pState.params && pState.params.url);
-            if (!firstId || !pState || !urlCheck.ok) return;
-
-            const zName = typeof savedZones[gid] === 'string' ? savedZones[gid] : null;
-            const box = pos
-              ? {
-                  left: Number.isFinite(pos.left) ? pos.left : 40,
-                  top: Number.isFinite(pos.top) ? pos.top : 30,
-                  width: Number.isFinite(pos.width) ? pos.width : 760,
-                  height: Number.isFinite(pos.height) ? pos.height : 540
-                }
-              : computeDefaultFloatingBox(migratedCount);
-
-            createSinglePaneWindow({
-              id: firstId,
-              title: pState.title || firstId,
-              url: urlCheck.url,
-              isCustom: Boolean(pState.params && pState.params.isCustom),
-              box: box,
-              snapZone: zName && zName !== 'maximized' ? zName : null,
-              maximized: zName === 'maximized',
-              minimized: Boolean(gid && minSet.has(gid))
-            });
-            migratedCount++;
+        const v3Windows = Persistence.planV3FloatingRestore(parsed, {
+          normalizeUrl: normalizeAndValidateUrl,
+          computeDefaultFloatingBox: computeDefaultFloatingBox
+        });
+        if (v3Windows.length > 0) {
+          v3Windows.forEach(function (spec) {
+            createSinglePaneWindow(spec);
           });
-
-          if (migratedCount > 0) {
-            syncDockBackButtonsAllFrames();
-            syncStackOrderAndFocus();
-            return 'migrated-v3-with-windows';
-          }
+          syncDockBackButtonsAllFrames();
+          syncStackOrderAndFocus();
+          return 'migrated-v3-with-windows';
         }
-
         return 'migrated-legacy';
       }
 
-      // v4 扁平窗口结构平滑升级为 v5 复合窗口结构（同时执行离线/改名面板僵尸窗清理）
       if (parsed.version === 4 && Array.isArray(parsed.windows)) {
         const resV4 = restoreFromV4Snapshot(parsed);
         return resV4 ? 'restored-pruned' : 'migrated-v4';
@@ -4290,199 +4136,57 @@
   }
 
   function restoreFromV4Snapshot(parsed) {
-    showSlimTitlebar = Boolean(parsed.showSlimTitlebar);
-    layoutLocked = Boolean(parsed.layoutLocked);
+    const plan = Persistence.planV4SnapshotRestore(parsed, {
+      normalizeUrl: normalizeAndValidateUrl,
+      inferTitle: inferTitleFromUrl,
+      hasFetchedPanelCatalog: hasFetchedPanelCatalog,
+      getRegisteredPanelById: getRegisteredPanelById
+    });
+    showSlimTitlebar = plan.showSlimTitlebar;
+    layoutLocked = plan.layoutLocked;
     applyChromeModeUI();
     applyLayoutLockUI();
-    titleOverrides = parseSavedTitleOverrides(parsed.titleOverrides);
-    customPanels = parseSavedCustomPanels(parsed.customPanels);
-    const customById = new Map(
-      customPanels.map(function (cp) {
-        return [cp.id, cp];
-      })
-    );
-
-    const seenWinIds = new Set();
-    let prunedStale = false;
-    for (let i = 0; i < parsed.windows.length; i++) {
-      const w = parsed.windows[i];
-      if (!w || typeof w !== 'object') {
-        throw new Error('Corrupted window entry at index ' + i);
-      }
-      const id = typeof w.id === 'string' ? w.id.trim() : '';
-      const urlCheck = normalizeAndValidateUrl(w.url);
-      if (!id || !urlCheck.ok) {
-        throw new Error('Invalid window id or url in saved state');
-      }
-      if (seenWinIds.has(id)) continue;
-      seenWinIds.add(id);
-
-      const isCustom = Boolean(w.isCustom);
-      const reg = !isCustom && hasFetchedPanelCatalog ? getRegisteredPanelById(id) : null;
-      if (!isCustom && hasFetchedPanelCatalog && !reg) {
-        prunedStale = true;
-        continue;
-      }
-      const cp = isCustom ? customById.get(id) : null;
-      const resolvedId = reg ? reg.id : id;
-      const resolvedTitle = cp
-        ? cp.title
-        : !isCustom && titleOverrides[resolvedId]
-          ? titleOverrides[resolvedId]
-          : reg && reg.title
-            ? reg.title
-            : typeof w.title === 'string' && w.title.trim()
-              ? w.title.trim()
-              : resolvedId;
-      const resolvedUrl = cp ? cp.url : reg && reg.url ? reg.url : urlCheck.url;
-      if (reg && reg.url && reg.url !== urlCheck.url) {
-        prunedStale = true;
-      }
-
-      createSinglePaneWindow({
-        id: resolvedId,
-        title: resolvedTitle,
-        url: resolvedUrl,
-        isCustom: isCustom,
-        box: {
-          left: Number(w.left),
-          top: Number(w.top),
-          width: Number(w.width),
-          height: Number(w.height)
-        },
-        freeBox: w.freeBox && typeof w.freeBox === 'object' ? w.freeBox : null,
-        snapZone: typeof w.snapZone === 'string' ? w.snapZone : null,
-        maximized: Boolean(w.maximized),
-        minimized: Boolean(w.minimized),
-        styleInject:
-          typeof w.styleInject === 'boolean'
-            ? w.styleInject
-            : reg
-              ? reg.allowStyleInjection !== false
-              : true
-      });
-    }
-
+    titleOverrides = plan.titleOverrides;
+    customPanels = plan.customPanels;
+    plan.windows.forEach(function (spec) {
+      createSinglePaneWindow(spec);
+    });
     syncDockBackButtonsAllFrames();
     syncStackOrderAndFocus();
-    return prunedStale;
+    return plan.prunedStale;
   }
 
   function restoreFromV5Snapshot(parsed) {
-    showSlimTitlebar = Boolean(parsed.showSlimTitlebar);
-    layoutLocked = Boolean(parsed.layoutLocked);
+    const plan = Persistence.planV5SnapshotRestore(parsed, {
+      dockTree: DockTree,
+      normalizeUrl: normalizeAndValidateUrl,
+      inferTitle: inferTitleFromUrl,
+      hasFetchedPanelCatalog: hasFetchedPanelCatalog,
+      getRegisteredPanelById: getRegisteredPanelById
+    });
+    showSlimTitlebar = plan.showSlimTitlebar;
+    layoutLocked = plan.layoutLocked;
     applyChromeModeUI();
     applyLayoutLockUI();
-    titleOverrides = parseSavedTitleOverrides(parsed.titleOverrides);
-    customPanels = parseSavedCustomPanels(parsed.customPanels);
-    const customById = new Map(
-      customPanels.map(function (cp) {
-        return [cp.id, cp];
-      })
-    );
-    const rawMeta =
-      parsed.paneMeta && typeof parsed.paneMeta === 'object' ? parsed.paneMeta : {};
-
-    const usedPanelIds = new Set();
-    let prunedStale = false;
-
-    for (let i = 0; i < parsed.frames.length; i++) {
-      const rf = parsed.frames[i];
-      if (!rf || typeof rf !== 'object' || !rf.tree) {
-        throw new Error('Corrupted frame entry at index ' + i);
-      }
-
-      const pendingPanes = [];
-      const tree = DockTree.deserializeTree(rf.tree, function (rawId) {
-        const meta = rawMeta[rawId];
-        const isCustom = Boolean(meta && meta.isCustom) || customById.has(rawId);
-        const reg = !isCustom && hasFetchedPanelCatalog ? getRegisteredPanelById(rawId) : null;
-        if (!isCustom && hasFetchedPanelCatalog && !reg) {
-          prunedStale = true;
-          return null;
-        }
-        const cp = isCustom ? customById.get(rawId) : null;
-        const resolvedId = reg ? reg.id : rawId;
-        if (usedPanelIds.has(resolvedId)) return null;
-
-        const rawUrl = cp
-          ? cp.url
-          : reg && reg.url
-            ? reg.url
-            : meta && typeof meta.url === 'string'
-              ? meta.url
-              : '';
-        const urlCheck = normalizeAndValidateUrl(rawUrl);
-        if (!urlCheck.ok) {
-          prunedStale = true;
-          return null;
-        }
-        if (reg && meta && meta.url && reg.url !== meta.url) {
-          prunedStale = true;
-        }
-
-        const resolvedTitle = cp
-          ? cp.title
-          : !isCustom && titleOverrides[resolvedId]
-            ? titleOverrides[resolvedId]
-            : reg && reg.title
-              ? reg.title
-              : meta && typeof meta.title === 'string' && meta.title.trim()
-                ? meta.title.trim()
-                : resolvedId;
-
-        usedPanelIds.add(resolvedId);
-        pendingPanes.push({
-          id: resolvedId,
-          title: resolvedTitle,
-          url: urlCheck.url,
-          isCustom: isCustom,
-          styleInject:
-            meta && typeof meta.styleInject === 'boolean'
-              ? meta.styleInject
-              : reg
-                ? reg.allowStyleInjection !== false
-                : true,
-          themeOverride:
-            meta && typeof meta.themeOverride === 'string' && meta.themeOverride.trim()
-              ? meta.themeOverride.trim().toLowerCase()
-              : null,
-          homeDock:
-            meta && meta.homeDock && typeof meta.homeDock === 'object'
-              ? meta.homeDock
-              : null
-        });
-        return resolvedId;
-      });
-
-      if (!tree) {
-        prunedStale = true;
-        continue;
-      }
-
-      pendingPanes.forEach(function (spec) {
+    titleOverrides = plan.titleOverrides;
+    customPanels = plan.customPanels;
+    plan.frames.forEach(function (frameSpec) {
+      frameSpec.pendingPanes.forEach(function (spec) {
         createPaneRecord(spec);
       });
-
       const frame = createFrameRecord({
-        tree: tree,
-        box: {
-          left: Number(rf.left),
-          top: Number(rf.top),
-          width: Number(rf.width),
-          height: Number(rf.height)
-        },
-        freeBox: rf.freeBox && typeof rf.freeBox === 'object' ? rf.freeBox : null,
-        snapZone: typeof rf.snapZone === 'string' ? rf.snapZone : null,
-        maximized: Boolean(rf.maximized),
-        minimized: Boolean(rf.minimized)
+        tree: frameSpec.tree,
+        box: frameSpec.box,
+        freeBox: frameSpec.freeBox,
+        snapZone: frameSpec.snapZone,
+        maximized: frameSpec.maximized,
+        minimized: frameSpec.minimized
       });
       rebuildFrameDom(frame);
-    }
-
+    });
     syncDockBackButtonsAllFrames();
     syncStackOrderAndFocus();
-    return prunedStale;
+    return plan.prunedStale;
   }
 
   function applyDefaultLayout() {
@@ -5084,36 +4788,23 @@
   }
 
   function loadProfilesStore() {
+    let rawProfiles = null;
+    let rawWorkspace = null;
     try {
-      const raw = window.localStorage.getItem(PROFILES_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.slots) && parsed.slots.length === PROFILE_SLOT_COUNT) {
-          activeProfileSlot = Math.max(
-            0,
-            Math.min(PROFILE_SLOT_COUNT - 1, Number(parsed.activeSlot) || 0)
-          );
-          profileSlots = parsed.slots.map(function (s, i) {
-            return {
-              name: s && typeof s.name === 'string' && s.name.trim() ? s.name.trim().slice(0, 18) : defaultProfileName(i),
-              workspaceSnapshot: s && s.workspaceSnapshot && typeof s.workspaceSnapshot === 'object' ? s.workspaceSnapshot : null
-            };
-          });
-          return;
-        }
-      }
+      rawProfiles = window.localStorage.getItem(PROFILES_KEY);
+      rawWorkspace = window.localStorage.getItem(STORAGE_KEY);
     } catch (_) {}
-    activeProfileSlot = 0;
-    profileSlots = [0, 1, 2].map(function (i) {
-      return { name: defaultProfileName(i), workspaceSnapshot: null };
-    });
-    try {
-      const currentRaw = window.localStorage.getItem(STORAGE_KEY);
-      if (currentRaw) {
-        profileSlots[0].workspaceSnapshot = JSON.parse(currentRaw);
-      }
-    } catch (_) {}
-    saveProfilesStore();
+    const loaded = Persistence.parseProfilesStoreJson(
+      rawProfiles,
+      rawWorkspace,
+      PROFILE_SLOT_COUNT,
+      defaultProfileName
+    );
+    activeProfileSlot = loaded.activeSlot;
+    profileSlots = loaded.slots;
+    if (loaded.initialized) {
+      saveProfilesStore();
+    }
   }
 
   function saveProfilesStore() {
@@ -5203,13 +4894,12 @@
 
   function exportCurrentProfileJson() {
     saveWorkspaceNow();
-    const payload = {
-      format: 'omniscreen-profile',
+    const payload = Persistence.buildExportedProfilePayload({
       version: SCHEMA_VERSION,
       name: profileSlots && profileSlots[activeProfileSlot] ? profileSlots[activeProfileSlot].name : 'Preset',
       theme: themeCtrl.getCurrentThemeId(),
       workspace: profileSlots && profileSlots[activeProfileSlot] ? profileSlots[activeProfileSlot].workspaceSnapshot : null
-    };
+    });
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -5225,22 +4915,19 @@
     const reader = new FileReader();
     reader.onload = function () {
       try {
-        const parsed = JSON.parse(String(reader.result || ''));
-        const ws = parsed && parsed.workspace ? parsed.workspace : parsed;
-        if (!ws || (!Array.isArray(ws.frames) && !Array.isArray(ws.windows))) {
-          throw new Error('Invalid profile');
+        const imported = Persistence.parseImportedProfileJson(reader.result);
+        if (profileSlots && profileSlots[activeProfileSlot] && imported.name) {
+          profileSlots[activeProfileSlot].name = imported.name;
         }
-        if (profileSlots && profileSlots[activeProfileSlot] && typeof parsed.name === 'string' && parsed.name.trim()) {
-          profileSlots[activeProfileSlot].name = parsed.name.trim().slice(0, 18);
-        }
-        applyWorkspaceSnapshotObject(ws);
-        if (typeof parsed.theme === 'string' && parsed.theme.trim()) {
-          applyTheme(parsed.theme.trim(), true, false);
+        applyWorkspaceSnapshotObject(imported.workspace);
+        if (imported.theme) {
+          applyTheme(imported.theme, true, false);
         }
         renderProfileSlotsUI();
         saveProfilesStore();
         showToast(t('importProfileOkToast'));
-      } catch (_) {
+      } catch (err) {
+        console.warn('[OmniScreen] 导入工作区预设失败:', err);
         showToast(t('importProfileErrToast'));
       }
     };
