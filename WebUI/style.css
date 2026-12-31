@@ -2069,6 +2069,16 @@ body.show-window-titlebar .omni-float-pill-zone {
   transform: scale(1.06);
 }
 
+.omni-pane-corner-tools[data-color-scheme="dark"] .omni-win-btn.is-close:hover {
+  background-color: var(--red);
+  color: #050507;
+}
+
+.omni-pane-corner-tools[data-color-scheme="light"] .omni-win-btn.is-close:hover {
+  background-color: var(--red);
+  color: #ffffff;
+}
+
 .omni-win-btn.is-dock-back {
   color: var(--brand);
 }
@@ -2520,6 +2530,20 @@ body.is-dragging .omni-pane-corner-tools {
 }
 
 [data-theme="rimworld"] .omni-pane-corner-wheel .omni-pane-drag-handle {
+  background: #212121;
+  border-color: #a6854e;
+  box-shadow: 0 0 0 1px #010101, 0 2px 8px rgba(0, 0, 0, 0.56);
+  color: #e6e4de;
+}
+
+.omni-pane-corner-tools[data-theme]:not([data-theme="rimworld"]) .omni-pane-corner-wheel .omni-pane-drag-handle {
+  background: var(--pill-drawer-bg);
+  border-color: var(--border-subtle);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.34);
+  color: var(--text-muted);
+}
+
+.omni-pane-corner-tools[data-theme="rimworld"] .omni-pane-corner-wheel .omni-pane-drag-handle {
   background: #212121;
   border-color: #a6854e;
   box-shadow: 0 0 0 1px #010101, 0 2px 8px rgba(0, 0, 0, 0.56);

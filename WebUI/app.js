@@ -2831,6 +2831,7 @@
           wheel.appendChild(dragBtn);
           tools.appendChild(wheel);
           onlyPane.cornerToolsEl = tools;
+          themeCtrl.syncPaneCornerToolsTheme(onlyPane);
           onlyPane.cleanupCornerHover = attachHoverTolerance(tools, 300, {
             onBeforeOpen: syncWheelPosition
           });

@@ -873,11 +873,64 @@
       return out;
     }
 
+    const CORNER_THEME_TOKENS = [
+      '--pill-drawer-bg',
+      '--pill-drawer-border',
+      '--bg-tertiary',
+      '--bg-hover',
+      '--border-subtle',
+      '--text-muted',
+      '--text-header',
+      '--brand',
+      '--red',
+      '--btn-primary-bg',
+      '--btn-primary-text',
+      '--chip-focus-bg',
+      '--chip-focus-text'
+    ];
+
+    function syncPaneCornerToolsTheme(winRecord) {
+      const toolsEl = winRecord && winRecord.cornerToolsEl;
+      if (!toolsEl) return;
+      const targetThemeId = getEffectiveThemeIdForPane(winRecord);
+      const hasOverride = Boolean(winRecord.themeOverride && targetThemeId !== currentThemeId);
+      if (!hasOverride) {
+        toolsEl.removeAttribute('data-theme');
+        toolsEl.removeAttribute('data-color-scheme');
+        CORNER_THEME_TOKENS.forEach(function (k) {
+          toolsEl.style.removeProperty(k);
+        });
+        return;
+      }
+      const scheme = themeMeta[targetThemeId] || 'dark';
+      const manifest = themesMap.has(targetThemeId) ? themesMap.get(targetThemeId) : null;
+      const effectiveTokens = ensureHoverContrastTokens(collectStandardTokensForTheme(targetThemeId, manifest));
+      toolsEl.setAttribute('data-theme', targetThemeId);
+      toolsEl.setAttribute('data-color-scheme', scheme === 'light' ? 'light' : 'dark');
+      CORNER_THEME_TOKENS.forEach(function (k) {
+        let val = effectiveTokens && effectiveTokens[k];
+        if (!val && k === '--pill-drawer-bg') {
+          val = effectiveTokens && (effectiveTokens['--bg-card'] || effectiveTokens['--bg-secondary']);
+        } else if (!val && k === '--pill-drawer-border') {
+          val = effectiveTokens && (effectiveTokens['--brand'] || effectiveTokens['--border-subtle']);
+        }
+        if (typeof val === 'string' && val.trim()) {
+          toolsEl.style.setProperty(k, val.trim());
+        } else {
+          toolsEl.style.removeProperty(k);
+        }
+      });
+    }
+
     function syncSingleIframeTheme(winOrIframe) {
       if (!winOrIframe) return;
       const winRecord = winOrIframe && winOrIframe.iframe ? winOrIframe : null;
       const iframe = winRecord ? winRecord.iframe : winOrIframe;
       if (!iframe) return;
+
+      if (winRecord) {
+        syncPaneCornerToolsTheme(winRecord);
+      }
 
       const winId = winRecord ? winRecord.id : '';
       const hasOverride = Boolean(winRecord && winRecord.themeOverride);
@@ -1197,6 +1250,7 @@
       applyTheme: applyTheme,
       fetchThemeRegistry: fetchThemeRegistry,
       syncSingleIframeTheme: syncSingleIframeTheme,
+      syncPaneCornerToolsTheme: syncPaneCornerToolsTheme,
       broadcastThemeToAllIframes: broadcastThemeToAllIframes,
       positionUiSettingsPopover: positionUiSettingsPopover,
       closeUiSettingsPopover: closeUiSettingsPopover,
