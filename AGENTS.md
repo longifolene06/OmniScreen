@@ -29,17 +29,20 @@
 
 ## 4. 改一处要同步多处的地方
 
-**内置主题**（增删主题、改配色名或明暗）要同时改：
+**内置主题**（增删主题、改配色名或明暗）：
+
+- **权威数据源**：`OmniScreen/themes/<id>.json` + 可选 `<id>.css`（与附属 Mod 声明式主题完全同构，由 `Source/ThemeRegistry.cs` 启动与 `/rescan` 时自动扫描加载；仅 `rimworld` 在 `Source/ThemeRegistry.cs` 保留最小应急兜底）。
+- 仅在增删需要首屏零闪烁明暗兜底或子页面独立打开兜底的内置主题时，才需同步更新：
 
 | 位置 | 内容 | 能否删除 |
 | --- | --- | --- |
-| `Source/ThemeRegistry.cs` `InitializeBuiltins` + `*BuiltinButtonCss` | 权威数据 | 权威源 |
-| `WebUI/style.css` 前约 725 行 | 各主题 CSS 变量 | 必需 |
-| `WebUI/index.html` 首屏内联脚本 `BUILTIN_SCHEMES` | 防首屏闪烁，必须早于 CSS 执行 | 必需的重复 |
-| `WebUI/sdk/bridge.js` `THEME_SCHEMES` | 子页面单独打开时的兜底 | 必需的重复 |
-| `WebUI/app.js` `BUILTIN_THEME_META`、`BUILTIN_EXTRA_CSS_FALLBACK`、i18n `theme_*` | 前端兜底 | `BUILTIN_EXTRA_CSS_FALLBACK` 待核实后可删 |
+| `OmniScreen/themes/<id>.json` + `<id>.css` | 权威数据（tokens、swatch、名称、附加 CSS） | 权威源 |
+| `WebUI/style.css` 前约 120 行 | 仅保留默认 `rimworld` 零闪烁基线与 `.ts-rimworld` | 仅默认主题必需 |
+| `WebUI/index.html` 首屏内联脚本 `BUILTIN_SCHEMES` + `omniscreen_theme_css_cache` | 防首屏闪烁（首次无缓存打开 `?theme=` 时查表，刷新走缓存） | 必需的轻量兜底 |
+| `WebUI/sdk/bridge.js` `THEME_SCHEMES` | 子页面单独打开时的明暗兜底 | 必需的轻量兜底 |
+| `WebUI/omni-i18n.js` `theme_rimworld` | 首屏 `rimworld` 兜底卡标题（其余卡片直接读取主题 JSON 的 `name` / `nameEn`） | 仅默认主题必需 |
 
-**WCAG 悬停对比度兜底**：C# `ThemeRegistry.EnsureHoverContrastTokens` 与 JS `ensureHoverContrastTokensJs` 两份逻辑要保持一致。
+**WCAG 悬停对比度兜底**：C# `ThemeRegistry.EnsureHoverContrastTokens` 与 JS `WebUI/omni-theme.js` `ensureHoverContrastTokens` 两份逻辑要保持一致。
 
 **版本号**（发版时全部改）：`About/About.xml`、`Source/Omniscreen.csproj`、`Source/OmniscreenExtension.cs`（`Version` 属性、挂载日志、health 返回值三处）、`Source/EventBus.cs`、`WebUI/sdk/bridge.js`（文件头注释 + `SDK_VERSION`）、`CHANGELOG.md`。
 
@@ -63,4 +66,8 @@
 - [x] 给 `dock-tree.js` 写 Node 单元测试（零依赖，`node --test`）
 - [x] 抽出 `omni-i18n.js`（词典 + `t()` + 静态 DOM 翻译）、`omni-icons.js`（SVG 常量）
 - [x] 抽出 `omni-geometry.js`（物理像素对齐 + 吸附区域计算）
-- [ ] 复盘：评估是否继续拆主题、持久化、手势、渲染。持久化与窗口管理器核心耦合很深，**不算低风险**，拆之前要先把共享状态收口。
+- [x] 内置主题独立文件化（`OmniScreen/themes/*.json` + `*.css`，复用声明式扫描链路）并抽出 `omni-theme.js`（WCAG 对比度、动态主题注入、色板、单窗配色弹窗）
+- [x] 抽出 `omni-bus.js`（SSE / SharedWorker 实时总线、健康指示灯、子窗口消息转发）
+- [x] 抽出 `omni-iframe-drag.js`（同源子页面顶栏与空白区智能拖曳、分屏右上角手柄自动避让）
+- [x] 抽出 `omni-persistence.js`（URL 校验、Schema v1～v5 无损迁移与序列化、多工作区预设解析）
+- [ ] 后续复盘：`app.js` 已由 7,370 行缩减至约 5,000 行，剩余核心为紧密耦合的 Frame/Pane 生命周期、递归树渲染与手势引擎；若继续拆分，建议先将核心状态（`framesMap`/`frameStack`/`panesMap`/`layoutLocked`/`showSlimTitlebar`）收口为显式 store 对象后再推进。
