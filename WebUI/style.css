@@ -1,7 +1,15 @@
 /* ==========================================================================
-   1. 语义化配色令牌与 7 套统一主题体系
+   1. 语义化配色令牌基线（默认 rimworld 零闪烁基线；其余内置与外部 Mod 主题均由 OmniScreen/themes/*.json 动态加载）
    默认主题：rimworld (实机窗口采样：外框 #15181d, 面板 #212121, 内容区 #262626, 凹槽 #1a1a1a)
    ========================================================================== */
+[data-color-scheme="dark"] {
+  color-scheme: dark;
+}
+
+[data-color-scheme="light"] {
+  color-scheme: light;
+}
+
 :root,
 [data-theme="rimworld"] {
   color-scheme: dark;
@@ -113,587 +121,6 @@
   --scrollbar-thumb-hover: rgba(154, 124, 72, 0.72);
 }
 
-/* ---- 配色 2: Discord 经典 ---- */
-[data-theme="discord"] {
-  color-scheme: dark;
-  --bg-primary: #313338;
-  --bg-header: #2b2d31;
-  --bg-secondary: #2b2d31;
-  --bg-card: #232428;
-  --bg-canvas: #1e1f22;
-  --bg-tertiary: #1e1f22;
-  --bg-hover: #35373c;
-  --canvas-dot: rgba(255, 255, 255, 0.05);
-
-  --border-subtle: #3f4147;
-  --border-strong: #4e5058;
-  --border-divider: #1f2023;
-  --header-border-bottom: #1f2023;
-
-  --text-normal: #dbdee1;
-  --text-header: #f2f3f5;
-  --text-muted: #9da4ae;
-
-  --brand: #5865f2;
-  --brand-hover: #4752c4;
-  --brand-text: #ffffff;
-  --accent-ring: rgba(88, 101, 242, 0.65);
-  --green: #23a55a;
-  --yellow: #f0b232;
-  --red: #f23f43;
-  --dot-focus: #7983f5;
-
-  --chip-bg: #1e1f22;
-  --chip-border: #383a40;
-  --chip-hover-bg: #35373c;
-  --chip-hover-border: #4e5058;
-  --chip-open-bg: rgba(88, 101, 242, 0.14);
-  --chip-open-border: rgba(88, 101, 242, 0.42);
-  --chip-open-text: #e3e5e8;
-  --chip-focus-bg: rgba(88, 101, 242, 0.26);
-  --chip-focus-border: #5865f2;
-  --chip-focus-text: #ffffff;
-  --chip-min-bg: rgba(240, 178, 50, 0.1);
-  --chip-min-border: rgba(240, 178, 50, 0.55);
-  --chip-min-text: #cfd3d8;
-
-  --badge-bg: #2b2d31;
-  --badge-border: #43454d;
-  --badge-text: #b9bfc8;
-
-  --btn-bg: #35373c;
-  --btn-bg-hover: #404249;
-  --btn-border: #45474f;
-  --btn-border-hover: #5c5f69;
-  --btn-text: #e3e5e8;
-  --btn-text-hover: #ffffff;
-  --btn-shadow: none;
-
-  --btn-primary-bg: #5865f2;
-  --btn-primary-bg-hover: #4752c4;
-  --btn-primary-border: #5865f2;
-  --btn-primary-text: #ffffff;
-  --btn-primary-text-hover: #ffffff;
-
-  --btn-danger-bg: #da373c;
-  --btn-danger-bg-hover: #b82d31;
-  --btn-danger-border: #da373c;
-  --btn-danger-text: #ffffff;
-
-  --win-outline: #3f4147;
-  --win-outline-focused: #5865f2;
-  --win-outline-snapped: #2b2d31;
-  --win-outline-snapped-focused: #5865f2;
-  --win-shadow: 0 14px 36px rgba(0, 0, 0, 0.52);
-  --win-shadow-focused: 0 18px 44px rgba(0, 0, 0, 0.65);
-  --pill-bar-bg: rgba(255, 255, 255, 0.34);
-  --pill-bar-drag-bg: #5865f2;
-  --pill-drawer-bg: rgba(30, 31, 34, 0.96);
-  --pill-drawer-border: #5865f2;
-  --titlebar-bg: #232428;
-  --titlebar-border: #383a40;
-  --snap-bg: rgba(88, 101, 242, 0.18);
-  --snap-border: rgba(121, 131, 245, 0.78);
-  --resize-hover-color: rgba(88, 101, 242, 0.85);
-
-  --banner-err-bg: rgba(218, 55, 60, 0.16);
-  --banner-err-text: #ffadb0;
-  --banner-err-border: rgba(218, 55, 60, 0.45);
-
-  --font-sans: "gg sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
-  --radius-btn: 4px;
-  --radius-panel: 8px;
-  --radius-badge: 4px;
-  --radius-card: 6px;
-
-  --scrollbar-thumb: rgba(148, 155, 164, 0.28);
-  --scrollbar-thumb-hover: rgba(148, 155, 164, 0.5);
-}
-
-/* ---- 配色 3: 莫诺林 (Monolyn — 黑血深渊 × 白灯圣光) ---- */
-[data-theme="monolyn"] {
-  color-scheme: dark;
-  --bg-primary: #070709;
-  --bg-header: #08080b;
-  --bg-secondary: #0b0b0e;
-  --bg-card: #08080b;
-  --bg-canvas: #030305;
-  --bg-tertiary: #040406;
-  --bg-hover: rgba(255, 255, 255, 0.09);
-  --canvas-dot: rgba(255, 255, 255, 0.07);
-
-  --border-subtle: rgba(255, 255, 255, 0.34);
-  --border-strong: rgba(255, 255, 255, 0.8);
-  --border-divider: rgba(255, 255, 255, 0.28);
-  --header-border-bottom: rgba(255, 255, 255, 0.68);
-
-  --text-normal: #f0f2f5;
-  --text-header: #ffffff;
-  --text-muted: #a8aeb8;
-
-  --brand: #ffffff;
-  --brand-hover: #dfe3ea;
-  --brand-text: #050507;
-  --accent-ring: rgba(255, 255, 255, 0.9);
-  --green: #ffffff;
-  --yellow: #ebd89b;
-  --red: #ff334b;
-  --dot-focus: #ffffff;
-
-  --chip-bg: #050507;
-  --chip-border: rgba(255, 255, 255, 0.38);
-  --chip-hover-bg: #131318;
-  --chip-hover-border: rgba(255, 255, 255, 0.78);
-  --chip-open-bg: #0c0c10;
-  --chip-open-border: rgba(255, 255, 255, 0.62);
-  --chip-open-text: #f0f2f5;
-  --chip-focus-bg: #181820;
-  --chip-focus-border: #ffffff;
-  --chip-focus-text: #ffffff;
-  --chip-min-bg: #070709;
-  --chip-min-border: rgba(235, 216, 155, 0.65);
-  --chip-min-text: #c7ccd4;
-
-  --badge-bg: #030305;
-  --badge-border: rgba(255, 255, 255, 0.45);
-  --badge-text: #e2e6ec;
-
-  --btn-bg: #050507;
-  --btn-bg-hover: #ffffff;
-  --btn-border: rgba(255, 255, 255, 0.65);
-  --btn-border-hover: #ffffff;
-  --btn-text: #ffffff;
-  --btn-text-hover: #050507;
-  --btn-shadow: none;
-
-  --btn-primary-bg: #ffffff;
-  --btn-primary-bg-hover: #dfe3ea;
-  --btn-primary-border: #ffffff;
-  --btn-primary-text: #050507;
-  --btn-primary-text-hover: #050507;
-
-  --btn-danger-bg: #1f060a;
-  --btn-danger-bg-hover: #ff334b;
-  --btn-danger-border: #ff334b;
-  --btn-danger-text: #ffffff;
-
-  --win-outline: rgba(255, 255, 255, 0.42);
-  --win-outline-focused: #ffffff;
-  --win-outline-snapped: rgba(255, 255, 255, 0.35);
-  --win-outline-snapped-focused: #ffffff;
-  --win-shadow: 0 16px 42px rgba(0, 0, 0, 0.85);
-  --win-shadow-focused: 0 20px 52px rgba(0, 0, 0, 0.92);
-  --pill-bar-bg: rgba(255, 255, 255, 0.55);
-  --pill-bar-drag-bg: #ffffff;
-  --pill-drawer-bg: #050507;
-  --pill-drawer-border: #ffffff;
-  --titlebar-bg: #070709;
-  --titlebar-border: rgba(255, 255, 255, 0.42);
-  --snap-bg: rgba(255, 255, 255, 0.1);
-  --snap-border: rgba(255, 255, 255, 0.88);
-  --resize-hover-color: #ffffff;
-
-  --banner-err-bg: #1c080c;
-  --banner-err-text: #ff99a6;
-  --banner-err-border: rgba(255, 51, 75, 0.65);
-
-  --font-display: Georgia, "Noto Serif SC", "Songti SC", "Microsoft YaHei", serif;
-  --radius-btn: 0px;
-  --radius-panel: 0px;
-  --radius-badge: 0px;
-  --radius-card: 0px;
-
-  --scrollbar-thumb: rgba(255, 255, 255, 0.36);
-  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.85);
-}
-
-/* ---- 配色 4: 赛博朋克 (Cyberpunk HUD) ---- */
-[data-theme="cyberpunk"] {
-  color-scheme: dark;
-  --bg-primary: #0b0c10;
-  --bg-header: #0d0f16;
-  --bg-secondary: #11131b;
-  --bg-card: #12151f;
-  --bg-canvas: #090a0e;
-  --bg-tertiary: #07080c;
-  --bg-hover: rgba(0, 216, 239, 0.1);
-  --canvas-dot: rgba(0, 216, 239, 0.09);
-
-  --border-subtle: #282e40;
-  --border-strong: #00d8ef;
-  --border-divider: rgba(0, 216, 239, 0.28);
-  --header-border-bottom: rgba(0, 216, 239, 0.42);
-
-  --text-normal: #e4eaf4;
-  --text-header: #f8f5d7;
-  --text-muted: #8f9eb5;
-
-  --brand: #f3e600;
-  --brand-hover: #fff338;
-  --brand-text: #090a0d;
-  --accent-ring: rgba(243, 230, 0, 0.78);
-  --green: #00f090;
-  --yellow: #f3e600;
-  --red: #ff2a5f;
-  --dot-focus: #f3e600;
-
-  --chip-bg: #11141e;
-  --chip-border: #2a3349;
-  --chip-hover-bg: #181e2c;
-  --chip-hover-border: #00d8ef;
-  --chip-open-bg: rgba(0, 216, 239, 0.1);
-  --chip-open-border: rgba(0, 216, 239, 0.5);
-  --chip-open-text: #e6f6ff;
-  --chip-focus-bg: rgba(243, 230, 0, 0.14);
-  --chip-focus-border: #f3e600;
-  --chip-focus-text: #fffbe0;
-  --chip-min-bg: rgba(255, 42, 95, 0.1);
-  --chip-min-border: rgba(255, 42, 95, 0.55);
-  --chip-min-text: #cad5e6;
-
-  --badge-bg: rgba(0, 216, 239, 0.12);
-  --badge-border: rgba(0, 216, 239, 0.42);
-  --badge-text: #79f2ff;
-
-  --btn-bg: #151924;
-  --btn-bg-hover: #1d2436;
-  --btn-border: rgba(0, 216, 239, 0.38);
-  --btn-border-hover: #00d8ef;
-  --btn-text: #dce8f8;
-  --btn-text-hover: #ffffff;
-  --btn-shadow: none;
-
-  --btn-primary-bg: #f3e600;
-  --btn-primary-bg-hover: #fff338;
-  --btn-primary-border: #f3e600;
-  --btn-primary-text: #090a0d;
-  --btn-primary-text-hover: #090a0d;
-
-  --btn-danger-bg: #ff2a5f;
-  --btn-danger-bg-hover: #ff4775;
-  --btn-danger-border: #ff2a5f;
-  --btn-danger-text: #ffffff;
-
-  --win-outline: #283044;
-  --win-outline-focused: #00d8ef;
-  --win-outline-snapped: #22293a;
-  --win-outline-snapped-focused: #00d8ef;
-  --win-shadow: 0 16px 40px rgba(0, 0, 0, 0.72);
-  --win-shadow-focused: 0 20px 50px rgba(0, 0, 0, 0.82);
-  --pill-bar-bg: rgba(0, 216, 239, 0.55);
-  --pill-bar-drag-bg: #f3e600;
-  --pill-drawer-bg: rgba(11, 12, 16, 0.96);
-  --pill-drawer-border: #00d8ef;
-  --titlebar-bg: #0f121b;
-  --titlebar-border: rgba(0, 216, 239, 0.35);
-  --snap-bg: rgba(0, 216, 239, 0.14);
-  --snap-border: #00d8ef;
-  --resize-hover-color: #f3e600;
-
-  --banner-err-bg: rgba(255, 42, 95, 0.16);
-  --banner-err-text: #ff8ca8;
-  --banner-err-border: rgba(255, 42, 95, 0.48);
-
-  --font-display: Consolas, "Cascadia Code", "Segoe UI", "Microsoft YaHei", monospace;
-  --radius-btn: 0px;
-  --radius-panel: 0px;
-  --radius-badge: 0px;
-  --radius-card: 0px;
-
-  --scrollbar-thumb: rgba(0, 216, 239, 0.3);
-  --scrollbar-thumb-hover: rgba(243, 230, 0, 0.7);
-}
-
-/* ---- 配色 5: 鼠族暖焙 (Ratkin Hearth — 羊皮纸暖白浅色) ---- */
-[data-theme="ratkin"] {
-  color-scheme: light;
-  --bg-primary: #f4ece0;
-  --bg-header: #efe3d0;
-  --bg-secondary: #ebe0ce;
-  --bg-card: #fcf8f0;
-  --bg-canvas: #f4ece0;
-  --bg-tertiary: #e2d2ba;
-  --bg-hover: rgba(184, 86, 53, 0.08);
-  --canvas-dot: rgba(92, 62, 34, 0.1);
-
-  --border-subtle: #d2be9e;
-  --border-strong: #b89c74;
-  --border-divider: #d6c3a5;
-  --header-border-bottom: #cfb894;
-
-  --text-normal: #3a2a1e;
-  --text-header: #261910;
-  --text-muted: #69523e;
-
-  --brand: #b85635;
-  --brand-hover: #9f4628;
-  --brand-text: #ffffff;
-  --accent-ring: rgba(184, 86, 53, 0.48);
-  --green: #217a44;
-  --yellow: #a86c0d;
-  --red: #be3134;
-  --dot-focus: #b85635;
-
-  --chip-bg: #faf3e6;
-  --chip-border: #cbb392;
-  --chip-hover-bg: #fffaf0;
-  --chip-hover-border: #b58c5a;
-  --chip-open-bg: #f6e7d2;
-  --chip-open-border: #c59663;
-  --chip-open-text: #2e2015;
-  --chip-focus-bg: #f5dcc4;
-  --chip-focus-border: #b85635;
-  --chip-focus-text: #261910;
-  --chip-min-bg: #ece0cc;
-  --chip-min-border: #b37d2c;
-  --chip-min-text: #59422d;
-
-  --badge-bg: #e6d6bc;
-  --badge-border: #c5ad89;
-  --badge-text: #4d3825;
-
-  --btn-bg: #faf3e6;
-  --btn-bg-hover: #f3e5ce;
-  --btn-border: #cbb392;
-  --btn-border-hover: #b28754;
-  --btn-text: #3a2a1e;
-  --btn-text-hover: #261910;
-  --btn-shadow: 0 1px 2px rgba(84, 56, 28, 0.08);
-
-  --btn-primary-bg: #b85635;
-  --btn-primary-bg-hover: #9f4628;
-  --btn-primary-border: #9f4628;
-  --btn-primary-text: #ffffff;
-  --btn-primary-text-hover: #ffffff;
-
-  --btn-danger-bg: #be3134;
-  --btn-danger-bg-hover: #a12629;
-  --btn-danger-border: #9e2528;
-  --btn-danger-text: #ffffff;
-
-  --win-outline: #c5ad89;
-  --win-outline-focused: #b85635;
-  --win-outline-snapped: #cfb894;
-  --win-outline-snapped-focused: #b85635;
-  --win-shadow: 0 10px 28px rgba(74, 48, 24, 0.16);
-  --win-shadow-focused: 0 14px 36px rgba(74, 48, 24, 0.24);
-  --pill-bar-bg: rgba(58, 42, 30, 0.36);
-  --pill-bar-drag-bg: #b85635;
-  --pill-drawer-bg: rgba(252, 248, 240, 0.97);
-  --pill-drawer-border: #b85635;
-  --titlebar-bg: #ebe0ce;
-  --titlebar-border: #cfb894;
-  --snap-bg: rgba(184, 86, 53, 0.14);
-  --snap-border: rgba(184, 86, 53, 0.72);
-  --resize-hover-color: rgba(184, 86, 53, 0.85);
-
-  --banner-err-bg: #f8dfdf;
-  --banner-err-text: #8c2326;
-  --banner-err-border: #e0a6a8;
-
-  --radius-btn: 8px;
-  --radius-panel: 10px;
-  --radius-badge: 999px;
-  --radius-card: 9px;
-
-  --scrollbar-thumb: rgba(138, 104, 68, 0.3);
-  --scrollbar-thumb-hover: rgba(184, 86, 53, 0.55);
-}
-
-/* ---- 配色 6: 米莉拉圣殿 (Milira Sanctuary — 象牙白金清透浅色) ---- */
-[data-theme="milira"] {
-  color-scheme: light;
-  --bg-primary: #f6f7fa;
-  --bg-header: #ffffff;
-  --bg-secondary: #eef1f6;
-  --bg-card: #ffffff;
-  --bg-canvas: #f1f3f8;
-  --bg-tertiary: #e4e8f0;
-  --bg-hover: rgba(154, 123, 60, 0.08);
-  --canvas-dot: rgba(45, 58, 82, 0.09);
-
-  --border-subtle: #dcd6c6;
-  --border-strong: #c5b48c;
-  --border-divider: #e4dfd2;
-  --header-border-bottom: #dcd3b8;
-
-  --text-normal: #242b38;
-  --text-header: #161c26;
-  --text-muted: #555f73;
-
-  --brand: #9a7b3c;
-  --brand-hover: #7d622c;
-  --brand-text: #ffffff;
-  --accent-ring: rgba(154, 123, 60, 0.46);
-  --green: #1e7852;
-  --yellow: #996910;
-  --red: #bc2f3d;
-  --dot-focus: #87692f;
-
-  --chip-bg: #f7f8fb;
-  --chip-border: #dcd6c6;
-  --chip-hover-bg: #fcfbf7;
-  --chip-hover-border: #c5b48c;
-  --chip-open-bg: #f5f0e3;
-  --chip-open-border: #c5b48c;
-  --chip-open-text: #1c2330;
-  --chip-focus-bg: #efe6ce;
-  --chip-focus-border: #9a7b3c;
-  --chip-focus-text: #161c26;
-  --chip-min-bg: #f0ede4;
-  --chip-min-border: #b59652;
-  --chip-min-text: #495264;
-
-  --badge-bg: #eae5d7;
-  --badge-border: #cfc6ae;
-  --badge-text: #3d4657;
-
-  --btn-bg: #ffffff;
-  --btn-bg-hover: #f7f3e9;
-  --btn-border: #d5ccb7;
-  --btn-border-hover: #b29963;
-  --btn-text: #242b38;
-  --btn-text-hover: #161c26;
-  --btn-shadow: 0 1px 2px rgba(24, 32, 48, 0.05);
-
-  /* 深香槟金确保白字对比度 5.15:1 >= WCAG 4.5:1 */
-  --btn-primary-bg: #87692f;
-  --btn-primary-bg-hover: #735825;
-  --btn-primary-border: #735825;
-  --btn-primary-text: #ffffff;
-  --btn-primary-text-hover: #ffffff;
-
-  --btn-danger-bg: #bc2f3d;
-  --btn-danger-bg-hover: #9f2531;
-  --btn-danger-border: #9f2531;
-  --btn-danger-text: #ffffff;
-
-  --win-outline: #d5ccb7;
-  --win-outline-focused: #9a7b3c;
-  --win-outline-snapped: #dcd6c6;
-  --win-outline-snapped-focused: #9a7b3c;
-  --win-shadow: 0 10px 28px rgba(24, 34, 54, 0.12);
-  --win-shadow-focused: 0 14px 36px rgba(24, 34, 54, 0.18);
-  --pill-bar-bg: rgba(36, 43, 56, 0.34);
-  --pill-bar-drag-bg: #9a7b3c;
-  --pill-drawer-bg: rgba(255, 255, 255, 0.97);
-  --pill-drawer-border: #9a7b3c;
-  --titlebar-bg: #f4f2ec;
-  --titlebar-border: #dcd6c6;
-  --snap-bg: rgba(154, 123, 60, 0.13);
-  --snap-border: rgba(154, 123, 60, 0.72);
-  --resize-hover-color: rgba(154, 123, 60, 0.85);
-
-  --banner-err-bg: #fbe5e8;
-  --banner-err-text: #8c202c;
-  --banner-err-border: #e5b2b9;
-
-  --font-display: Georgia, "Noto Serif SC", "Songti SC", "Microsoft YaHei", serif;
-  --radius-btn: 5px;
-  --radius-panel: 8px;
-  --radius-badge: 4px;
-  --radius-card: 7px;
-
-  --scrollbar-thumb: rgba(130, 118, 92, 0.28);
-  --scrollbar-thumb-hover: rgba(154, 123, 60, 0.55);
-}
-
-/* ---- 配色 7: 魅狐朱漆 (Kurin Lacquer — 玄墨绯红鎏金) ---- */
-[data-theme="kurin"] {
-  color-scheme: dark;
-  --bg-primary: #141013;
-  --bg-header: #191317;
-  --bg-secondary: #1c161a;
-  --bg-card: #21191e;
-  --bg-canvas: #110d10;
-  --bg-tertiary: #0f0b0e;
-  --bg-hover: rgba(201, 56, 70, 0.12);
-  --canvas-dot: rgba(217, 173, 100, 0.08);
-
-  --border-subtle: #3d2e36;
-  --border-strong: #73404b;
-  --border-divider: rgba(201, 56, 70, 0.3);
-  --header-border-bottom: rgba(201, 56, 70, 0.45);
-
-  --text-normal: #ece2e5;
-  --text-header: #faf1f2;
-  --text-muted: #b09aa1;
-
-  --brand: #c93846;
-  --brand-hover: #b02d3a;
-  --brand-text: #fff7f8;
-  --accent-ring: rgba(217, 173, 100, 0.6);
-  --green: #3cb371;
-  --yellow: #e0b05c;
-  --red: #e84855;
-  --dot-focus: #e0b05c;
-
-  --chip-bg: #21181d;
-  --chip-border: #46333c;
-  --chip-hover-bg: #2c2027;
-  --chip-hover-border: #d9ad64;
-  --chip-open-bg: rgba(201, 56, 70, 0.15);
-  --chip-open-border: rgba(201, 56, 70, 0.52);
-  --chip-open-text: #f5eaed;
-  --chip-focus-bg: rgba(201, 56, 70, 0.28);
-  --chip-focus-border: #d9ad64;
-  --chip-focus-text: #fff8f9;
-  --chip-min-bg: rgba(224, 176, 92, 0.1);
-  --chip-min-border: rgba(224, 176, 92, 0.52);
-  --chip-min-text: #d4c1c7;
-
-  --badge-bg: rgba(217, 173, 100, 0.14);
-  --badge-border: rgba(217, 173, 100, 0.38);
-  --badge-text: #ebd09b;
-
-  --btn-bg: #261d22;
-  --btn-bg-hover: #33252c;
-  --btn-border: #4d3942;
-  --btn-border-hover: #d9ad64;
-  --btn-text: #f0e4e7;
-  --btn-text-hover: #ffffff;
-  --btn-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
-
-  --btn-primary-bg: #c93846;
-  --btn-primary-bg-hover: #b32c3a;
-  --btn-primary-border: #e56a76;
-  --btn-primary-text: #fff7f8;
-  --btn-primary-text-hover: #ffffff;
-
-  --btn-danger-bg: #b82937;
-  --btn-danger-bg-hover: #9e202c;
-  --btn-danger-border: #e05a67;
-  --btn-danger-text: #ffffff;
-
-  --win-outline: #46333c;
-  --win-outline-focused: #d9ad64;
-  --win-outline-snapped: #382830;
-  --win-outline-snapped-focused: #c93846;
-  --win-shadow: 0 16px 40px rgba(0, 0, 0, 0.68);
-  --win-shadow-focused: 0 20px 50px rgba(0, 0, 0, 0.78);
-  --pill-bar-bg: rgba(235, 208, 155, 0.42);
-  --pill-bar-drag-bg: #d9ad64;
-  --pill-drawer-bg: rgba(25, 19, 23, 0.96);
-  --pill-drawer-border: #d9ad64;
-  --titlebar-bg: #191317;
-  --titlebar-border: #3d2e36;
-  --snap-bg: rgba(201, 56, 70, 0.16);
-  --snap-border: rgba(217, 173, 100, 0.78);
-  --resize-hover-color: #d9ad64;
-
-  --banner-err-bg: rgba(232, 72, 85, 0.17);
-  --banner-err-text: #ffa6ad;
-  --banner-err-border: rgba(232, 72, 85, 0.42);
-
-  --radius-btn: 5px;
-  --radius-panel: 8px;
-  --radius-badge: 5px;
-  --radius-card: 8px;
-
-  --scrollbar-thumb: rgba(217, 173, 100, 0.28);
-  --scrollbar-thumb-hover: rgba(201, 56, 70, 0.58);
-}
-
 /* ==========================================================================
    2. 全局基础、无障碍焦点环与防双重外框线规则
    ========================================================================== */
@@ -727,12 +154,7 @@ body {
   border: 1px solid var(--border-strong);
 }
 
-[data-theme="monolyn"] body {
-  border: 1px solid rgba(255, 255, 255, 0.72);
-}
-
-[data-theme="rimworld"] body.embedded-mode,
-[data-theme="monolyn"] body.embedded-mode {
+[data-theme="rimworld"] body.embedded-mode {
   border: none;
 }
 
@@ -790,14 +212,6 @@ header.omni-toolbar {
   z-index: 3000;
   flex-shrink: 0;
   user-select: none;
-}
-
-[data-theme="cyberpunk"] header.omni-toolbar {
-  border-top: 2px solid #f3e600;
-}
-
-[data-theme="monolyn"] header.omni-toolbar {
-  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.8);
 }
 
 .omni-toolbar-left {
@@ -864,11 +278,6 @@ header.omni-toolbar {
   background-color: var(--red);
   flex-shrink: 0;
   transition: background-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-[data-theme="monolyn"] .omni-health-led,
-[data-theme="cyberpunk"] .omni-health-led {
-  border-radius: 0;
 }
 
 .omni-health-btn.is-connected .omni-health-led {
@@ -993,11 +402,6 @@ header.omni-toolbar {
   flex-shrink: 0;
 }
 
-[data-theme="monolyn"] .omni-chip-dot,
-[data-theme="cyberpunk"] .omni-chip-dot {
-  border-radius: 0;
-}
-
 .omni-panel-chip.is-open .omni-chip-dot {
   background-color: var(--green);
   opacity: 1;
@@ -1006,10 +410,6 @@ header.omni-toolbar {
 .omni-panel-chip.is-focused .omni-chip-dot {
   background-color: var(--dot-focus);
   opacity: 1;
-}
-
-[data-theme="monolyn"] .omni-panel-chip.is-focused .omni-chip-dot {
-  box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
 }
 
 .omni-panel-chip.is-minimized .omni-chip-dot {
@@ -1348,37 +748,6 @@ body.is-layout-locked .omni-slim-titlebar .omni-win-btn {
   transform: none;
 }
 
-/* ---- Monolyn 操作按钮黑白极性反色（不影响色板与线框卡片） ---- */
-[data-theme="monolyn"] .omni-action-btn:not(.primary):not(.danger):hover {
-  background: #ffffff;
-  border-color: #ffffff;
-  color: #050507;
-}
-
-[data-theme="monolyn"] .omni-action-btn.primary {
-  font-weight: 700;
-  box-shadow: 0 0 12px rgba(255, 255, 255, 0.16);
-}
-
-/* ---- Cyberpunk 操作按钮 HUD 斜切角 ---- */
-[data-theme="cyberpunk"] .omni-action-btn {
-  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
-  font-weight: 700;
-}
-
-[data-theme="cyberpunk"] .omni-action-btn.primary {
-  color: #090a0d;
-}
-
-/* ---- Kurin 主按钮朱漆渐变质感 ---- */
-[data-theme="kurin"] .omni-action-btn.primary {
-  background: linear-gradient(180deg, #d13d4c 0%, #b32c3a 100%);
-}
-
-[data-theme="kurin"] .omni-action-btn.primary:hover {
-  background: linear-gradient(180deg, #e04756 0%, #c43342 100%);
-}
-
 /* ==========================================================================
    5. 极简“Less is more”设置下拉面板（纯线框 + 纯色板 + 动态锚定防跳动）
    ========================================================================== */
@@ -1405,11 +774,6 @@ body.is-layout-locked .omni-slim-titlebar .omni-win-btn {
 
 [data-theme="rimworld"] .ui-settings-popover {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 12px 32px rgba(0, 0, 0, 0.72);
-}
-
-[data-theme="monolyn"] .ui-settings-popover {
-  border-color: rgba(255, 255, 255, 0.8);
-  box-shadow: 0 0 0 1px #000000, 0 14px 40px rgba(0, 0, 0, 0.88), 0 0 20px rgba(255, 255, 255, 0.08);
 }
 
 [data-color-scheme="light"] .ui-settings-popover {
@@ -1515,11 +879,7 @@ body.is-layout-locked .omni-slim-titlebar .omni-win-btn {
 }
 
 [data-theme="rimworld"] .theme-mod-icon,
-[data-theme="monolyn"] .theme-mod-icon,
-[data-theme="cyberpunk"] .theme-mod-icon,
-[data-theme="rimworld"] .theme-mod-icon img,
-[data-theme="monolyn"] .theme-mod-icon img,
-[data-theme="cyberpunk"] .theme-mod-icon img {
+[data-theme="rimworld"] .theme-mod-icon img {
   border-radius: 0;
 }
 
@@ -1633,9 +993,7 @@ body.is-layout-locked .omni-slim-titlebar .omni-win-btn {
   overflow: hidden;
 }
 
-[data-theme="rimworld"] .layout-wireframe,
-[data-theme="monolyn"] .layout-wireframe,
-[data-theme="cyberpunk"] .layout-wireframe {
+[data-theme="rimworld"] .layout-wireframe {
   border-radius: 0;
 }
 
@@ -1776,77 +1134,6 @@ body.is-layout-locked .omni-slim-titlebar .omni-win-btn {
   border-radius: 0;
 }
 
-.ts-discord {
-  background: #313338;
-  border-color: #4e5058;
-  border-radius: 4px;
-}
-
-.ts-discord .ts-btn {
-  background: #5865f2;
-  border-radius: 3px;
-}
-
-/* 莫诺林色板防锯齿：100% 不透明边框 #d8dde4 + padding-box + 平滑过渡 (50.8% -> 52.0%)，彻底杜绝半透明边框“Z”字折线 */
-.ts-monolyn {
-  background: linear-gradient(112deg, #050507 0%, #050507 50.8%, #ffffff 52.0%, #ffffff 100%);
-  background-clip: padding-box;
-  border: 1px solid #d8dde4;
-  border-radius: 0;
-  overflow: hidden;
-}
-
-.ts-monolyn .ts-btn {
-  background: #050507;
-  border-color: #050507;
-  border-radius: 0;
-}
-
-.ts-cyberpunk {
-  background: #0b0c10;
-  border-color: #00d8ef;
-  border-radius: 0;
-}
-
-.ts-cyberpunk .ts-btn {
-  background: #f3e600;
-  clip-path: polygon(0 0, 82% 0, 100% 35%, 100% 100%, 18% 100%, 0 65%);
-}
-
-.ts-ratkin {
-  background: #f4ece0;
-  border-color: #c5a87e;
-  border-radius: 5px;
-}
-
-.ts-ratkin .ts-btn {
-  background: #b85635;
-  border-radius: 4px;
-}
-
-.ts-milira {
-  background: #f6f7fa;
-  border-color: #cbb784;
-  border-radius: 4px;
-}
-
-.ts-milira .ts-btn {
-  background: #87692f;
-  border-radius: 3px;
-}
-
-.ts-kurin {
-  background: #141013;
-  border-color: #7d3642;
-  border-radius: 4px;
-}
-
-.ts-kurin .ts-btn {
-  background: #c93846;
-  border-color: #d9ad64;
-  border-radius: 3px;
-}
-
 /* 选中态右上角圆钩角标 */
 .theme-card-check {
   position: absolute;
@@ -1863,11 +1150,6 @@ body.is-layout-locked .omni-slim-titlebar .omni-win-btn {
   justify-content: center;
   z-index: 2;
   pointer-events: none;
-}
-
-[data-theme="milira"] .theme-card-check {
-  background: #87692f;
-  color: #ffffff;
 }
 
 .theme-card.active .theme-card-check,
@@ -2566,9 +1848,7 @@ body.is-layout-locked .omni-slim-titlebar .omni-win-btn {
   transition: width 0.14s ease, background-color 0.14s ease;
 }
 
-[data-theme="rimworld"] .omni-pill-bar,
-[data-theme="monolyn"] .omni-pill-bar,
-[data-theme="cyberpunk"] .omni-pill-bar {
+[data-theme="rimworld"] .omni-pill-bar {
   border-radius: 1px;
 }
 
@@ -3223,11 +2503,6 @@ body.is-layout-locked .omni-pane-drag-handle {
   border: 1px solid var(--border-strong);
   box-shadow: 0 16px 42px rgba(0, 0, 0, 0.58);
   overflow: hidden;
-}
-
-[data-theme="monolyn"] .omni-modal {
-  border-color: rgba(255, 255, 255, 0.8);
-  box-shadow: 0 0 0 1px #000000, 0 16px 44px rgba(0, 0, 0, 0.9);
 }
 
 [data-color-scheme="light"] .omni-modal {

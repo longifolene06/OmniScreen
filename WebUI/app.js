@@ -16,29 +16,16 @@
 
   const STORAGE_KEY = 'omniscreen.workspace.v1';
   const PROFILES_KEY = 'omniscreen.profiles.v1';
-  const OMNI_THEME_KEY = 'omniscreen_theme';
-  const OMNI_THEME_SCHEME_KEY = 'omniscreen_theme_scheme';
-  const OMNI_SYNC_CHILD_KEY = 'omniscreen_sync_child_theme';
-  const DEFAULT_THEME_ID = 'rimworld';
-  const BUILTIN_THEME_META = {
-    rimworld: 'dark',
-    discord: 'dark',
-    monolyn: 'dark',
-    cyberpunk: 'dark',
-    ratkin: 'light',
-    milira: 'light',
-    kurin: 'dark'
-  };
-  const THEME_META = Object.assign({}, BUILTIN_THEME_META);
   const PROFILE_SLOT_COUNT = 3;
 
   const SCHEMA_VERSION = 5;
   const DockTree = window.OmniDockTree;
-  if (!window.OmniI18n || !window.OmniIcons || !window.OmniGeometry) {
-    console.error('[OmniScreen] 必需模块 OmniI18n / OmniIcons / OmniGeometry 未加载');
+  if (!window.OmniI18n || !window.OmniIcons || !window.OmniGeometry || !window.OmniTheme) {
+    console.error('[OmniScreen] 必需模块 OmniI18n / OmniIcons / OmniGeometry / OmniTheme 未加载');
     return;
   }
   const Geometry = window.OmniGeometry;
+  const OmniTheme = window.OmniTheme;
   const SAVE_DEBOUNCE_MS = 120;
   const MIN_WINDOW_WIDTH = 160;
   const MIN_WINDOW_HEIGHT = 100;
@@ -87,17 +74,6 @@
   let lastChipClickTime = 0;
   let showSlimTitlebar = false;
   let layoutLocked = false;
-  let currentThemeId =
-    document.documentElement.getAttribute('data-theme') || DEFAULT_THEME_ID;
-  if (!THEME_META[currentThemeId] && !/^[a-z0-9_-]{1,64}$/.test(currentThemeId)) {
-    currentThemeId = DEFAULT_THEME_ID;
-  }
-  let syncChildTheme = true;
-  try {
-    syncChildTheme = window.localStorage.getItem(OMNI_SYNC_CHILD_KEY) !== '0';
-  } catch (_) {}
-  const externalThemesMap = new Map(); // themeId -> ThemeManifest
-  let adaptersMap = {}; // panelId -> css string
   let activeProfileSlot = 0;
   let profileSlots = null;
   let lastProgramState = 'unknown';
@@ -181,7 +157,6 @@
   const paneSettingsTitleEl = document.getElementById('pane-settings-title');
   const paneThemeGroupsEl = document.getElementById('pane-theme-groups');
   const chkPaneFollowGlobal = document.getElementById('chk-pane-follow-global');
-  let activePaneSettingsTarget = null; // { kind: 'pane'|'frame', id: string, anchorEl: HTMLElement|null, hostZoneEl: HTMLElement|null }
   const themeGroupsEl = document.getElementById('theme-groups');
   const themeGridEl = document.getElementById('theme-grid');
   const themeExtDividerEl = document.getElementById('theme-ext-divider');
@@ -348,851 +323,51 @@
     }
   }
 
-  function syncThemeCardsUI() {
-    if (!themeGroupsEl) return;
-    themeGroupsEl.querySelectorAll('.theme-card[data-theme-option]').forEach(function (card) {
-      const isMatch = card.getAttribute('data-theme-option') === currentThemeId;
-      card.classList.toggle('active', isMatch);
-      card.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
-    });
-    themeGroupsEl.querySelectorAll('.theme-mod-group').forEach(function (grp) {
-      grp.classList.toggle('has-active', Boolean(grp.querySelector('.theme-card.active')));
-    });
-  }
-
-  function hydrateBuiltinModIcon() {
-    if (!omniBuiltinModIconEl || omniBuiltinModIconEl.dataset.modIconHydrated === '1') return;
-    omniBuiltinModIconEl.dataset.modIconHydrated = '1';
-    const iconUrl = resolveApiBaseUrl() + '/mod-icon?packageId=Longifolene.Omniscreen';
-    const probe = new Image();
-    probe.onload = function () {
-      if (omniBuiltinModIconEl) {
-        omniBuiltinModIconEl.src = iconUrl;
-      }
-    };
-    probe.src = iconUrl;
-  }
-
-  function createThemeSwatchCard(manifest) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'theme-card';
-    btn.setAttribute('data-theme-option', manifest.id);
-    btn.setAttribute('data-theme-external', '1');
-    const label =
-      ACTIVE_LOCALE === 'zh'
-        ? manifest.name || manifest.nameEn || manifest.id
-        : manifest.nameEn || manifest.name || manifest.id;
-    btn.title = label;
-    btn.setAttribute('aria-label', label);
-    btn.setAttribute('aria-pressed', manifest.id === currentThemeId ? 'true' : 'false');
-
-    const bar = document.createElement('div');
-    bar.className = 'theme-swatch-bar';
-    const sw = manifest.swatch || {};
-    if (sw.bg) bar.style.background = sw.bg;
-    if (sw.border) bar.style.borderColor = sw.border;
-    bar.style.borderRadius = sw.btnRadius || '2px';
-
-    const dotsWrap = document.createElement('span');
-    dotsWrap.className = 'ts-dots';
-    const dotColors = Array.isArray(sw.dots) && sw.dots.length > 0
-      ? sw.dots
-      : ['#e6e6e6', '#7b6036'];
-    dotColors.slice(0, 4).forEach(function (colorVal) {
-      const d = document.createElement('span');
-      d.className = 'ts-dot';
-      d.style.background = String(colorVal);
-      dotsWrap.appendChild(d);
-    });
-
-    const miniBtn = document.createElement('span');
-    miniBtn.className = 'ts-btn';
-    if (sw.btnImageUrl) {
-      miniBtn.classList.add('has-image');
-      if (sw.btnBg) miniBtn.style.backgroundColor = String(sw.btnBg);
-      miniBtn.style.backgroundImage = 'url("' + String(sw.btnImageUrl).replace(/"/g, '%22') + '")';
-    } else {
-      if (sw.btnBg) miniBtn.style.background = String(sw.btnBg);
-      if (sw.btnBorder) miniBtn.style.borderColor = String(sw.btnBorder);
-    }
-    if (sw.btnRadius) miniBtn.style.borderRadius = String(sw.btnRadius);
-    if (sw.btnClipPath) miniBtn.style.clipPath = String(sw.btnClipPath);
-
-    bar.appendChild(dotsWrap);
-    bar.appendChild(miniBtn);
-    btn.appendChild(bar);
-
-    const check = document.createElement('span');
-    check.className = 'theme-card-check';
-    check.setAttribute('aria-hidden', 'true');
-    check.innerHTML =
-      '<svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="2 6 5 9 10 3"/></svg>';
-    btn.appendChild(check);
-
-    btn.addEventListener('click', function () {
-      applyTheme(manifest.id, true, false);
-    });
-
-    return btn;
-  }
-
-  function createModGroupHeader(label, iconUrl) {
-    const header = document.createElement('div');
-    header.className = 'theme-mod-header';
-    header.title = label;
-
-    if (iconUrl) {
-      const iconBox = document.createElement('span');
-      iconBox.className = 'theme-mod-icon';
-      iconBox.setAttribute('aria-hidden', 'true');
-
-      const img = document.createElement('img');
-      img.src = iconUrl;
-      img.alt = '';
-      img.loading = 'lazy';
-      img.decoding = 'async';
-      img.addEventListener(
-        'error',
-        function () {
-          iconBox.remove();
-        },
-        { once: true }
-      );
-      iconBox.appendChild(img);
-      header.appendChild(iconBox);
-    }
-
-    const nameEl = document.createElement('span');
-    nameEl.className = 'theme-mod-name';
-    nameEl.textContent = label;
-    header.appendChild(nameEl);
-
-    return header;
-  }
-
-  function buildTokensCssDeclarations(tokens) {
-    if (!tokens || typeof tokens !== 'object') return '';
-    const lines = [];
-    Object.keys(tokens).forEach(function (k) {
-      const key = String(k).trim();
-      const val = String(tokens[k]).trim();
-      if (/^--[a-zA-Z0-9_-]+$/.test(key) && val && val.indexOf(';') < 0 && val.indexOf('}') < 0) {
-        lines.push('  ' + key + ': ' + val + ';');
-      }
-    });
-    return lines.join('\n');
-  }
-
-  function rebuildDynamicThemeDefsStyle() {
-    const id = 'omni-dynamic-theme-defs';
-    let styleEl = document.getElementById(id);
-    const chunks = [];
-    externalThemesMap.forEach(function (manifest) {
-      if (!manifest || !manifest.id || BUILTIN_THEME_META[manifest.id]) return;
-      const safeId = String(manifest.id).replace(/[^a-zA-Z0-9_-]/g, '');
-      if (!safeId) return;
-      const decls = buildTokensCssDeclarations(manifest.tokens);
-      if (decls) {
-        chunks.push('[data-theme="' + safeId + '"] {\n' + decls + '\n}');
-      }
-      if (manifest.extraCss && typeof manifest.extraCss === 'string') {
-        chunks.push(manifest.extraCss);
-      }
-    });
-    if (chunks.length === 0) {
-      if (styleEl) styleEl.remove();
-      return;
-    }
-    if (!styleEl) {
-      styleEl = document.createElement('style');
-      styleEl.id = id;
-      document.head.appendChild(styleEl);
-    }
-    styleEl.textContent = chunks.join('\n\n');
-  }
-
-  function syncExtThemesScrollState() {
-    if (!themeExtGroupsEl || themeExtGroupsEl.hidden) return;
-    const isScrollable = themeExtGroupsEl.scrollHeight > themeExtGroupsEl.clientHeight + 1;
-    themeExtGroupsEl.classList.toggle('is-scrollable', isScrollable);
-  }
-
-  function renderExternalThemeCards() {
-    hydrateBuiltinModIcon();
-    if (!themeExtGroupsEl) return;
-    themeExtGroupsEl.textContent = '';
-
-    const grouped = new Map(); // groupKey -> { key, label, iconUrl, themes: [] }
-    externalThemesMap.forEach(function (manifest) {
-      if (!manifest || !manifest.id || BUILTIN_THEME_META[manifest.id]) return;
-
-      const isLive = manifest.id === 'ingame-live';
-      const rawSource = String(manifest.sourceMod || '').trim();
-      const groupKey = isLive
-        ? '__ingame_live__'
-        : (rawSource ? rawSource.toLowerCase() : '__external_' + manifest.id);
-
-      let entry = grouped.get(groupKey);
-      if (!entry) {
-        const label = isLive
-          ? (ACTIVE_LOCALE === 'zh' ? '实机 UI 皮肤' : 'In-Game UI Skin')
-          : (manifest.sourceModName || rawSource || manifest.name || manifest.id);
-        const iconUrl =
-          typeof manifest.sourceModIconUrl === 'string'
-            ? manifest.sourceModIconUrl.trim()
-            : '';
-        entry = {
-          key: isLive ? 'ingame-live' : (rawSource || manifest.id),
-          label: label,
-          iconUrl: iconUrl,
-          themes: []
-        };
-        grouped.set(groupKey, entry);
-      }
-      entry.themes.push(manifest);
-    });
-
-    const hasExternal = grouped.size > 0;
-    if (themeExtDividerEl) themeExtDividerEl.hidden = !hasExternal;
-    themeExtGroupsEl.hidden = !hasExternal;
-
-    if (hasExternal) {
-      const frag = document.createDocumentFragment();
-      grouped.forEach(function (group) {
-        const groupEl = document.createElement('div');
-        groupEl.className = 'theme-mod-group';
-        groupEl.setAttribute('data-mod-group', group.key);
-
-        groupEl.appendChild(createModGroupHeader(group.label, group.iconUrl));
-
-        const gridEl = document.createElement('div');
-        gridEl.className = 'theme-grid';
-        gridEl.setAttribute('role', 'group');
-        gridEl.setAttribute('aria-label', group.label);
-
-        group.themes.forEach(function (manifest) {
-          gridEl.appendChild(createThemeSwatchCard(manifest));
-        });
-
-        groupEl.appendChild(gridEl);
-        frag.appendChild(groupEl);
-      });
-      themeExtGroupsEl.appendChild(frag);
-    }
-
-    syncThemeCardsUI();
-    window.requestAnimationFrame(syncExtThemesScrollState);
-    if (paneSettingsPopover && paneSettingsPopover.classList.contains('open') && activePaneSettingsTarget) {
-      rebuildPaneSettingsPaletteClone();
-      syncPaneSettingsPopoverUI();
-    }
-  }
-
-  function getActiveThemeManifest() {
-    if (externalThemesMap.has(currentThemeId)) {
-      return externalThemesMap.get(currentThemeId);
-    }
-    return null;
-  }
-
-  const BUILTIN_EXTRA_CSS_FALLBACK = {
-    rimworld:
-      '[data-theme="rimworld"] :is([data-omni-btn="normal"], [data-omni-btn-auto="normal"]) {\n' +
-      '  background: #6a512e !important;\n' +
-      '  border-style: solid !important;\n' +
-      '  border-width: 2px !important;\n' +
-      '  border-top-color: #7d6133 !important;\n' +
-      '  border-right-color: #7d6133 !important;\n' +
-      '  border-bottom-color: #4f3d21 !important;\n' +
-      '  border-left-color: #4e3c21 !important;\n' +
-      '  border-radius: 0 !important;\n' +
-      '  box-shadow: 0 0 0 1px #010101 !important;\n' +
-      '  color: #f2eee6 !important;\n' +
-      '  font-weight: 400;\n' +
-      '}\n' +
-      '[data-theme="rimworld"] :is([data-omni-btn="normal"], [data-omni-btn-auto="normal"]):hover:not(:disabled) {\n' +
-      '  background: #7a5e36 !important;\n' +
-      '  border-top-color: #92723e !important;\n' +
-      '  border-right-color: #92723e !important;\n' +
-      '  border-bottom-color: #5c4625 !important;\n' +
-      '  border-left-color: #5b4525 !important;\n' +
-      '  color: #fff8e6 !important;\n' +
-      '}\n' +
-      '[data-theme="rimworld"] :is([data-omni-btn="normal"], [data-omni-btn-auto="normal"]):active:not(:disabled) {\n' +
-      '  background: #5f4828 !important;\n' +
-      '  border-top-color: #4f3d21 !important;\n' +
-      '  border-right-color: #4f3d21 !important;\n' +
-      '  border-bottom-color: #7d6133 !important;\n' +
-      '  border-left-color: #7d6133 !important;\n' +
-      '  transform: none !important;\n' +
-      '}\n' +
-      '[data-theme="rimworld"] :is([data-omni-btn="primary"], [data-omni-btn-auto="primary"]) {\n' +
-      '  background: #846537 !important;\n' +
-      '  border-style: solid !important;\n' +
-      '  border-width: 2px !important;\n' +
-      '  border-top-color: #a17d45 !important;\n' +
-      '  border-right-color: #a17d45 !important;\n' +
-      '  border-bottom-color: #594322 !important;\n' +
-      '  border-left-color: #584221 !important;\n' +
-      '  border-radius: 0 !important;\n' +
-      '  box-shadow: 0 0 0 1px #010101 !important;\n' +
-      '  color: #fff8e6 !important;\n' +
-      '}\n' +
-      '[data-theme="rimworld"] :is([data-omni-btn="primary"], [data-omni-btn-auto="primary"]):hover:not(:disabled) {\n' +
-      '  background: #967340 !important;\n' +
-      '  border-top-color: #b38c4e !important;\n' +
-      '  border-right-color: #b38c4e !important;\n' +
-      '  border-bottom-color: #664d27 !important;\n' +
-      '  border-left-color: #654c26 !important;\n' +
-      '  color: #ffffff !important;\n' +
-      '}\n' +
-      '[data-theme="rimworld"] :is([data-omni-btn="primary"], [data-omni-btn-auto="primary"]):active:not(:disabled) {\n' +
-      '  background: #6e542e !important;\n' +
-      '  border-top-color: #594322 !important;\n' +
-      '  border-right-color: #594322 !important;\n' +
-      '  border-bottom-color: #a17d45 !important;\n' +
-      '  border-left-color: #a17d45 !important;\n' +
-      '  transform: none !important;\n' +
-      '}',
-    monolyn:
-      '[data-theme="monolyn"] :is([data-omni-btn="normal"], [data-omni-btn-auto="normal"]):hover:not(:disabled) {\n' +
-      '  background-color: var(--btn-bg-hover, #ffffff) !important;\n' +
-      '  border-color: var(--btn-border-hover, #ffffff) !important;\n' +
-      '  color: var(--btn-text-hover, #050507) !important;\n' +
-      '}\n' +
-      '[data-theme="monolyn"] :is([data-omni-btn="primary"], [data-omni-btn-auto="primary"]) {\n' +
-      '  background-color: var(--btn-primary-bg, #ffffff) !important;\n' +
-      '  border-color: var(--btn-primary-border, #ffffff) !important;\n' +
-      '  color: var(--btn-primary-text, #050507) !important;\n' +
-      '}\n' +
-      '[data-theme="monolyn"] :is([data-omni-btn="primary"], [data-omni-btn-auto="primary"]):hover:not(:disabled) {\n' +
-      '  background-color: var(--btn-primary-bg-hover, #dfe3ea) !important;\n' +
-      '  border-color: var(--btn-primary-border, #ffffff) !important;\n' +
-      '  color: var(--btn-primary-text-hover, #050507) !important;\n' +
-      '}',
-    cyberpunk:
-      '[data-theme="cyberpunk"] :is([data-omni-btn="primary"], [data-omni-btn-auto="primary"]) {\n' +
-      '  border-radius: 0 !important;\n' +
-      '  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));\n' +
-      '}'
-  };
-
-  function parseSimpleColorRgb(raw) {
-    if (typeof raw !== 'string') return null;
-    const s = raw.trim().toLowerCase();
-    let m = s.match(/^#([0-9a-f]{3})$/);
-    if (m) {
-      const h = m[1];
-      return { r: parseInt(h[0] + h[0], 16), g: parseInt(h[1] + h[1], 16), b: parseInt(h[2] + h[2], 16) };
-    }
-    m = s.match(/^#([0-9a-f]{6})$/);
-    if (m) {
-      const h = m[1];
-      return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16) };
-    }
-    m = s.match(/^rgb\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*\)$/);
-    if (m) {
-      return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]) };
-    }
-    return null;
-  }
-
-  function relLum(rgb) {
-    const lin = [rgb.r, rgb.g, rgb.b].map(function (v) {
-      const c = Math.max(0, Math.min(255, v)) / 255;
-      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-    });
-    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
-  }
-
-  function ensureHoverContrastTokensJs(rawTokens) {
-    if (!rawTokens || typeof rawTokens !== 'object') return rawTokens;
-    const tokens = Object.assign({}, rawTokens);
-    function fixPair(bgKey, baseTextKey, hoverTextKey) {
-      const bgRgb = parseSimpleColorRgb(tokens[bgKey]);
-      if (!bgRgb) return;
-      const bgLum = relLum(bgRgb);
-      const candidate = tokens[hoverTextKey] || tokens[baseTextKey] || '';
-      const fgRgb = parseSimpleColorRgb(candidate);
-      if (fgRgb) {
-        const fgLum = relLum(fgRgb);
-        const ratio = (Math.max(bgLum, fgLum) + 0.05) / (Math.min(bgLum, fgLum) + 0.05);
-        if (ratio >= 4.5) {
-          tokens[hoverTextKey] = candidate;
-          return;
-        }
-      }
-      tokens[hoverTextKey] = bgLum > 0.36 ? '#050507' : '#f5f5f5';
-    }
-    fixPair('--btn-bg-hover', '--btn-text', '--btn-text-hover');
-    fixPair('--btn-primary-bg-hover', '--btn-primary-text', '--btn-primary-text-hover');
-    return tokens;
-  }
-
-  function buildInjectedThemeCss(themeId, manifest, adapterCss) {
-    const parts = [];
-    const safeId = String(themeId || '').replace(/[^a-zA-Z0-9_-]/g, '');
-    const tokens = manifest && manifest.tokens ? ensureHoverContrastTokensJs(manifest.tokens) : null;
-    if (tokens) {
-      const decls = buildTokensCssDeclarations(tokens);
-      if (decls) {
-        parts.push(':root, [data-theme="' + safeId + '"] {\n' + decls + '\n}');
-      }
-    }
-
-    const extraCss =
-      (manifest && typeof manifest.extraCss === 'string' && manifest.extraCss.trim())
-        ? manifest.extraCss
-        : BUILTIN_EXTRA_CSS_FALLBACK[safeId] || '';
-    if (extraCss) {
-      parts.push(extraCss);
-    }
-
-    // 通用悬停极性对比度守卫：任何主题（含第三方 Mod 主题）只要悬停文字色与常态不同，自动成对注入背景+文字反色
-    if (tokens) {
-      const normText = String(tokens['--btn-text'] || '').trim().toLowerCase();
-      const normHoverText = String(tokens['--btn-text-hover'] || '').trim().toLowerCase();
-      if (normHoverText && normHoverText !== normText) {
-        parts.push(
-          '[data-theme="' + safeId + '"] :is([data-omni-btn="normal"], [data-omni-btn-auto="normal"]):hover:not(:disabled) {\n' +
-          '  background-color: var(--btn-bg-hover) !important;\n' +
-          '  color: var(--btn-text-hover) !important;\n' +
-          '  border-color: var(--btn-border-hover, var(--btn-border)) !important;\n' +
-          '}'
-        );
-      }
-      const priText = String(tokens['--btn-primary-text'] || '').trim().toLowerCase();
-      const priHoverText = String(tokens['--btn-primary-text-hover'] || '').trim().toLowerCase();
-      if (priHoverText && priHoverText !== priText) {
-        parts.push(
-          '[data-theme="' + safeId + '"] :is([data-omni-btn="primary"], [data-omni-btn-auto="primary"]):hover:not(:disabled) {\n' +
-          '  background-color: var(--btn-primary-bg-hover) !important;\n' +
-          '  color: var(--btn-primary-text-hover) !important;\n' +
-          '  border-color: var(--btn-primary-border, var(--btn-border-hover)) !important;\n' +
-          '}'
-        );
-      }
-    }
-
-    // 对非内置主题补充通用语义表面覆写规则（不再粗暴覆盖透明/语义图标按钮或特定 Mod DOM ID）
-    if (tokens && !BUILTIN_THEME_META[themeId]) {
-      const bgPri = tokens['--bg-primary'] || '';
-      const textNorm = tokens['--text-normal'] || '';
-      if (bgPri && textNorm) {
-        parts.push('body { background-color: ' + bgPri + '; color: ' + textNorm + '; }\n');
-      }
-    }
-    if (adapterCss && typeof adapterCss === 'string' && adapterCss.trim()) {
-      parts.push(adapterCss);
-    }
-    return parts.join('\n\n');
-  }
-
-  function positionUiSettingsPopover() {
-    if (!uiSettingsPopover) return;
-    const bottom = headerEl
-      ? Math.ceil(headerEl.getBoundingClientRect().bottom)
-      : 40;
-    const topPx = bottom + 6;
-    uiSettingsPopover.style.top = topPx + 'px';
-    uiSettingsPopover.style.bottom = 'auto';
-    uiSettingsPopover.style.maxHeight = 'calc(100vh - ' + (topPx + 14) + 'px)';
-  }
-
-  function closeUiSettingsPopover() {
-    if (uiSettingsPopover && uiSettingsPopover.classList.contains('open')) {
-      uiSettingsPopover.classList.remove('open');
-      if (btnUiSettings) {
-        btnUiSettings.setAttribute('aria-expanded', 'false');
-      }
-    }
-  }
-
-  function closePaneSettingsPopover() {
-    if (activePaneSettingsTarget && activePaneSettingsTarget.hostZoneEl) {
-      activePaneSettingsTarget.hostZoneEl.classList.remove('is-popover-open');
-    }
-    activePaneSettingsTarget = null;
-    if (paneSettingsPopover && paneSettingsPopover.classList.contains('open')) {
-      paneSettingsPopover.classList.remove('open');
-    }
-  }
-
-  function resolvePaneSettingsTargetPanes(target) {
-    if (!target) return [];
-    if (target.kind === 'pane') {
-      const p = panesMap.get(target.id);
-      return p ? [p] : [];
-    }
-    if (target.kind === 'frame') {
-      const f = framesMap.get(target.id);
-      if (!f || !DockTree) return [];
-      const out = [];
-      DockTree.collectPanelIds(f.tree).forEach(function (pid) {
-        const p = panesMap.get(pid);
-        if (p) out.push(p);
-      });
-      return out;
-    }
-    return [];
-  }
-
-  function resolvePaneSettingsTargetTitle(target) {
-    if (!target) return '';
-    if (target.kind === 'pane') {
-      const p = panesMap.get(target.id);
-      return (p && p.title) || target.id;
-    }
-    if (target.kind === 'frame') {
-      const f = framesMap.get(target.id);
-      return f ? computeFrameDisplayTitle(f) : target.id;
-    }
-    return '';
-  }
-
-  function syncAllPaneSettingsButtons() {
-    document.querySelectorAll('.omni-win-btn.is-pane-settings').forEach(function (btn) {
-      const pid = btn.dataset.settingsPaneId || '';
-      const fid = btn.dataset.settingsFrameId || '';
-      let hasCustom = false;
-      if (pid) {
-        const p = panesMap.get(pid);
-        hasCustom = Boolean(p && (p.themeOverride || p.styleInject === false));
-      } else if (fid) {
-        const f = framesMap.get(fid);
-        if (f && DockTree) {
-          hasCustom = DockTree.collectPanelIds(f.tree).some(function (id) {
-            const p = panesMap.get(id);
-            return Boolean(p && (p.themeOverride || p.styleInject === false));
-          });
-        }
-      }
-      btn.classList.toggle('has-override', hasCustom);
-    });
-  }
-
-  function applyThemeOverrideToTarget(target, nextThemeId, silent) {
-    const panes = resolvePaneSettingsTargetPanes(target);
-    if (panes.length === 0) return;
-
-    const cleanId =
-      typeof nextThemeId === 'string' && nextThemeId.trim()
-        ? nextThemeId.trim().toLowerCase()
-        : null;
-
-    panes.forEach(function (p) {
-      p.themeOverride = cleanId;
-      p.styleInject = true;
-      syncSingleIframeTheme(p);
-    });
-
-    syncAllPaneSettingsButtons();
-    syncPaneSettingsPopoverUI();
-    scheduleSaveWorkspace();
-
-    if (!silent) {
-      const label = resolvePaneSettingsTargetTitle(target);
-      showToast(cleanId ? t('paneThemeAppliedToast', label) : t('paneThemeResetToast', label));
-    }
-  }
-
-  function rebuildPaneSettingsPaletteClone() {
-    if (!paneThemeGroupsEl || !themeGroupsEl) return;
-    paneThemeGroupsEl.innerHTML = '';
-    const clone = themeGroupsEl.cloneNode(true);
-    clone.removeAttribute('id');
-    clone.querySelectorAll('[id]').forEach(function (el) {
-      el.removeAttribute('id');
-    });
-    while (clone.firstChild) {
-      paneThemeGroupsEl.appendChild(clone.firstChild);
-    }
-
-    paneThemeGroupsEl.querySelectorAll('.theme-card[data-theme-option]').forEach(function (card) {
-      card.addEventListener('click', function (ev) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        if (!activePaneSettingsTarget) return;
-        const themeId = card.getAttribute('data-theme-option');
-        applyThemeOverrideToTarget(activePaneSettingsTarget, themeId, false);
-      });
-    });
-
-    window.requestAnimationFrame(function () {
-      const extBox = paneThemeGroupsEl.querySelector('.theme-ext-groups');
-      if (extBox && !extBox.hidden) {
-        extBox.classList.toggle('is-scrollable', extBox.scrollHeight > extBox.clientHeight + 1);
-      }
-    });
-  }
-
-  function syncPaneSettingsPopoverUI() {
-    if (!paneSettingsPopover || !activePaneSettingsTarget) return;
-    const panes = resolvePaneSettingsTargetPanes(activePaneSettingsTarget);
-    if (panes.length === 0) {
-      closePaneSettingsPopover();
-      return;
-    }
-
-    if (paneSettingsTitleEl) {
-      paneSettingsTitleEl.textContent = resolvePaneSettingsTargetTitle(activePaneSettingsTarget);
-    }
-
-    const effectiveIds = new Set(
-      panes.map(function (p) {
-        return getEffectiveThemeIdForPane(p);
-      })
-    );
-    const singleEffective = effectiveIds.size === 1 ? Array.from(effectiveIds)[0] : '';
-    const hasAnyOverride = panes.some(function (p) {
-      return Boolean(p.themeOverride);
-    });
-
-    if (paneThemeGroupsEl) {
-      paneThemeGroupsEl.querySelectorAll('.theme-card[data-theme-option]').forEach(function (card) {
-        const isMatch = Boolean(singleEffective && card.getAttribute('data-theme-option') === singleEffective);
-        card.classList.toggle('active', isMatch);
-        card.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
-      });
-      paneThemeGroupsEl.querySelectorAll('.theme-mod-group').forEach(function (grp) {
-        grp.classList.toggle('has-active', Boolean(grp.querySelector('.theme-card.active')));
-      });
-    }
-
-    if (chkPaneFollowGlobal) {
-      chkPaneFollowGlobal.checked = !hasAnyOverride;
-    }
-  }
-
-  function positionPaneSettingsPopover(anchorEl, fallbackPoint) {
-    if (!paneSettingsPopover) return;
-    const popW = Math.min(332, Math.max(240, window.innerWidth - 16));
-    paneSettingsPopover.style.left = '8px';
-    paneSettingsPopover.style.top = '48px';
-    paneSettingsPopover.style.bottom = 'auto';
-    paneSettingsPopover.style.maxHeight = Math.max(220, window.innerHeight - 24) + 'px';
-
-    let leftPx = 12;
-    let topPx = 48;
-    if (anchorEl && typeof anchorEl.getBoundingClientRect === 'function') {
-      const rect = anchorEl.getBoundingClientRect();
-      const popH = paneSettingsPopover.offsetHeight || 320;
-      leftPx = Math.max(8, Math.min(rect.right - popW, window.innerWidth - popW - 8));
-      const belowTop = Math.ceil(rect.bottom) + 6;
-      if (belowTop + popH <= window.innerHeight - 8 || belowTop <= window.innerHeight * 0.5) {
-        topPx = Math.max(8, belowTop);
-      } else {
-        topPx = Math.max(8, Math.floor(rect.top) - popH - 6);
-      }
-    } else if (fallbackPoint) {
-      leftPx = Math.max(8, Math.min(fallbackPoint.x, window.innerWidth - popW - 8));
-      topPx = Math.max(8, Math.min(fallbackPoint.y, window.innerHeight - 280));
-    }
-
-    paneSettingsPopover.style.left = Math.round(leftPx) + 'px';
-    paneSettingsPopover.style.top = Math.round(topPx) + 'px';
-    paneSettingsPopover.style.maxHeight = 'calc(100vh - ' + (Math.round(topPx) + 12) + 'px)';
-  }
-
-  function togglePaneSettingsPopover(target, anchorEl, fallbackPoint) {
-    if (!paneSettingsPopover || !target || !target.id) return;
-    closeContextMenu();
-    closeUiSettingsPopover();
-
-    const isSameOpen =
-      paneSettingsPopover.classList.contains('open') &&
-      activePaneSettingsTarget &&
-      activePaneSettingsTarget.kind === target.kind &&
-      activePaneSettingsTarget.id === target.id;
-    if (isSameOpen) {
-      closePaneSettingsPopover();
-      return;
-    }
-
-    closePaneSettingsPopover();
-    const hostZoneEl =
-      anchorEl && typeof anchorEl.closest === 'function'
-        ? anchorEl.closest('.omni-float-pill-zone, .omni-pane-corner-tools')
-        : null;
-    if (hostZoneEl) {
-      hostZoneEl.classList.add('is-popover-open');
-    }
-
-    activePaneSettingsTarget = {
-      kind: target.kind,
-      id: target.id,
-      anchorEl: anchorEl || null,
-      hostZoneEl: hostZoneEl || null
-    };
-
-    rebuildPaneSettingsPaletteClone();
-    syncPaneSettingsPopoverUI();
-    paneSettingsPopover.classList.add('open');
-    positionPaneSettingsPopover(anchorEl, fallbackPoint);
-  }
-
-  function toggleUiSettingsPopover(ev) {
-    if (ev) {
-      ev.preventDefault();
-      ev.stopPropagation();
-    }
-    if (!uiSettingsPopover) return;
-    closeContextMenu();
-    closePaneSettingsPopover();
-    const nextOpen = !uiSettingsPopover.classList.contains('open');
-    uiSettingsPopover.classList.toggle('open', nextOpen);
-    if (btnUiSettings) {
-      btnUiSettings.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
-    }
-    if (nextOpen) {
-      positionUiSettingsPopover();
-      syncExtThemesScrollState();
-    }
-  }
-
-  const STANDARD_32_TOKEN_NAMES = [
-    '--bg-primary', '--bg-header', '--bg-secondary', '--bg-card', '--bg-canvas', '--bg-log', '--bg-tertiary',
-    '--border-subtle', '--border-strong', '--border-divider',
-    '--text-normal', '--text-header', '--text-muted',
-    '--brand', '--brand-hover', '--brand-text',
-    '--green', '--yellow', '--red',
-    '--btn-bg', '--btn-bg-hover', '--btn-border', '--btn-border-hover', '--btn-text', '--btn-text-hover',
-    '--btn-primary-bg', '--btn-primary-bg-hover', '--btn-primary-border', '--btn-primary-text', '--btn-primary-text-hover',
-    '--radius-btn', '--radius-panel', '--radius-badge', '--radius-card'
-  ];
-
-  let themeProbeEl = null;
-
-  function getEffectiveThemeIdForPane(pane) {
-    const rawOverride = pane && typeof pane.themeOverride === 'string' ? pane.themeOverride.trim().toLowerCase() : '';
-    if (rawOverride && (THEME_META[rawOverride] || externalThemesMap.has(rawOverride))) {
-      return rawOverride;
-    }
-    return currentThemeId;
-  }
-
-  function collectStandardTokensForTheme(themeId, manifest) {
-    if (manifest && manifest.tokens && typeof manifest.tokens === 'object') {
-      return manifest.tokens;
-    }
-    let sourceEl = document.documentElement;
-    if (themeId && themeId !== currentThemeId && document.body) {
-      if (!themeProbeEl) {
-        themeProbeEl = document.createElement('div');
-        themeProbeEl.style.display = 'none';
-        themeProbeEl.setAttribute('aria-hidden', 'true');
-        document.body.appendChild(themeProbeEl);
-      }
-      themeProbeEl.setAttribute('data-theme', themeId);
-      sourceEl = themeProbeEl;
-    }
-    const cs = window.getComputedStyle(sourceEl);
-    const out = {};
-    for (let i = 0; i < STANDARD_32_TOKEN_NAMES.length; i++) {
-      const k = STANDARD_32_TOKEN_NAMES[i];
-      const v = cs.getPropertyValue(k).trim();
-      if (v) out[k] = v;
-    }
-    return out;
-  }
-
-  function syncSingleIframeTheme(winOrIframe) {
-    if (!winOrIframe) return;
-    const winRecord = winOrIframe && winOrIframe.iframe ? winOrIframe : null;
-    const iframe = winRecord ? winRecord.iframe : winOrIframe;
-    if (!iframe) return;
-
-    const winId = winRecord ? winRecord.id : '';
-    const hasOverride = Boolean(winRecord && winRecord.themeOverride);
-    const allowInject = winRecord
-      ? winRecord.styleInject !== false && (hasOverride || syncChildTheme)
-      : syncChildTheme;
-    const targetThemeId = winRecord ? getEffectiveThemeIdForPane(winRecord) : currentThemeId;
-    const scheme = THEME_META[targetThemeId] || 'dark';
-    const manifest = externalThemesMap.has(targetThemeId) ? externalThemesMap.get(targetThemeId) : null;
-    const effectiveTokens = ensureHoverContrastTokensJs(collectStandardTokensForTheme(targetThemeId, manifest));
-    const effectiveExtraCss =
-      (manifest && typeof manifest.extraCss === 'string' && manifest.extraCss.trim())
-        ? manifest.extraCss
-        : BUILTIN_EXTRA_CSS_FALLBACK[targetThemeId] || '';
-    const effectiveManifest = manifest
-      ? Object.assign({}, manifest, { tokens: effectiveTokens, extraCss: effectiveExtraCss })
-      : { id: targetThemeId, tokens: effectiveTokens, extraCss: effectiveExtraCss };
-    const adapterCss = winId && adaptersMap[winId] ? adaptersMap[winId] : '';
-
-    try {
-      const cw = iframe.contentWindow;
-      if (!cw) return;
-
-      if (allowInject) {
-        try {
-          if (cw.document && cw.document.body) {
-            cw.document.body.classList.add('embedded-mode');
-          }
-          if (cw.document && cw.document.documentElement) {
-            cw.document.documentElement.setAttribute('data-theme', targetThemeId);
-            cw.document.documentElement.setAttribute('data-color-scheme', scheme);
-          }
-
-          if (cw.document && cw.document.head) {
-            const styleId = 'omniscreen-injected-theme';
-            const existingStyle = cw.document.getElementById(styleId);
-            const cssText = buildInjectedThemeCss(targetThemeId, effectiveManifest, adapterCss);
-            if (cssText.trim()) {
-              const st = existingStyle || cw.document.createElement('style');
-              st.id = styleId;
-              st.textContent = cssText;
-              if (!existingStyle) {
-                cw.document.head.appendChild(st);
-              }
-            } else if (existingStyle) {
-              existingStyle.remove();
-            }
-          }
-        } catch (_) {}
-
-        cw.postMessage(
-          {
-            type: 'omniscreen:theme-change',
-            theme: targetThemeId,
-            colorScheme: scheme,
-            tokens: effectiveTokens,
-            extraCss: effectiveExtraCss,
-            adapterCss: adapterCss || ''
-          },
-          '*'
-        );
-        try {
-          if (cw.OmniScreen && typeof cw.OmniScreen._syncAutoButtons === 'function') {
-            cw.OmniScreen._syncAutoButtons();
-          }
-        } catch (_) {}
-        if (winRecord && typeof syncPaneCornerToolsLayout === 'function') {
-          window.requestAnimationFrame(function () {
-            syncPaneCornerToolsLayout(winRecord);
-          });
-        }
-      } else {
-        try {
-          if (cw.document) {
-            const injected = cw.document.getElementById('omniscreen-injected-theme');
-            if (injected) injected.remove();
-            const sdkStyle = cw.document.getElementById('omniscreen-sdk-theme');
-            if (sdkStyle) sdkStyle.remove();
-          }
-        } catch (_) {}
-      }
-    } catch (_) {}
-  }
-
-  function broadcastThemeToAllIframes() {
-    panesMap.forEach(function (pane) {
-      if (pane && pane.iframe) {
-        syncSingleIframeTheme(pane);
-      }
-    });
-  }
+  /* ==========================================================================
+     主题子系统控制器（已抽至 omni-theme.js）
+     ========================================================================== */
+  const themeCtrl = OmniTheme.createController({
+    t: t,
+    locale: ACTIVE_LOCALE,
+    resolveApiBaseUrl: resolveApiBaseUrl,
+    getPanesMap: function () { return panesMap; },
+    getFramesMap: function () { return framesMap; },
+    getDockTree: function () { return DockTree; },
+    computeFrameDisplayTitle: function (frame) { return computeFrameDisplayTitle(frame); },
+    syncPaneCornerToolsLayout: function (pane) {
+      if (typeof syncPaneCornerToolsLayout === 'function') syncPaneCornerToolsLayout(pane);
+    },
+    closeContextMenu: function () { closeContextMenu(); },
+    scheduleSaveWorkspace: function () { scheduleSaveWorkspace(); },
+    showToast: showToast,
+    headerEl: headerEl,
+    btnUiSettings: btnUiSettings,
+    uiSettingsPopover: uiSettingsPopover,
+    paneSettingsPopover: paneSettingsPopover,
+    paneSettingsTitleEl: paneSettingsTitleEl,
+    paneThemeGroupsEl: paneThemeGroupsEl,
+    chkPaneFollowGlobal: chkPaneFollowGlobal,
+    themeGroupsEl: themeGroupsEl,
+    themeGridEl: themeGridEl,
+    themeExtDividerEl: themeExtDividerEl,
+    themeExtGroupsEl: themeExtGroupsEl,
+    omniBuiltinModIconEl: omniBuiltinModIconEl,
+    chkSyncChildTheme: chkSyncChildTheme
+  });
+
+  const applyTheme = themeCtrl.applyTheme;
+  const fetchThemeRegistry = themeCtrl.fetchThemeRegistry;
+  const syncSingleIframeTheme = themeCtrl.syncSingleIframeTheme;
+  const broadcastThemeToAllIframes = themeCtrl.broadcastThemeToAllIframes;
+  const positionUiSettingsPopover = themeCtrl.positionUiSettingsPopover;
+  const closeUiSettingsPopover = themeCtrl.closeUiSettingsPopover;
+  const closePaneSettingsPopover = themeCtrl.closePaneSettingsPopover;
+  const togglePaneSettingsPopover = themeCtrl.togglePaneSettingsPopover;
+  const syncPaneSettingsPopoverUI = themeCtrl.syncPaneSettingsPopoverUI;
+  const syncAllPaneSettingsButtons = themeCtrl.syncAllPaneSettingsButtons;
+  const applyThemeOverrideToTarget = themeCtrl.applyThemeOverrideToTarget;
+  const syncThemeCardsUI = themeCtrl.syncThemeCardsUI;
+  const hydrateBuiltinModIcon = themeCtrl.hydrateBuiltinModIcon;
 
   function computePaneVisibilityState(pane) {
     if (document.hidden) return 'hidden';
@@ -1287,50 +462,6 @@
     panesMap.forEach(function (pane) {
       notifyPaneVisibility(pane);
     });
-  }
-
-  function applyTheme(themeId, persist, fromRemoteOrStorage) {
-    const normalized = typeof themeId === 'string' ? themeId.trim().toLowerCase() : '';
-    const target =
-      THEME_META[normalized] || externalThemesMap.has(normalized)
-        ? normalized
-        : DEFAULT_THEME_ID;
-    const scheme = THEME_META[target] || 'dark';
-    currentThemeId = target;
-
-    document.documentElement.setAttribute('data-theme', target);
-    document.documentElement.setAttribute('data-color-scheme', scheme);
-    syncThemeCardsUI();
-
-    if (uiSettingsPopover && uiSettingsPopover.classList.contains('open')) {
-      positionUiSettingsPopover();
-    }
-
-    if (persist && !fromRemoteOrStorage) {
-      try {
-        window.localStorage.setItem(OMNI_THEME_KEY, target);
-        window.localStorage.setItem(OMNI_THEME_SCHEME_KEY, scheme);
-      } catch (_) {}
-      try {
-        const url = new URL(window.location.href);
-        if (url.searchParams.has('theme')) {
-          url.searchParams.set('theme', target);
-          window.history.replaceState(null, '', url.toString());
-        }
-      } catch (_) {}
-      try {
-        fetch(resolveApiBaseUrl() + '/theme', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id: target })
-        }).catch(function () {});
-      } catch (_) {}
-    }
-
-    broadcastThemeToAllIframes();
-    if (paneSettingsPopover && paneSettingsPopover.classList.contains('open') && activePaneSettingsTarget) {
-      syncPaneSettingsPopoverUI();
-    }
   }
 
   /* ==========================================================================
@@ -1884,17 +1015,10 @@
   function closeFrame(frameId) {
     const frame = framesMap.get(frameId);
     if (!frame) return;
-    if (activePaneSettingsTarget) {
-      const idsInFrame = DockTree ? DockTree.collectPanelIds(frame.tree) : [];
-      if (
-        (activePaneSettingsTarget.kind === 'frame' && activePaneSettingsTarget.id === frameId) ||
-        (activePaneSettingsTarget.kind === 'pane' && idsInFrame.indexOf(activePaneSettingsTarget.id) >= 0)
-      ) {
-        closePaneSettingsPopover();
-      }
-    }
+    const idsInFrame = DockTree ? DockTree.collectPanelIds(frame.tree) : [];
+    themeCtrl.closeIfTargetMatchesFrame(frameId, idsInFrame);
 
-    const panelIds = DockTree ? DockTree.collectPanelIds(frame.tree) : [];
+    const panelIds = idsInFrame;
     panelIds.forEach(function (pid) {
       const p = panesMap.get(pid);
       if (p) destroyPaneRecord(p);
@@ -1911,9 +1035,7 @@
   function closePane(panelId) {
     const pane = panesMap.get(panelId);
     if (!pane) return;
-    if (activePaneSettingsTarget && activePaneSettingsTarget.kind === 'pane' && activePaneSettingsTarget.id === panelId) {
-      closePaneSettingsPopover();
-    }
+    themeCtrl.closeIfTargetMatchesPane(panelId);
     const frame = pane.frameId ? framesMap.get(pane.frameId) : null;
 
     destroyPaneRecord(pane);
@@ -5903,8 +5025,9 @@
 
     const targetUrl = new URL(window.location.href);
     targetUrl.searchParams.set('popup', '1');
-    if (currentThemeId && THEME_META[currentThemeId]) {
-      targetUrl.searchParams.set('theme', currentThemeId);
+    const curTheme = themeCtrl.getCurrentThemeId();
+    if (curTheme && themeCtrl.hasTheme(curTheme)) {
+      targetUrl.searchParams.set('theme', curTheme);
     }
 
     const w = Math.max(760, Math.min(1360, Math.round(window.screen.availWidth * 0.72)));
@@ -6104,39 +5227,7 @@
       });
     }
 
-    if (btnUiSettings) {
-      btnUiSettings.addEventListener('click', toggleUiSettingsPopover);
-    }
-
-    if (uiSettingsPopover) {
-      uiSettingsPopover.addEventListener('pointerdown', function (ev) {
-        ev.stopPropagation();
-      });
-      uiSettingsPopover.addEventListener('click', function (ev) {
-        ev.stopPropagation();
-      });
-    }
-
-    if (paneSettingsPopover) {
-      paneSettingsPopover.addEventListener('pointerdown', function (ev) {
-        ev.stopPropagation();
-      });
-      paneSettingsPopover.addEventListener('click', function (ev) {
-        ev.stopPropagation();
-      });
-    }
-
-    if (chkPaneFollowGlobal) {
-      chkPaneFollowGlobal.addEventListener('change', function () {
-        if (!activePaneSettingsTarget) return;
-        const followGlobal = Boolean(chkPaneFollowGlobal.checked);
-        applyThemeOverrideToTarget(
-          activePaneSettingsTarget,
-          followGlobal ? null : currentThemeId,
-          false
-        );
-      });
-    }
+    themeCtrl.bindEvents();
 
     document.querySelectorAll('.layout-card[data-chrome-option]').forEach(function (card) {
       card.addEventListener('click', function () {
@@ -6151,41 +5242,11 @@
       });
     });
 
-    if (themeGroupsEl) {
-      themeGroupsEl.querySelectorAll('.theme-card[data-theme-option]').forEach(function (card) {
-        card.addEventListener('click', function () {
-          const targetTheme = card.getAttribute('data-theme-option');
-          applyTheme(targetTheme, true, false);
-        });
-      });
-    }
-
-    if (chkSyncChildTheme) {
-      chkSyncChildTheme.checked = syncChildTheme;
-      chkSyncChildTheme.addEventListener('change', function () {
-        syncChildTheme = Boolean(chkSyncChildTheme.checked);
-        try {
-          window.localStorage.setItem(OMNI_SYNC_CHILD_KEY, syncChildTheme ? '1' : '0');
-        } catch (_) {}
-        if (syncChildTheme) {
-          broadcastThemeToAllIframes();
-        }
-      });
-    }
-
     if (btnResetUiPrefs) {
       btnResetUiPrefs.addEventListener('click', function () {
         showSlimTitlebar = false;
         applyChromeModeUI();
-        syncChildTheme = true;
-        if (chkSyncChildTheme) {
-          chkSyncChildTheme.checked = true;
-        }
-        try {
-          window.localStorage.setItem(OMNI_SYNC_CHILD_KEY, '1');
-        } catch (_) {}
-        applyTheme(DEFAULT_THEME_ID, true, false);
-        positionUiSettingsPopover();
+        themeCtrl.resetToDefault();
         scheduleSaveWorkspace();
         showToast(t('resetUiPrefsDoneToast'));
       });
@@ -6313,11 +5374,7 @@
           paneSettingsPopover &&
           paneSettingsPopover.classList.contains('open') &&
           !paneSettingsPopover.contains(ev.target) &&
-          !(
-            activePaneSettingsTarget &&
-            activePaneSettingsTarget.anchorEl &&
-            activePaneSettingsTarget.anchorEl.contains(ev.target)
-          )
+          !themeCtrl.isEventInsidePaneAnchor(ev.target)
         ) {
           closePaneSettingsPopover();
         }
@@ -6355,14 +5412,6 @@
         } else if (modalReset && !modalReset.hidden) {
           closeResetModal();
         }
-      }
-    });
-
-    // 跨标签页配色实时同步
-    window.addEventListener('storage', function (ev) {
-      if (!ev || !ev.newValue) return;
-      if (ev.key === OMNI_THEME_KEY) {
-        applyTheme(ev.newValue, false, true);
       }
     });
 
@@ -6451,55 +5500,8 @@
   }
 
   /* ==========================================================================
-     v1.2.0: 外部主题注册表拉取、多工作区预设、全局健康灯与统一事件总线中继
+     v1.2.0: 多工作区预设、全局健康灯与统一事件总线中继
      ========================================================================== */
-  async function fetchThemeRegistry() {
-    try {
-      const resp = await fetch(resolveApiBaseUrl() + '/themes', {
-        method: 'GET',
-        headers: { Accept: 'application/json' },
-        cache: 'no-store'
-      });
-      if (!resp.ok) return false;
-      const payload = await resp.json();
-      const data = payload && payload.data ? payload.data : payload;
-      if (!data || typeof data !== 'object') return false;
-
-      if (data.adapters && typeof data.adapters === 'object') {
-        adaptersMap = data.adapters;
-      }
-
-      if (Array.isArray(data.themes)) {
-        externalThemesMap.clear();
-        data.themes.forEach(function (th) {
-          if (!th || typeof th !== 'object' || !th.id) return;
-          const id = String(th.id).trim().toLowerCase();
-          if (!id) return;
-          THEME_META[id] = th.colorScheme === 'light' ? 'light' : 'dark';
-          externalThemesMap.set(id, Object.assign({}, th, { id: id }));
-        });
-        rebuildDynamicThemeDefsStyle();
-        renderExternalThemeCards();
-      }
-
-      const urlHasTheme = new URLSearchParams(window.location.search).has('theme');
-      const localTheme = window.localStorage.getItem(OMNI_THEME_KEY);
-      if (
-        !urlHasTheme &&
-        !localTheme &&
-        typeof data.activeThemeId === 'string' &&
-        (THEME_META[data.activeThemeId] || externalThemesMap.has(data.activeThemeId))
-      ) {
-        applyTheme(data.activeThemeId, false, true);
-      } else {
-        broadcastThemeToAllIframes();
-      }
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
-
   function defaultProfileName(idx) {
     return t('profileDefault' + idx);
   }
@@ -6628,7 +5630,7 @@
       format: 'omniscreen-profile',
       version: SCHEMA_VERSION,
       name: profileSlots && profileSlots[activeProfileSlot] ? profileSlots[activeProfileSlot].name : 'Preset',
-      theme: currentThemeId,
+      theme: themeCtrl.getCurrentThemeId(),
       workspace: profileSlots && profileSlots[activeProfileSlot] ? profileSlots[activeProfileSlot].workspaceSnapshot : null
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -6689,7 +5691,7 @@
   function relayBusEventToChildren(topic, payload, ts) {
     if (!topic) return;
     if (topic === 'omniscreen:theme' && payload && typeof payload.id === 'string') {
-      if (payload.id !== currentThemeId) {
+      if (payload.id !== themeCtrl.getCurrentThemeId()) {
         applyTheme(payload.id, false, true);
       }
       return;
