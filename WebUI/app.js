@@ -2759,18 +2759,19 @@
 
           const spokesSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
           spokesSvg.setAttribute('class', 'omni-wheel-spokes');
-          spokesSvg.setAttribute('viewBox', '0 0 88 88');
+          spokesSvg.setAttribute('viewBox', '0 0 100 100');
+          spokesSvg.setAttribute('preserveAspectRatio', 'none');
           spokesSvg.setAttribute('aria-hidden', 'true');
           const lineA = document.createElementNS('http://www.w3.org/2000/svg', 'line');
           lineA.setAttribute('x1', '0');
           lineA.setAttribute('y1', '0');
-          lineA.setAttribute('x2', '88');
-          lineA.setAttribute('y2', '88');
+          lineA.setAttribute('x2', '100');
+          lineA.setAttribute('y2', '100');
           const lineB = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-          lineB.setAttribute('x1', '88');
+          lineB.setAttribute('x1', '100');
           lineB.setAttribute('y1', '0');
           lineB.setAttribute('x2', '0');
-          lineB.setAttribute('y2', '88');
+          lineB.setAttribute('y2', '100');
           spokesSvg.appendChild(lineA);
           spokesSvg.appendChild(lineB);
           extras.appendChild(spokesSvg);

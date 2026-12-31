@@ -151,14 +151,22 @@ describe('OmniTheme pure utilities & theme file integrity', () => {
         const css = Th.buildDynamicThemeCss(m);
         assert.ok(css.includes('[data-theme="' + m.id + '"]'), `${m.id} failed dynamic CSS build`);
 
-        // Close button (--red background vs #050507 on dark / #ffffff on light) must meet WCAG >= 4.5:1
+        // Close button rest (--btn-primary-bg vs --btn-primary-text) and hover (--red vs #050507/#ffffff) must both meet WCAG >= 4.5:1
+        const primBgRgb = Th.parseSimpleColorRgb(m.tokens['--btn-primary-bg']);
+        const primTextRgb = Th.parseSimpleColorRgb(m.tokens['--btn-primary-text']);
+        assert.ok(primBgRgb && primTextRgb, `${m.id} primary button tokens must be valid colors`);
+        const pl1 = Th.relLum(primBgRgb);
+        const pl2 = Th.relLum(primTextRgb);
+        const restRatio = (Math.max(pl1, pl2) + 0.05) / (Math.min(pl1, pl2) + 0.05);
+        assert.ok(restRatio >= 4.5, `${m.id} close button rest contrast ${restRatio.toFixed(2)}:1 < 4.5:1`);
+
         const redRgb = Th.parseSimpleColorRgb(m.tokens['--red']);
         assert.ok(redRgb, `${m.id} --red must be a valid hex/rgb color`);
         const iconRgb = m.colorScheme === 'light' ? { r: 255, g: 255, b: 255 } : { r: 5, g: 5, b: 7 };
         const l1 = Th.relLum(redRgb);
         const l2 = Th.relLum(iconRgb);
-        const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
-        assert.ok(ratio >= 4.5, `${m.id} close button contrast ${ratio.toFixed(2)}:1 < 4.5:1`);
+        const hoverRatio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+        assert.ok(hoverRatio >= 4.5, `${m.id} close button hover contrast ${hoverRatio.toFixed(2)}:1 < 4.5:1`);
       }
     });
   });
