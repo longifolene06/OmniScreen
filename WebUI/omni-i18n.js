@@ -1,11 +1,13 @@
 /**
- * OmniScreen — 中 / 英自适应国际化词典 (根据浏览器语言或 ?lang=en|zh 自动匹配)
+ * OmniScreen — 国际化运行时模块
+ * 优先消费后端从 RimWorld 原生 Keyed 词典注入的 window.__OMNI_I18N__，
+ * 离线 / 无注入 / 缺失键时自动回退至内置兜底词典。
  * Exposes window.OmniI18n.
  */
 (function () {
   'use strict';
 
-  const I18N = {
+  const FALLBACK_I18N = {
     zh: {
       brandTip: 'OmniScreen 工作台',
       loadingPanels: '正在加载面板...',
@@ -302,27 +304,69 @@
     }
   };
 
-  function detectActiveLocale() {
+  function resolveLocaleFromCode(code) {
+    const norm = String(code || '').trim().replace(/_/g, '-').toLowerCase();
+    if (!norm) return 'en';
+    if (norm.startsWith('zh')) return 'zh';
+    const dash = norm.indexOf('-');
+    return dash > 0 ? norm.slice(0, dash) : norm;
+  }
+
+  function detectFallbackLocale() {
     try {
       const q = new URLSearchParams(window.location.search).get('lang');
       if (q) {
-        return q.toLowerCase().startsWith('zh') ? 'zh' : 'en';
+        return resolveLocaleFromCode(q);
       }
     } catch (_) {}
     const navLang =
-      (navigator.languages && navigator.languages[0]) ||
-      navigator.language ||
+      (typeof navigator !== 'undefined' &&
+        ((navigator.languages && navigator.languages[0]) || navigator.language)) ||
       'en';
     return String(navLang).toLowerCase().startsWith('zh') ? 'zh' : 'en';
   }
 
-  const ACTIVE_LOCALE = detectActiveLocale();
+  const INJECTED =
+    window.__OMNI_I18N__ && typeof window.__OMNI_I18N__ === 'object'
+      ? window.__OMNI_I18N__
+      : null;
+  const INJECTED_STRINGS =
+    INJECTED && INJECTED.strings && typeof INJECTED.strings === 'object'
+      ? INJECTED.strings
+      : null;
+  const INJECTED_LANG_CODE =
+    INJECTED && typeof INJECTED.langCode === 'string' && INJECTED.langCode.trim()
+      ? INJECTED.langCode.trim()
+      : '';
 
-  function t(key, arg0) {
-    const dict = I18N[ACTIVE_LOCALE] || I18N.en;
-    let str = dict[key] != null ? dict[key] : I18N.en[key] || key;
-    if (arg0 !== undefined) {
-      str = str.replace('{0}', String(arg0));
+  const ACTIVE_LOCALE = INJECTED_LANG_CODE
+    ? resolveLocaleFromCode(INJECTED_LANG_CODE)
+    : detectFallbackLocale();
+  const ACTIVE_LANG_CODE =
+    INJECTED_LANG_CODE || (ACTIVE_LOCALE === 'zh' ? 'zh-CN' : 'en');
+
+  function t(key) {
+    const fallbackDict = FALLBACK_I18N[ACTIVE_LOCALE] || FALLBACK_I18N.en;
+    let str;
+    if (INJECTED_STRINGS && INJECTED_STRINGS[key] != null) {
+      str = String(INJECTED_STRINGS[key]);
+    } else if (fallbackDict && fallbackDict[key] != null) {
+      str = fallbackDict[key];
+    } else if (FALLBACK_I18N.en[key] != null) {
+      str = FALLBACK_I18N.en[key];
+    } else {
+      str = key;
+    }
+
+    if (arguments.length > 1) {
+      const args = Array.prototype.slice.call(arguments, 1);
+      str = str.replace(/\{(\d+)\}/g, function (match, idxStr) {
+        const idx = Number(idxStr);
+        if (idx >= 0 && idx < args.length && args[idx] !== undefined && args[idx] !== null) {
+          return String(args[idx]);
+        }
+        return match;
+      });
     }
     return str;
   }
@@ -339,7 +383,7 @@
   }
 
   function applyStaticDomTranslations() {
-    document.documentElement.lang = ACTIVE_LOCALE === 'zh' ? 'zh-CN' : 'en';
+    document.documentElement.lang = ACTIVE_LANG_CODE;
     const isCoarse = isCoarsePointerDevice();
     document.querySelectorAll('[data-i18n]').forEach(function (el) {
       const key = el.getAttribute('data-i18n');

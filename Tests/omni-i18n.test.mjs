@@ -3,45 +3,142 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const src = readFileSync(new URL('../WebUI/omni-i18n.js', import.meta.url), 'utf8');
+const enXmlPath = new URL('../Languages/English/Keyed/Omniscreen_WebUI.xml', import.meta.url);
+const zhXmlPath = new URL('../Languages/ChineseSimplified/Keyed/Omniscreen_WebUI.xml', import.meta.url);
 
-function loadI18n({ search = '', languages = [], language = 'en-US' } = {}) {
+function loadI18n({ search = '', languages = [], language = 'en-US', injected = undefined } = {}) {
+  const docEl = { lang: '' };
+  const doc = {
+    documentElement: docEl,
+    querySelectorAll() {
+      return [];
+    }
+  };
   const win = {
     location: { search }
   };
+  if (injected !== undefined) {
+    win.__OMNI_I18N__ = injected;
+  }
   const nav = { languages, language };
-  new Function('window', 'navigator', src)(win, nav);
-  return win.OmniI18n;
+  new Function('window', 'navigator', 'document', src)(win, nav, doc);
+  return { mod: win.OmniI18n, docEl };
+}
+
+function parseKeyedXml(xmlText) {
+  assert.ok(!xmlText.startsWith('\uFEFF'), 'XML must be UTF-8 without BOM');
+  assert.ok(!xmlText.includes('\r'), 'XML must use LF line endings');
+  assert.match(xmlText, /^<\?xml version="1\.0" encoding="utf-8" \?>\n<LanguageData>/);
+  assert.match(xmlText, /<\/LanguageData>\n?$/);
+
+  const map = new Map();
+  const re = /<(OmniUI_[A-Za-z0-9_]+)>([\s\S]*?)<\/\1>/g;
+  let m;
+  while ((m = re.exec(xmlText)) !== null) {
+    const fullKey = m[1];
+    const key = fullKey.slice('OmniUI_'.length);
+    assert.ok(!map.has(key), `Duplicate key in XML: ${fullKey}`);
+    const unescaped = m[2]
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&amp;/g, '&');
+    map.set(key, unescaped);
+  }
+  return map;
 }
 
 describe('OmniI18n tests', () => {
-  it('selects locale from ?lang= query parameter before navigator', () => {
-    const enMod = loadI18n({ search: '?lang=en', languages: ['zh-CN'], language: 'zh-CN' });
+  it('prioritizes window.__OMNI_I18N__ injection, sets html lang, and falls back on missing keys', () => {
+    const { mod: jaMod, docEl: jaDoc } = loadI18n({
+      search: '?lang=en',
+      languages: ['en-US'],
+      language: 'en-US',
+      injected: {
+        language: 'Japanese (日本語)',
+        langCode: 'ja',
+        prefix: 'OmniUI_',
+        strings: {
+          settingsBtn: '設定',
+          syncedPanelsToast: 'パネル同期完了（{0}件）'
+        }
+      }
+    });
+    assert.equal(jaMod.locale, 'ja');
+    assert.equal(jaMod.t('settingsBtn'), '設定');
+    assert.equal(jaMod.t('syncedPanelsToast', 4), 'パネル同期完了（4件）');
+    // Missing key falls back to built-in English fallback, not bare key
+    assert.equal(jaMod.t('cancelBtn'), 'Cancel');
+    jaMod.applyStaticDomTranslations();
+    assert.equal(jaDoc.lang, 'ja');
+
+    const { mod: zhTwMod, docEl: zhTwDoc } = loadI18n({
+      injected: {
+        language: 'ChineseTraditional (繁體中文)',
+        langCode: 'zh-TW',
+        prefix: 'OmniUI_',
+        strings: {
+          settingsBtn: '設定'
+        }
+      }
+    });
+    assert.equal(zhTwMod.locale, 'zh');
+    assert.equal(zhTwMod.t('settingsBtn'), '設定');
+    zhTwMod.applyStaticDomTranslations();
+    assert.equal(zhTwDoc.lang, 'zh-TW');
+  });
+
+  it('selects locale from ?lang= query parameter before navigator when offline', () => {
+    const { mod: enMod, docEl: enDoc } = loadI18n({ search: '?lang=en', languages: ['zh-CN'], language: 'zh-CN' });
     assert.equal(enMod.locale, 'en');
     assert.equal(enMod.t('settingsBtn'), 'Settings');
+    enMod.applyStaticDomTranslations();
+    assert.equal(enDoc.lang, 'en');
 
-    const zhTwMod = loadI18n({ search: '?lang=zh-TW', languages: ['en-US'], language: 'en-US' });
+    const { mod: zhTwMod, docEl: zhDoc } = loadI18n({ search: '?lang=zh-TW', languages: ['en-US'], language: 'en-US' });
     assert.equal(zhTwMod.locale, 'zh');
     assert.equal(zhTwMod.t('settingsBtn'), '设置');
+    zhTwMod.applyStaticDomTranslations();
+    assert.equal(zhDoc.lang, 'zh-CN');
   });
 
   it('falls back to navigator.languages and navigator.language when ?lang= is absent', () => {
-    const zhNav = loadI18n({ languages: ['zh-Hans', 'en-US'], language: 'en-US' });
+    const { mod: zhNav } = loadI18n({ languages: ['zh-Hans', 'en-US'], language: 'en-US' });
     assert.equal(zhNav.locale, 'zh');
 
-    const enNav = loadI18n({ languages: ['fr-FR'], language: 'fr-FR' });
+    const { mod: enNav } = loadI18n({ languages: ['fr-FR'], language: 'fr-FR' });
     assert.equal(enNav.locale, 'en');
 
-    const fallbackLang = loadI18n({ languages: [], language: 'zh-CN' });
+    const { mod: fallbackLang } = loadI18n({ languages: [], language: 'zh-CN' });
     assert.equal(fallbackLang.locale, 'zh');
   });
 
   it('substitutes {0} placeholder and falls back to key when missing', () => {
-    const zhMod = loadI18n({ search: '?lang=zh' });
+    const { mod: zhMod } = loadI18n({ search: '?lang=zh' });
     assert.equal(zhMod.t('syncedPanelsToast', 7), '已同步注册面板列表（共 7 项）');
     assert.equal(zhMod.t('nonExistentKeyForTest'), 'nonExistentKeyForTest');
 
-    const enMod = loadI18n({ search: '?lang=en' });
+    const { mod: enMod } = loadI18n({ search: '?lang=en' });
     assert.equal(enMod.t('syncedPanelsToast', 3), 'Synced panel registry (3 panels)');
     assert.equal(enMod.t('nonExistentKeyForTest'), 'nonExistentKeyForTest');
+  });
+
+  it('keeps English and ChineseSimplified Keyed XMLs valid, identical in keys, and 1:1 with all 143 entries', () => {
+    const m = src.match(/const FALLBACK_I18N = (\{[\s\S]*?\n  \});/);
+    assert.ok(m, 'FALLBACK_I18N block must exist in WebUI/omni-i18n.js');
+    const fallback = new Function('return ' + m[1])();
+
+    const enXml = parseKeyedXml(readFileSync(enXmlPath, 'utf8'));
+    const zhXml = parseKeyedXml(readFileSync(zhXmlPath, 'utf8'));
+
+    const enKeys = Array.from(enXml.keys());
+    const zhKeys = Array.from(zhXml.keys());
+    assert.equal(enKeys.length, 143, 'English XML must have 143 OmniUI_ keys');
+    assert.equal(zhKeys.length, 143, 'ChineseSimplified XML must have 143 OmniUI_ keys');
+    assert.deepEqual(enKeys, zhKeys, 'English and ChineseSimplified XML key sets/order must match');
+
+    for (const key of enKeys) {
+      assert.equal(enXml.get(key), fallback.en[key], `English XML mismatch for ${key}`);
+      assert.equal(zhXml.get(key), fallback.zh[key], `ChineseSimplified XML mismatch for ${key}`);
+    }
   });
 });
