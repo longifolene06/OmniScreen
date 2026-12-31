@@ -1,0 +1,32 @@
+[data-theme="cyberpunk"] header.omni-toolbar {
+  border-top: 2px solid #f3e600;
+}
+
+[data-theme="cyberpunk"] .omni-health-led,
+[data-theme="cyberpunk"] .omni-chip-dot {
+  border-radius: 0;
+}
+
+[data-theme="cyberpunk"] .omni-action-btn {
+  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
+  font-weight: 700;
+}
+
+[data-theme="cyberpunk"] .omni-action-btn.primary {
+  color: #090a0d;
+}
+
+[data-theme="cyberpunk"] .theme-mod-icon,
+[data-theme="cyberpunk"] .theme-mod-icon img,
+[data-theme="cyberpunk"] .layout-wireframe {
+  border-radius: 0;
+}
+
+[data-theme="cyberpunk"] .omni-pill-bar {
+  border-radius: 1px;
+}
+
+[data-theme="cyberpunk"] :is([data-omni-btn="primary"], [data-omni-btn-auto="primary"]) {
+  border-radius: 0 !important;
+  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
+}

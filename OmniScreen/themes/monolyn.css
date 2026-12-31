@@ -1,0 +1,69 @@
+[data-theme="monolyn"] body {
+  border: 1px solid rgba(255, 255, 255, 0.72);
+}
+
+[data-theme="monolyn"] body.embedded-mode {
+  border: none;
+}
+
+[data-theme="monolyn"] header.omni-toolbar {
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.8);
+}
+
+[data-theme="monolyn"] .omni-health-led,
+[data-theme="monolyn"] .omni-chip-dot {
+  border-radius: 0;
+}
+
+[data-theme="monolyn"] .omni-panel-chip.is-focused .omni-chip-dot {
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
+}
+
+[data-theme="monolyn"] .omni-action-btn:not(.primary):not(.danger):hover {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #050507;
+}
+
+[data-theme="monolyn"] .omni-action-btn.primary {
+  font-weight: 700;
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.16);
+}
+
+[data-theme="monolyn"] .ui-settings-popover {
+  border-color: rgba(255, 255, 255, 0.8);
+  box-shadow: 0 0 0 1px #000000, 0 14px 40px rgba(0, 0, 0, 0.88), 0 0 20px rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="monolyn"] .theme-mod-icon,
+[data-theme="monolyn"] .theme-mod-icon img,
+[data-theme="monolyn"] .layout-wireframe {
+  border-radius: 0;
+}
+
+[data-theme="monolyn"] .omni-pill-bar {
+  border-radius: 1px;
+}
+
+[data-theme="monolyn"] .omni-modal {
+  border-color: rgba(255, 255, 255, 0.8);
+  box-shadow: 0 0 0 1px #000000, 0 16px 44px rgba(0, 0, 0, 0.9);
+}
+
+[data-theme="monolyn"] :is([data-omni-btn="normal"], [data-omni-btn-auto="normal"]):hover:not(:disabled) {
+  background-color: var(--btn-bg-hover, #ffffff) !important;
+  border-color: var(--btn-border-hover, #ffffff) !important;
+  color: var(--btn-text-hover, #050507) !important;
+}
+
+[data-theme="monolyn"] :is([data-omni-btn="primary"], [data-omni-btn-auto="primary"]) {
+  background-color: var(--btn-primary-bg, #ffffff) !important;
+  border-color: var(--btn-primary-border, #ffffff) !important;
+  color: var(--btn-primary-text, #050507) !important;
+}
+
+[data-theme="monolyn"] :is([data-omni-btn="primary"], [data-omni-btn-auto="primary"]):hover:not(:disabled) {
+  background-color: var(--btn-primary-bg-hover, #dfe3ea) !important;
+  border-color: var(--btn-primary-border, #ffffff) !important;
+  color: var(--btn-primary-text-hover, #050507) !important;
+}

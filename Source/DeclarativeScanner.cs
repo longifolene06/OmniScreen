@@ -498,6 +498,11 @@ namespace Omniscreen
             if (string.IsNullOrEmpty(themesDir))
                 return 0;
 
+            if (string.Equals(pkgId, "Longifolene.Omniscreen", StringComparison.OrdinalIgnoreCase))
+            {
+                return ThemeRegistry.ReloadBuiltinsFromDir(themesDir);
+            }
+
             int registered = 0;
             try
             {

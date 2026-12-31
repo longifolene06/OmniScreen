@@ -1,0 +1,57 @@
+[data-theme="rimworld"] :is([data-omni-btn="normal"], [data-omni-btn-auto="normal"]) {
+  background: #6a512e !important;
+  border-style: solid !important;
+  border-width: 2px !important;
+  border-top-color: #7d6133 !important;
+  border-right-color: #7d6133 !important;
+  border-bottom-color: #4f3d21 !important;
+  border-left-color: #4e3c21 !important;
+  border-radius: 0 !important;
+  box-shadow: 0 0 0 1px #010101 !important;
+  color: #f2eee6 !important;
+  font-weight: 400;
+}
+[data-theme="rimworld"] :is([data-omni-btn="normal"], [data-omni-btn-auto="normal"]):hover:not(:disabled) {
+  background: #7a5e36 !important;
+  border-top-color: #92723e !important;
+  border-right-color: #92723e !important;
+  border-bottom-color: #5c4625 !important;
+  border-left-color: #5b4525 !important;
+  color: #fff8e6 !important;
+}
+[data-theme="rimworld"] :is([data-omni-btn="normal"], [data-omni-btn-auto="normal"]):active:not(:disabled) {
+  background: #5f4828 !important;
+  border-top-color: #4f3d21 !important;
+  border-right-color: #4f3d21 !important;
+  border-bottom-color: #7d6133 !important;
+  border-left-color: #7d6133 !important;
+  transform: none !important;
+}
+[data-theme="rimworld"] :is([data-omni-btn="primary"], [data-omni-btn-auto="primary"]) {
+  background: #846537 !important;
+  border-style: solid !important;
+  border-width: 2px !important;
+  border-top-color: #a17d45 !important;
+  border-right-color: #a17d45 !important;
+  border-bottom-color: #594322 !important;
+  border-left-color: #584221 !important;
+  border-radius: 0 !important;
+  box-shadow: 0 0 0 1px #010101 !important;
+  color: #fff8e6 !important;
+}
+[data-theme="rimworld"] :is([data-omni-btn="primary"], [data-omni-btn-auto="primary"]):hover:not(:disabled) {
+  background: #967340 !important;
+  border-top-color: #b38c4e !important;
+  border-right-color: #b38c4e !important;
+  border-bottom-color: #664d27 !important;
+  border-left-color: #654c26 !important;
+  color: #ffffff !important;
+}
+[data-theme="rimworld"] :is([data-omni-btn="primary"], [data-omni-btn-auto="primary"]):active:not(:disabled) {
+  background: #6e542e !important;
+  border-top-color: #594322 !important;
+  border-right-color: #594322 !important;
+  border-bottom-color: #a17d45 !important;
+  border-left-color: #a17d45 !important;
+  transform: none !important;
+}

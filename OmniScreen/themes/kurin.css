@@ -1,0 +1,7 @@
+[data-theme="kurin"] .omni-action-btn.primary {
+  background: linear-gradient(180deg, #d13d4c 0%, #b32c3a 100%);
+}
+
+[data-theme="kurin"] .omni-action-btn.primary:hover {
+  background: linear-gradient(180deg, #e04756 0%, #c43342 100%);
+}

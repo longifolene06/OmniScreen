@@ -20,6 +20,7 @@ namespace Omniscreen
         public string btnBg { get; set; }
         public string btnBorder { get; set; }
         public string btnRadius { get; set; }
+        public string barRadius { get; set; }
         public string btnClipPath { get; set; }
         public string btnImageUrl { get; set; }
     }
@@ -30,6 +31,7 @@ namespace Omniscreen
     public sealed class ThemeManifest
     {
         public string id { get; set; }
+        public int? order { get; set; }
         public string name { get; set; }
         public string nameEn { get; set; }
         public string colorScheme { get; set; }
@@ -64,6 +66,7 @@ namespace Omniscreen
 
         private static readonly List<ThemeManifest> BuiltinThemes = new List<ThemeManifest>();
         private static readonly HashSet<string> BuiltinIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private static bool _builtinsLoadedFromDisk;
 
         private static readonly List<ThemeManifest> ExplicitThemes = new List<ThemeManifest>();
         private static readonly List<ThemeManifest> DeclarativeThemes = new List<ThemeManifest>();
@@ -73,7 +76,146 @@ namespace Omniscreen
 
         static ThemeRegistry()
         {
-            InitializeBuiltins();
+            EnsureBuiltinsLoaded();
+        }
+
+        /// <summary>
+        /// 确保内置主题已从 OmniScreen/themes/*.json（及同名 *.css）加载；
+        /// 若启动早期目录尚未就绪或目录缺失，则先提供最小 rimworld 兜底并在后续重扫时补齐。
+        /// </summary>
+        public static void EnsureBuiltinsLoaded()
+        {
+            lock (SyncRoot)
+            {
+                if (_builtinsLoadedFromDisk)
+                    return;
+
+                string rootDir = OmniscreenMod.ResolveModRootDir();
+                if (!string.IsNullOrEmpty(rootDir) && Directory.Exists(rootDir))
+                {
+                    string themesDir = ResolveThemesSubdir(rootDir);
+                    if (!string.IsNullOrEmpty(themesDir))
+                    {
+                        ReloadBuiltinsFromDirLocked(themesDir);
+                    }
+                }
+
+                if (BuiltinThemes.Count == 0)
+                {
+                    AddBuiltinLocked(BuildEmergencyRimWorldFallback());
+                }
+            }
+        }
+
+        /// <summary>
+        /// 从指定目录重新加载内置主题清单（*.json + 同名 *.css），供启动与 /rescan 复用。
+        /// </summary>
+        internal static int ReloadBuiltinsFromDir(string themesDir)
+        {
+            if (string.IsNullOrWhiteSpace(themesDir) || !Directory.Exists(themesDir))
+                return 0;
+
+            lock (SyncRoot)
+            {
+                return ReloadBuiltinsFromDirLocked(themesDir);
+            }
+        }
+
+        private static int ReloadBuiltinsFromDirLocked(string themesDir)
+        {
+            var loaded = new List<ThemeManifest>();
+            var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            try
+            {
+                string[] files = Directory.GetFiles(themesDir, "*.json")
+                    .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
+
+                for (int i = 0; i < files.Length; i++)
+                {
+                    try
+                    {
+                        string json = File.ReadAllText(files[i], Encoding.UTF8);
+                        ThemeManifest manifest = ParseManifestFromJson(json, "OmniScreen", themesDir, isBuiltin: true);
+                        if (manifest != null && seenIds.Add(manifest.id))
+                        {
+                            loaded.Add(manifest);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Log.Warning($"[OmniScreen] 读取内置主题文件失败 ({files[i]}): {ex.Message}");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Warning($"[OmniScreen] 扫描内置主题目录失败 ({themesDir}): {ex.Message}");
+            }
+
+            if (loaded.Count == 0)
+            {
+                if (BuiltinThemes.Count == 0)
+                {
+                    AddBuiltinLocked(BuildEmergencyRimWorldFallback());
+                }
+                return 0;
+            }
+
+            loaded.Sort((a, b) =>
+            {
+                int oa = a.order ?? int.MaxValue;
+                int ob = b.order ?? int.MaxValue;
+                int cmp = oa.CompareTo(ob);
+                return cmp != 0 ? cmp : string.Compare(a.id, b.id, StringComparison.OrdinalIgnoreCase);
+            });
+
+            BuiltinThemes.Clear();
+            BuiltinIds.Clear();
+
+            for (int i = 0; i < loaded.Count; i++)
+            {
+                AddBuiltinLocked(loaded[i]);
+            }
+
+            if (!BuiltinIds.Contains(DefaultThemeId))
+            {
+                ThemeManifest fallback = BuildEmergencyRimWorldFallback();
+                fallback.isBuiltin = true;
+                fallback.sourceMod = "OmniScreen";
+                EnsureHoverContrastTokens(fallback.tokens);
+                BuiltinThemes.Insert(0, fallback);
+                BuiltinIds.Add(fallback.id);
+            }
+
+            _builtinsLoadedFromDisk = true;
+            return loaded.Count;
+        }
+
+        private static string ResolveThemesSubdir(string rootDir)
+        {
+            try
+            {
+                string[] dirs = Directory.GetDirectories(rootDir);
+                for (int i = 0; i < dirs.Length; i++)
+                {
+                    if (string.Equals(Path.GetFileName(dirs[i]), "OmniScreen", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string[] subDirs = Directory.GetDirectories(dirs[i]);
+                        for (int j = 0; j < subDirs.Length; j++)
+                        {
+                            if (string.Equals(Path.GetFileName(subDirs[j]), "themes", StringComparison.OrdinalIgnoreCase))
+                                return subDirs[j];
+                        }
+                    }
+                }
+            }
+            catch
+            {
+            }
+
+            return null;
         }
 
         /// <summary>
@@ -81,6 +223,7 @@ namespace Omniscreen
         /// </summary>
         public static void Register(ThemeManifest manifest)
         {
+            EnsureBuiltinsLoaded();
             ThemeManifest normalized = NormalizeManifest(manifest, null, false);
             if (normalized == null)
                 return;
@@ -102,6 +245,7 @@ namespace Omniscreen
         /// </summary>
         public static void RegisterDeclarative(ThemeManifest manifest)
         {
+            EnsureBuiltinsLoaded();
             ThemeManifest normalized = NormalizeManifest(manifest, manifest?.sourceMod, false);
             if (normalized == null)
                 return;
@@ -123,8 +267,26 @@ namespace Omniscreen
         /// </summary>
         public static bool RegisterFromJson(string json, string sourceMod = null, bool isDeclarative = false, string themeDir = null)
         {
-            if (string.IsNullOrWhiteSpace(json))
+            ThemeManifest manifest = ParseManifestFromJson(json, sourceMod, themeDir, isBuiltin: false);
+            if (manifest == null)
                 return false;
+
+            if (isDeclarative)
+            {
+                RegisterDeclarative(manifest);
+            }
+            else
+            {
+                Register(manifest);
+            }
+
+            return true;
+        }
+
+        private static ThemeManifest ParseManifestFromJson(string json, string sourceMod, string themeDir, bool isBuiltin)
+        {
+            if (string.IsNullOrWhiteSpace(json))
+                return null;
 
             try
             {
@@ -136,12 +298,13 @@ namespace Omniscreen
                 {
                     JsonElement root = doc.RootElement;
                     if (root.ValueKind != JsonValueKind.Object)
-                        return false;
+                        return null;
 
                     string id = TryGetString(root, "id")?.Trim();
                     if (string.IsNullOrEmpty(id))
-                        return false;
+                        return null;
 
+                    int? order = TryGetInt(root, "order");
                     string name = TryGetString(root, "name")?.Trim();
                     string nameEn = TryGetString(root, "nameEn")?.Trim();
                     string colorScheme = TryGetString(root, "colorScheme")?.Trim();
@@ -153,16 +316,17 @@ namespace Omniscreen
                     Dictionary<string, string> tokens = ParseTokens(root);
 
                     string effectiveSource = !string.IsNullOrEmpty(sourceMod) ? sourceMod.Trim() : jsonSourceMod;
+                    string assetPkg = isBuiltin ? "Longifolene.Omniscreen" : effectiveSource;
 
                     if (!string.IsNullOrEmpty(themeDir) && Directory.Exists(themeDir))
                     {
                         string adjacentCssPath = FindFileCaseInsensitive(themeDir, id + ".css");
                         if (!string.IsNullOrEmpty(adjacentCssPath))
                         {
-                            if (string.IsNullOrEmpty(cssUrl) && !string.IsNullOrEmpty(effectiveSource))
+                            if (string.IsNullOrEmpty(cssUrl) && !string.IsNullOrEmpty(assetPkg))
                             {
                                 string cssFileName = Path.GetFileName(adjacentCssPath);
-                                cssUrl = "/api/v1/omniscreen/assets/" + Uri.EscapeDataString(effectiveSource) + "/themes/" + Uri.EscapeDataString(cssFileName);
+                                cssUrl = "/api/v1/omniscreen/assets/" + Uri.EscapeDataString(assetPkg) + "/themes/" + Uri.EscapeDataString(cssFileName);
                             }
 
                             if (string.IsNullOrEmpty(extraCss))
@@ -183,38 +347,28 @@ namespace Omniscreen
                         }
                     }
 
-                    var manifest = new ThemeManifest
+                    return new ThemeManifest
                     {
                         id = id,
+                        order = order,
                         name = string.IsNullOrEmpty(name) ? id : name,
                         nameEn = string.IsNullOrEmpty(nameEn) ? (string.IsNullOrEmpty(name) ? id : name) : nameEn,
                         colorScheme = string.Equals(colorScheme, "light", StringComparison.OrdinalIgnoreCase) ? "light" : "dark",
                         sourceMod = effectiveSource,
                         sourceModName = TryGetString(root, "sourceModName")?.Trim(),
                         sourceModIconUrl = TryGetString(root, "sourceModIconUrl")?.Trim(),
-                        isBuiltin = false,
+                        isBuiltin = isBuiltin,
                         swatch = swatch,
                         tokens = tokens,
                         extraCss = extraCss,
                         cssUrl = cssUrl
                     };
-
-                    if (isDeclarative)
-                    {
-                        RegisterDeclarative(manifest);
-                    }
-                    else
-                    {
-                        Register(manifest);
-                    }
-
-                    return true;
                 }
             }
             catch (Exception ex)
             {
                 Log.Warning($"[OmniScreen] 解析主题清单 JSON 失败 (source={sourceMod}): {ex.Message}");
-                return false;
+                return null;
             }
         }
 
@@ -223,6 +377,7 @@ namespace Omniscreen
         /// </summary>
         public static bool Unregister(string id)
         {
+            EnsureBuiltinsLoaded();
             if (string.IsNullOrWhiteSpace(id))
                 return false;
 
@@ -251,10 +406,11 @@ namespace Omniscreen
         }
 
         /// <summary>
-        /// 返回当前全部主题：7 套内置固定顺序 -> ingame-live -> 其他外部主题。
+        /// 返回当前全部主题：内置固定顺序 -> ingame-live -> 其他外部主题。
         /// </summary>
         public static List<ThemeManifest> GetThemes()
         {
+            EnsureBuiltinsLoaded();
             var result = new List<ThemeManifest>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -298,6 +454,7 @@ namespace Omniscreen
         /// </summary>
         public static ThemeManifest GetTheme(string id)
         {
+            EnsureBuiltinsLoaded();
             if (string.IsNullOrWhiteSpace(id))
                 return null;
 
@@ -480,6 +637,7 @@ namespace Omniscreen
             var clone = new ThemeManifest
             {
                 id = cleanId,
+                order = input.order,
                 name = cleanName,
                 nameEn = cleanNameEn,
                 colorScheme = cleanScheme,
@@ -613,6 +771,7 @@ namespace Omniscreen
             var clone = new ThemeManifest
             {
                 id = src.id,
+                order = src.order,
                 name = src.name,
                 nameEn = src.nameEn,
                 colorScheme = src.colorScheme,
@@ -681,6 +840,7 @@ namespace Omniscreen
                 btnBg = src.btnBg,
                 btnBorder = src.btnBorder,
                 btnRadius = src.btnRadius,
+                barRadius = src.barRadius,
                 btnClipPath = src.btnClipPath,
                 btnImageUrl = src.btnImageUrl
             };
@@ -713,6 +873,7 @@ namespace Omniscreen
                 btnBg = TryGetString(swatchElem, "btnBg"),
                 btnBorder = TryGetString(swatchElem, "btnBorder"),
                 btnRadius = TryGetString(swatchElem, "btnRadius"),
+                barRadius = TryGetString(swatchElem, "barRadius"),
                 btnClipPath = TryGetString(swatchElem, "btnClipPath"),
                 btnImageUrl = TryGetString(swatchElem, "btnImageUrl")
             };
@@ -743,6 +904,18 @@ namespace Omniscreen
             return null;
         }
 
+        private static int? TryGetInt(JsonElement obj, string propName)
+        {
+            if (obj.TryGetProperty(propName, out JsonElement prop) &&
+                prop.ValueKind == JsonValueKind.Number &&
+                prop.TryGetInt32(out int val))
+            {
+                return val;
+            }
+
+            return null;
+        }
+
         private static string FindFileCaseInsensitive(string dir, string targetFileName)
         {
             try
@@ -761,7 +934,7 @@ namespace Omniscreen
             return null;
         }
 
-        private static void AddBuiltin(ThemeManifest manifest)
+        private static void AddBuiltinLocked(ThemeManifest manifest)
         {
             manifest.isBuiltin = true;
             manifest.sourceMod = "OmniScreen";
@@ -770,96 +943,18 @@ namespace Omniscreen
             BuiltinIds.Add(manifest.id);
         }
 
-        private const string RimWorldBuiltinButtonCss =
-@"[data-theme=""rimworld""] :is([data-omni-btn=""normal""], [data-omni-btn-auto=""normal""]) {
-  background: #6a512e !important;
-  border-style: solid !important;
-  border-width: 2px !important;
-  border-top-color: #7d6133 !important;
-  border-right-color: #7d6133 !important;
-  border-bottom-color: #4f3d21 !important;
-  border-left-color: #4e3c21 !important;
-  border-radius: 0 !important;
-  box-shadow: 0 0 0 1px #010101 !important;
-  color: #f2eee6 !important;
-  font-weight: 400;
-}
-[data-theme=""rimworld""] :is([data-omni-btn=""normal""], [data-omni-btn-auto=""normal""]):hover:not(:disabled) {
-  background: #7a5e36 !important;
-  border-top-color: #92723e !important;
-  border-right-color: #92723e !important;
-  border-bottom-color: #5c4625 !important;
-  border-left-color: #5b4525 !important;
-  color: #fff8e6 !important;
-}
-[data-theme=""rimworld""] :is([data-omni-btn=""normal""], [data-omni-btn-auto=""normal""]):active:not(:disabled) {
-  background: #5f4828 !important;
-  border-top-color: #4f3d21 !important;
-  border-right-color: #4f3d21 !important;
-  border-bottom-color: #7d6133 !important;
-  border-left-color: #7d6133 !important;
-  transform: none !important;
-}
-[data-theme=""rimworld""] :is([data-omni-btn=""primary""], [data-omni-btn-auto=""primary""]) {
-  background: #846537 !important;
-  border-style: solid !important;
-  border-width: 2px !important;
-  border-top-color: #a17d45 !important;
-  border-right-color: #a17d45 !important;
-  border-bottom-color: #594322 !important;
-  border-left-color: #584221 !important;
-  border-radius: 0 !important;
-  box-shadow: 0 0 0 1px #010101 !important;
-  color: #fff8e6 !important;
-}
-[data-theme=""rimworld""] :is([data-omni-btn=""primary""], [data-omni-btn-auto=""primary""]):hover:not(:disabled) {
-  background: #967340 !important;
-  border-top-color: #b38c4e !important;
-  border-right-color: #b38c4e !important;
-  border-bottom-color: #664d27 !important;
-  border-left-color: #654c26 !important;
-  color: #ffffff !important;
-}
-[data-theme=""rimworld""] :is([data-omni-btn=""primary""], [data-omni-btn-auto=""primary""]):active:not(:disabled) {
-  background: #6e542e !important;
-  border-top-color: #594322 !important;
-  border-right-color: #594322 !important;
-  border-bottom-color: #a17d45 !important;
-  border-left-color: #a17d45 !important;
-  transform: none !important;
-}";
-
-        private const string MonolynBuiltinButtonCss =
-@"[data-theme=""monolyn""] :is([data-omni-btn=""normal""], [data-omni-btn-auto=""normal""]):hover:not(:disabled) {
-  background-color: var(--btn-bg-hover, #ffffff) !important;
-  border-color: var(--btn-border-hover, #ffffff) !important;
-  color: var(--btn-text-hover, #050507) !important;
-}
-[data-theme=""monolyn""] :is([data-omni-btn=""primary""], [data-omni-btn-auto=""primary""]) {
-  background-color: var(--btn-primary-bg, #ffffff) !important;
-  border-color: var(--btn-primary-border, #ffffff) !important;
-  color: var(--btn-primary-text, #050507) !important;
-}
-[data-theme=""monolyn""] :is([data-omni-btn=""primary""], [data-omni-btn-auto=""primary""]):hover:not(:disabled) {
-  background-color: var(--btn-primary-bg-hover, #dfe3ea) !important;
-  border-color: var(--btn-primary-border, #ffffff) !important;
-  color: var(--btn-primary-text-hover, #050507) !important;
-}";
-
-        private const string CyberpunkBuiltinButtonCss =
-@"[data-theme=""cyberpunk""] :is([data-omni-btn=""primary""], [data-omni-btn-auto=""primary""]) {
-  border-radius: 0 !important;
-  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
-}";
-
-        private static void InitializeBuiltins()
+        /// <summary>
+        /// 仅在 OmniScreen/themes/ 目录缺失或损坏时使用的最小 rimworld 兜底。
+        /// 正常情况下全部内置主题由 OmniScreen/themes/*.json 与同名 *.css 加载。
+        /// </summary>
+        private static ThemeManifest BuildEmergencyRimWorldFallback()
         {
-            // 1. rimworld
-            AddBuiltin(new ThemeManifest
+            return new ThemeManifest
             {
-                id = "rimworld",
+                id = DefaultThemeId,
+                order = 1,
                 name = "RimWorld 配色",
-                nameEn = "RimWorld",
+                nameEn = "RimWorld Palette",
                 colorScheme = "dark",
                 swatch = new ThemeSwatchInfo
                 {
@@ -868,7 +963,8 @@ namespace Omniscreen
                     dots = new List<string> { "#e6e4de", "#59BFF2", "#F5BF47" },
                     btnBg = "#6a512e",
                     btnBorder = "#7d6133",
-                    btnRadius = "0px"
+                    btnRadius = "0px",
+                    barRadius = "0px"
                 },
                 tokens = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
                 {
@@ -906,333 +1002,8 @@ namespace Omniscreen
                     { "--radius-panel", "1px" },
                     { "--radius-badge", "1px" },
                     { "--radius-card", "1px" }
-                },
-                extraCss = RimWorldBuiltinButtonCss
-            });
-
-            // 2. discord
-            AddBuiltin(new ThemeManifest
-            {
-                id = "discord",
-                name = "Discord 配色",
-                nameEn = "Discord",
-                colorScheme = "dark",
-                swatch = new ThemeSwatchInfo
-                {
-                    bg = "#313338",
-                    border = "#4e5058",
-                    dots = new List<string> { "#f2f3f5", "#23a55a", "#5865f2" },
-                    btnBg = "#5865f2",
-                    btnBorder = "#5865f2",
-                    btnRadius = "3px"
-                },
-                tokens = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-                {
-                    { "--bg-primary", "#313338" },
-                    { "--bg-header", "#2b2d31" },
-                    { "--bg-secondary", "#2b2d31" },
-                    { "--bg-card", "#232428" },
-                    { "--bg-canvas", "#1e1f22" },
-                    { "--bg-log", "#1e1f22" },
-                    { "--bg-tertiary", "#1e1f22" },
-                    { "--border-subtle", "#3f4147" },
-                    { "--border-strong", "#4e5058" },
-                    { "--border-divider", "#1f2023" },
-                    { "--text-normal", "#dbdee1" },
-                    { "--text-header", "#f2f3f5" },
-                    { "--text-muted", "#9da4ae" },
-                    { "--brand", "#5865f2" },
-                    { "--brand-hover", "#4752c4" },
-                    { "--brand-text", "#ffffff" },
-                    { "--green", "#23a55a" },
-                    { "--yellow", "#f0b232" },
-                    { "--red", "#f23f43" },
-                    { "--btn-bg", "#35373c" },
-                    { "--btn-bg-hover", "#404249" },
-                    { "--btn-border", "#45474f" },
-                    { "--btn-border-hover", "#5c5f69" },
-                    { "--btn-text", "#e3e5e8" },
-                    { "--btn-primary-bg", "#5865f2" },
-                    { "--btn-primary-bg-hover", "#4752c4" },
-                    { "--btn-primary-border", "#5865f2" },
-                    { "--btn-primary-text", "#ffffff" },
-                    { "--radius-btn", "4px" },
-                    { "--radius-panel", "8px" },
-                    { "--radius-badge", "4px" },
-                    { "--radius-card", "6px" }
                 }
-            });
-
-            // 3. monolyn
-            AddBuiltin(new ThemeManifest
-            {
-                id = "monolyn",
-                name = "莫诺林",
-                nameEn = "Monolyn",
-                colorScheme = "dark",
-                swatch = new ThemeSwatchInfo
-                {
-                    bg = "linear-gradient(112deg, #050507 0%, #050507 50.8%, #ffffff 52.0%, #ffffff 100%)",
-                    border = "#d8dde4",
-                    dots = new List<string> { "#ffffff", "#7a7f88" },
-                    btnBg = "#050507",
-                    btnBorder = "#050507",
-                    btnRadius = "0px"
-                },
-                tokens = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-                {
-                    { "--bg-primary", "#070709" },
-                    { "--bg-header", "#08080b" },
-                    { "--bg-secondary", "#0b0b0e" },
-                    { "--bg-card", "#08080b" },
-                    { "--bg-canvas", "#030305" },
-                    { "--bg-log", "#040406" },
-                    { "--bg-tertiary", "#040406" },
-                    { "--border-subtle", "rgba(255, 255, 255, 0.34)" },
-                    { "--border-strong", "rgba(255, 255, 255, 0.8)" },
-                    { "--border-divider", "rgba(255, 255, 255, 0.28)" },
-                    { "--text-normal", "#f0f2f5" },
-                    { "--text-header", "#ffffff" },
-                    { "--text-muted", "#a8aeb8" },
-                    { "--brand", "#ffffff" },
-                    { "--brand-hover", "#dfe3ea" },
-                    { "--brand-text", "#050507" },
-                    { "--green", "#ffffff" },
-                    { "--yellow", "#ebd89b" },
-                    { "--red", "#ff334b" },
-                    { "--btn-bg", "#050507" },
-                    { "--btn-bg-hover", "#ffffff" },
-                    { "--btn-border", "rgba(255, 255, 255, 0.65)" },
-                    { "--btn-border-hover", "#ffffff" },
-                    { "--btn-text", "#ffffff" },
-                    { "--btn-text-hover", "#050507" },
-                    { "--btn-primary-bg", "#ffffff" },
-                    { "--btn-primary-bg-hover", "#dfe3ea" },
-                    { "--btn-primary-border", "#ffffff" },
-                    { "--btn-primary-text", "#050507" },
-                    { "--btn-primary-text-hover", "#050507" },
-                    { "--radius-btn", "0px" },
-                    { "--radius-panel", "0px" },
-                    { "--radius-badge", "0px" },
-                    { "--radius-card", "0px" }
-                },
-                extraCss = MonolynBuiltinButtonCss
-            });
-
-            // 4. cyberpunk
-            AddBuiltin(new ThemeManifest
-            {
-                id = "cyberpunk",
-                name = "赛博朋克",
-                nameEn = "Cyberpunk",
-                colorScheme = "dark",
-                swatch = new ThemeSwatchInfo
-                {
-                    bg = "#0b0c10",
-                    border = "#00d8ef",
-                    dots = new List<string> { "#00d8ef", "#ff2a5f", "#f3e600" },
-                    btnBg = "#f3e600",
-                    btnBorder = "#f3e600",
-                    btnRadius = "0px",
-                    btnClipPath = "polygon(0 0, 82% 0, 100% 35%, 100% 100%, 18% 100%, 0 65%)"
-                },
-                tokens = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-                {
-                    { "--bg-primary", "#0b0c10" },
-                    { "--bg-header", "#0d0f16" },
-                    { "--bg-secondary", "#11131b" },
-                    { "--bg-card", "#12151f" },
-                    { "--bg-canvas", "#090a0e" },
-                    { "--bg-log", "#07080c" },
-                    { "--bg-tertiary", "#07080c" },
-                    { "--border-subtle", "#282e40" },
-                    { "--border-strong", "#00d8ef" },
-                    { "--border-divider", "rgba(0, 216, 239, 0.28)" },
-                    { "--text-normal", "#e4eaf4" },
-                    { "--text-header", "#f8f5d7" },
-                    { "--text-muted", "#8f9eb5" },
-                    { "--brand", "#f3e600" },
-                    { "--brand-hover", "#fff338" },
-                    { "--brand-text", "#090a0d" },
-                    { "--green", "#00f090" },
-                    { "--yellow", "#f3e600" },
-                    { "--red", "#ff2a5f" },
-                    { "--btn-bg", "#151924" },
-                    { "--btn-bg-hover", "#1d2436" },
-                    { "--btn-border", "rgba(0, 216, 239, 0.38)" },
-                    { "--btn-border-hover", "#00d8ef" },
-                    { "--btn-text", "#dce8f8" },
-                    { "--btn-primary-bg", "#f3e600" },
-                    { "--btn-primary-bg-hover", "#fff338" },
-                    { "--btn-primary-border", "#f3e600" },
-                    { "--btn-primary-text", "#090a0d" },
-                    { "--btn-primary-text-hover", "#090a0d" },
-                    { "--radius-btn", "0px" },
-                    { "--radius-panel", "0px" },
-                    { "--radius-badge", "0px" },
-                    { "--radius-card", "0px" }
-                },
-                extraCss = CyberpunkBuiltinButtonCss
-            });
-
-            // 5. ratkin
-            AddBuiltin(new ThemeManifest
-            {
-                id = "ratkin",
-                name = "鼠族暖焙",
-                nameEn = "Ratkin Hearth",
-                colorScheme = "light",
-                swatch = new ThemeSwatchInfo
-                {
-                    bg = "#f4ece0",
-                    border = "#c5a87e",
-                    dots = new List<string> { "#3a2a1e", "#c78b36", "#b85635" },
-                    btnBg = "#b85635",
-                    btnBorder = "#b85635",
-                    btnRadius = "4px"
-                },
-                tokens = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-                {
-                    { "--bg-primary", "#f4ece0" },
-                    { "--bg-header", "#efe3d0" },
-                    { "--bg-secondary", "#ebe0ce" },
-                    { "--bg-card", "#fcf8f0" },
-                    { "--bg-canvas", "#f4ece0" },
-                    { "--bg-log", "#e2d2ba" },
-                    { "--bg-tertiary", "#e2d2ba" },
-                    { "--border-subtle", "#d2be9e" },
-                    { "--border-strong", "#b89c74" },
-                    { "--border-divider", "#d6c3a5" },
-                    { "--text-normal", "#3a2a1e" },
-                    { "--text-header", "#261910" },
-                    { "--text-muted", "#69523e" },
-                    { "--brand", "#b85635" },
-                    { "--brand-hover", "#9f4628" },
-                    { "--brand-text", "#ffffff" },
-                    { "--green", "#217a44" },
-                    { "--yellow", "#a86c0d" },
-                    { "--red", "#be3134" },
-                    { "--btn-bg", "#faf3e6" },
-                    { "--btn-bg-hover", "#f3e5ce" },
-                    { "--btn-border", "#cbb392" },
-                    { "--btn-border-hover", "#b28754" },
-                    { "--btn-text", "#3a2a1e" },
-                    { "--btn-primary-bg", "#b85635" },
-                    { "--btn-primary-bg-hover", "#9f4628" },
-                    { "--btn-primary-border", "#9f4628" },
-                    { "--btn-primary-text", "#ffffff" },
-                    { "--radius-btn", "8px" },
-                    { "--radius-panel", "10px" },
-                    { "--radius-badge", "999px" },
-                    { "--radius-card", "9px" }
-                }
-            });
-
-            // 6. milira
-            AddBuiltin(new ThemeManifest
-            {
-                id = "milira",
-                name = "米莉拉圣殿",
-                nameEn = "Milira Sanctuary",
-                colorScheme = "light",
-                swatch = new ThemeSwatchInfo
-                {
-                    bg = "#f6f7fa",
-                    border = "#cbb784",
-                    dots = new List<string> { "#1f2633", "#3b78b8", "#9a7b3c" },
-                    btnBg = "#87692f",
-                    btnBorder = "#87692f",
-                    btnRadius = "3px"
-                },
-                tokens = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-                {
-                    { "--bg-primary", "#f6f7fa" },
-                    { "--bg-header", "#ffffff" },
-                    { "--bg-secondary", "#eef1f6" },
-                    { "--bg-card", "#ffffff" },
-                    { "--bg-canvas", "#f1f3f8" },
-                    { "--bg-log", "#e4e8f0" },
-                    { "--bg-tertiary", "#e4e8f0" },
-                    { "--border-subtle", "#dcd6c6" },
-                    { "--border-strong", "#c5b48c" },
-                    { "--border-divider", "#e4dfd2" },
-                    { "--text-normal", "#242b38" },
-                    { "--text-header", "#161c26" },
-                    { "--text-muted", "#555f73" },
-                    { "--brand", "#9a7b3c" },
-                    { "--brand-hover", "#7d622c" },
-                    { "--brand-text", "#ffffff" },
-                    { "--green", "#1e7852" },
-                    { "--yellow", "#996910" },
-                    { "--red", "#bc2f3d" },
-                    { "--btn-bg", "#ffffff" },
-                    { "--btn-bg-hover", "#f7f3e9" },
-                    { "--btn-border", "#d5ccb7" },
-                    { "--btn-border-hover", "#b29963" },
-                    { "--btn-text", "#242b38" },
-                    { "--btn-primary-bg", "#87692f" },
-                    { "--btn-primary-bg-hover", "#735825" },
-                    { "--btn-primary-border", "#735825" },
-                    { "--btn-primary-text", "#ffffff" },
-                    { "--radius-btn", "5px" },
-                    { "--radius-panel", "8px" },
-                    { "--radius-badge", "4px" },
-                    { "--radius-card", "7px" }
-                }
-            });
-
-            // 7. kurin
-            AddBuiltin(new ThemeManifest
-            {
-                id = "kurin",
-                name = "魅狐朱漆",
-                nameEn = "Kurin Lacquer",
-                colorScheme = "dark",
-                swatch = new ThemeSwatchInfo
-                {
-                    bg = "#141013",
-                    border = "#7d3642",
-                    dots = new List<string> { "#faf1f2", "#d9ad64", "#c93846" },
-                    btnBg = "#c93846",
-                    btnBorder = "#d9ad64",
-                    btnRadius = "3px"
-                },
-                tokens = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-                {
-                    { "--bg-primary", "#141013" },
-                    { "--bg-header", "#191317" },
-                    { "--bg-secondary", "#1c161a" },
-                    { "--bg-card", "#21191e" },
-                    { "--bg-canvas", "#110d10" },
-                    { "--bg-log", "#0f0b0e" },
-                    { "--bg-tertiary", "#0f0b0e" },
-                    { "--border-subtle", "#3d2e36" },
-                    { "--border-strong", "#73404b" },
-                    { "--border-divider", "rgba(201, 56, 70, 0.3)" },
-                    { "--text-normal", "#ece2e5" },
-                    { "--text-header", "#faf1f2" },
-                    { "--text-muted", "#b09aa1" },
-                    { "--brand", "#c93846" },
-                    { "--brand-hover", "#b02d3a" },
-                    { "--brand-text", "#fff7f8" },
-                    { "--green", "#3cb371" },
-                    { "--yellow", "#e0b05c" },
-                    { "--red", "#e84855" },
-                    { "--btn-bg", "#261d22" },
-                    { "--btn-bg-hover", "#33252c" },
-                    { "--btn-border", "#4d3942" },
-                    { "--btn-border-hover", "#d9ad64" },
-                    { "--btn-text", "#f0e4e7" },
-                    { "--btn-primary-bg", "#c93846" },
-                    { "--btn-primary-bg-hover", "#b32c3a" },
-                    { "--btn-primary-border", "#e56a76" },
-                    { "--btn-primary-text", "#fff7f8" },
-                    { "--radius-btn", "5px" },
-                    { "--radius-panel", "8px" },
-                    { "--radius-badge", "5px" },
-                    { "--radius-card", "8px" }
-                }
-            });
+            };
         }
     }
 }
