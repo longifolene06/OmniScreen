@@ -849,7 +849,7 @@
     if (!frame || !frame.el) return;
     const needsInside =
       Boolean(frame.maximized) ||
-      Boolean(frame.box && frame.box.top < 32);
+      Boolean(frame.box && frame.box.top < 58);
     frame.el.classList.toggle('is-pill-inside', needsInside);
   }
 

@@ -599,6 +599,10 @@ body.is-layout-locked .omni-slim-titlebar .omni-win-btn {
   transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 
+.omni-action-btn[hidden] {
+  display: none !important;
+}
+
 /* 顶栏内操作按钮严格统一 26px 高度 */
 .omni-toolbar .omni-action-btn {
   height: 26px;
@@ -1849,23 +1853,27 @@ body.is-layout-locked .omni-slim-titlebar .omni-win-btn {
   transform: translateX(-50%);
   z-index: 60;
   display: flex;
-  flex-direction: column;
+  flex-direction: column-reverse;
   align-items: center;
-  justify-content: flex-end;
-  min-width: 28px;
-  min-height: 28px;
+  justify-content: flex-start;
+  min-width: 32px;
+  min-height: 32px;
   padding: 0;
   cursor: move;
   user-select: none;
 }
 
-.omni-float-pill-zone:hover,
-.omni-float-pill-zone.is-hover-open,
-.omni-float-pill-zone.is-popover-open {
-  padding: 8px 10px 0 10px;
+/* 展开态透明悬停容差区：包裹圆盘与按钮栏整片区域并与窗顶无缝衔接，避免斜向滑向按钮时“掉出去” */
+.omni-float-pill-zone:hover::before,
+.omni-float-pill-zone.is-hover-open::before,
+.omni-float-pill-zone.is-popover-open::before {
+  content: '';
+  position: absolute;
+  inset: -10px -12px -8px -12px;
+  z-index: -1;
 }
 
-/* 透明悬停桥，连接窗顶外框与上方悬浮抽屉，避免指针移入时闪烁断开 */
+/* 透明悬停桥，连接窗顶外框与上方悬浮圆盘，避免指针移入时闪烁断开 */
 .omni-float-pill-zone::after {
   content: '';
   position: absolute;
@@ -1875,12 +1883,13 @@ body.is-layout-locked .omni-slim-titlebar .omni-win-btn {
   height: 8px;
 }
 
-/* 28x28px 可点击热区，内部 ::before 为 16x16px 可见圆盘，::after 为居中核心点 */
+/* 32x32px 可点击热区，内部 ::before 为 16x16px 可见圆盘，::after 为居中核心点；悬停展开按钮栏时圆盘原地驻留不位移 */
 .omni-pill-bar {
   position: relative;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   margin-bottom: 0;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1918,38 +1927,53 @@ body.is-layout-locked .omni-slim-titlebar .omni-win-btn {
   background-color: #c49d5e;
 }
 
-.omni-float-pill-zone:hover .omni-pill-bar,
-.omni-float-pill-zone.is-hover-open .omni-pill-bar,
-.omni-float-pill-zone.is-popover-open .omni-pill-bar {
-  display: none;
+.omni-float-pill-zone:hover .omni-pill-bar::before,
+.omni-float-pill-zone.is-hover-open .omni-pill-bar::before,
+.omni-float-pill-zone.is-popover-open .omni-pill-bar::before {
+  border-color: var(--pill-bar-drag-bg);
+  box-shadow: 0 0 0 1px var(--pill-drawer-border), 0 3px 10px rgba(0, 0, 0, 0.42);
+}
+
+.omni-float-pill-zone:hover .omni-pill-bar::after,
+.omni-float-pill-zone.is-hover-open .omni-pill-bar::after,
+.omni-float-pill-zone.is-popover-open .omni-pill-bar::after {
+  background-color: var(--pill-bar-drag-bg);
+}
+
+[data-theme="rimworld"] .omni-float-pill-zone:hover .omni-pill-bar::before,
+[data-theme="rimworld"] .omni-float-pill-zone.is-hover-open .omni-pill-bar::before,
+[data-theme="rimworld"] .omni-float-pill-zone.is-popover-open .omni-pill-bar::before {
+  border-color: #c49d5e;
+  box-shadow: 0 0 0 1px #010101, 0 3px 10px rgba(0, 0, 0, 0.65);
 }
 
 .omni-pill-drawer {
   display: none;
   align-items: center;
   gap: 3px;
-  height: 28px;
+  height: 26px;
   padding: 0 5px 0 10px;
-  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+  border-radius: var(--radius-panel);
   background-color: var(--pill-drawer-bg);
   border: 1px solid var(--pill-drawer-border);
-  border-bottom: 0;
-  box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.34);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.36);
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* 窗口贴近顶部边缘 / 最大化 / 顶部半屏吸附时自动内翻，防裁切 */
 .omni-window.is-pill-inside .omni-float-pill-zone {
   top: 0;
   bottom: auto;
+  flex-direction: column;
   justify-content: flex-start;
   padding: 0;
 }
 
-.omni-window.is-pill-inside .omni-float-pill-zone:hover,
-.omni-window.is-pill-inside .omni-float-pill-zone.is-hover-open,
-.omni-window.is-pill-inside .omni-float-pill-zone.is-popover-open {
-  padding: 0 10px 8px 10px;
+.omni-window.is-pill-inside .omni-float-pill-zone:hover::before,
+.omni-window.is-pill-inside .omni-float-pill-zone.is-hover-open::before,
+.omni-window.is-pill-inside .omni-float-pill-zone.is-popover-open::before {
+  inset: -6px -12px -10px -12px;
 }
 
 .omni-window.is-pill-inside .omni-float-pill-zone::after {
@@ -1964,9 +1988,8 @@ body.is-layout-locked .omni-slim-titlebar .omni-win-btn {
 }
 
 .omni-window.is-pill-inside .omni-pill-drawer {
-  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
-  border-top: 0;
-  border-bottom: 1px solid var(--pill-drawer-border);
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--pill-drawer-border);
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
 }
 
@@ -1978,6 +2001,10 @@ body.is-layout-locked .omni-slim-titlebar .omni-win-btn {
 
 body.is-dragging .omni-float-pill-zone {
   padding: 0 !important;
+}
+
+body.is-dragging .omni-float-pill-zone::before {
+  display: none !important;
 }
 
 body.is-dragging .omni-float-pill-zone .omni-pill-drawer {
