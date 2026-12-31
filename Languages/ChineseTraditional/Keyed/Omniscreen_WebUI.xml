@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<LanguageData>
+
+  <OmniUI_brandTip>OmniScreen 工作台</OmniUI_brandTip>
+  <OmniUI_loadingPanels>正在載入面板...</OmniUI_loadingPanels>
+  <OmniUI_refreshRegistryTip>重新整理面板清單</OmniUI_refreshRegistryTip>
+  <OmniUI_arrangeCascadeTip>層疊視窗</OmniUI_arrangeCascadeTip>
+  <OmniUI_arrangeVerticalTip>上下並排</OmniUI_arrangeVerticalTip>
+  <OmniUI_arrangeHorizontalTip>左右並排</OmniUI_arrangeHorizontalTip>
+  <OmniUI_chromeOnTip>隱藏視窗標題列</OmniUI_chromeOnTip>
+  <OmniUI_chromeOffTip>顯示視窗標題列</OmniUI_chromeOffTip>
+  <OmniUI_chromeOnToast>已顯示視窗標題列</OmniUI_chromeOnToast>
+  <OmniUI_chromeOffToast>已隱藏視窗標題列</OmniUI_chromeOffToast>
+  <OmniUI_addCustomBtn>自訂頁面</OmniUI_addCustomBtn>
+  <OmniUI_addCustomTip>新增自訂頁面</OmniUI_addCustomTip>
+  <OmniUI_resetLayoutBtn>重設版面</OmniUI_resetLayoutBtn>
+  <OmniUI_resetLayoutTip>重設為預設版面</OmniUI_resetLayoutTip>
+  <OmniUI_settingsBtn>設定</OmniUI_settingsBtn>
+  <OmniUI_settingsBtnTip>外觀、配色與預設</OmniUI_settingsBtnTip>
+  <OmniUI_uiSettingsTitle>介面顯示設定</OmniUI_uiSettingsTitle>
+  <OmniUI_resetUiPrefsBtn>恢復遊戲預設</OmniUI_resetUiPrefsBtn>
+  <OmniUI_chromeCardFramelessTip>無標題列（頂部抓手）</OmniUI_chromeCardFramelessTip>
+  <OmniUI_chromeCardTitlebarTip>常駐視窗標題列</OmniUI_chromeCardTitlebarTip>
+  <OmniUI_theme_rimworld>RimWorld 配色</OmniUI_theme_rimworld>
+  <OmniUI_theme_discord>Discord 配色</OmniUI_theme_discord>
+  <OmniUI_theme_monolyn>莫諾林</OmniUI_theme_monolyn>
+  <OmniUI_theme_cyberpunk>賽博龐克</OmniUI_theme_cyberpunk>
+  <OmniUI_theme_ratkin>鼠族暖焙</OmniUI_theme_ratkin>
+  <OmniUI_theme_milira>米莉拉聖殿</OmniUI_theme_milira>
+  <OmniUI_theme_kurin>魅狐朱漆</OmniUI_theme_kurin>
+  <OmniUI_syncChildThemeLabel>同步子面板配色</OmniUI_syncChildThemeLabel>
+  <OmniUI_syncChildThemeTip>將全域配色同步至子面板</OmniUI_syncChildThemeTip>
+  <OmniUI_resetUiPrefsDoneToast>已恢復預設外觀</OmniUI_resetUiPrefsDoneToast>
+  <OmniUI_healthConnectingTip>正在連線至遊戲...</OmniUI_healthConnectingTip>
+  <OmniUI_healthConnectedTip>已連線 · {0}（點擊重新整理）</OmniUI_healthConnectedTip>
+  <OmniUI_healthDisconnectedTip>連線中斷，點擊重新連線</OmniUI_healthDisconnectedTip>
+  <OmniUI_lockLayoutOffTip>鎖定版面</OmniUI_lockLayoutOffTip>
+  <OmniUI_lockLayoutOnTip>已鎖定，點擊解鎖</OmniUI_lockLayoutOnTip>
+  <OmniUI_lockLayoutOnToast>已鎖定版面</OmniUI_lockLayoutOnToast>
+  <OmniUI_lockLayoutOffToast>已解鎖版面</OmniUI_lockLayoutOffToast>
+  <OmniUI_ctxStyleInjectOn>套用主題樣式 ✓</OmniUI_ctxStyleInjectOn>
+  <OmniUI_ctxStyleInjectOff>套用主題樣式</OmniUI_ctxStyleInjectOff>
+  <OmniUI_ctxStyleInjectHint>關閉後保留畫布／小地圖原貌</OmniUI_ctxStyleInjectHint>
+  <OmniUI_profileDefault0>日常</OmniUI_profileDefault0>
+  <OmniUI_profileDefault1>戰鬥</OmniUI_profileDefault1>
+  <OmniUI_profileDefault2>副螢幕</OmniUI_profileDefault2>
+  <OmniUI_profileSwitchedToast>已切換至預設：{0}</OmniUI_profileSwitchedToast>
+  <OmniUI_profileRenamePrompt>重新命名工作區預設：</OmniUI_profileRenamePrompt>
+  <OmniUI_exportProfileBtn>匯出</OmniUI_exportProfileBtn>
+  <OmniUI_exportProfileTip>匯出目前預設</OmniUI_exportProfileTip>
+  <OmniUI_importProfileBtn>匯入</OmniUI_importProfileBtn>
+  <OmniUI_importProfileTip>匯入預設檔案</OmniUI_importProfileTip>
+  <OmniUI_importProfileOkToast>已匯入工作區預設</OmniUI_importProfileOkToast>
+  <OmniUI_importProfileErrToast>匯入失敗：預設檔案無效</OmniUI_importProfileErrToast>
+  <OmniUI_popoutBtn>獨立小窗 ↗</OmniUI_popoutBtn>
+  <OmniUI_popoutBtnTip>於獨立小窗中開啟</OmniUI_popoutBtnTip>
+  <OmniUI_customModalTitle>新增自訂視窗</OmniUI_customModalTitle>
+  <OmniUI_editCustomModalTitle>編輯自訂視窗</OmniUI_editCustomModalTitle>
+  <OmniUI_customNameLabel>視窗名稱</OmniUI_customNameLabel>
+  <OmniUI_customNamePlaceholder>留空則自動命名</OmniUI_customNamePlaceholder>
+  <OmniUI_customUrlLabel>頁面網址</OmniUI_customUrlLabel>
+  <OmniUI_customUrlPlaceholder>相對路徑或 http(s):// 網址</OmniUI_customUrlPlaceholder>
+  <OmniUI_cancelBtn>取消</OmniUI_cancelBtn>
+  <OmniUI_addAndOpenBtn>新增並開啟</OmniUI_addAndOpenBtn>
+  <OmniUI_saveChangesBtn>儲存變更</OmniUI_saveChangesBtn>
+  <OmniUI_resetModalTitle>重設工作台版面</OmniUI_resetModalTitle>
+  <OmniUI_resetModalDesc>將清除目前視窗版面與自訂頁面，恢復預設設定。</OmniUI_resetModalDesc>
+  <OmniUI_confirmResetBtn>確認重設</OmniUI_confirmResetBtn>
+  <OmniUI_errInvalidUrl>請輸入有效的頁面網址。</OmniUI_errInvalidUrl>
+  <OmniUI_errEmptyUrl>頁面網址不可為空。</OmniUI_errEmptyUrl>
+  <OmniUI_errBlockedScheme>不支援此類型的連結位址。</OmniUI_errBlockedScheme>
+  <OmniUI_defaultCustomTitle>自訂視窗</OmniUI_defaultCustomTitle>
+  <OmniUI_noWindowsToArrange>目前沒有開啟的視窗可排列</OmniUI_noWindowsToArrange>
+  <OmniUI_pillDragTip>拖曳移動 · 連點最大化</OmniUI_pillDragTip>
+  <OmniUI_winReloadTip>重新載入</OmniUI_winReloadTip>
+  <OmniUI_winCustomizeTip>自訂</OmniUI_winCustomizeTip>
+  <OmniUI_paneRenamePlaceholder>視窗名稱</OmniUI_paneRenamePlaceholder>
+  <OmniUI_paneEditUrlBtn>編輯網址…</OmniUI_paneEditUrlBtn>
+  <OmniUI_winSettingsTip>自訂</OmniUI_winSettingsTip>
+  <OmniUI_paneFollowGlobalLabel>跟隨全域</OmniUI_paneFollowGlobalLabel>
+  <OmniUI_paneFollowGlobalTip>跟隨全域配色，取消即可單獨設定</OmniUI_paneFollowGlobalTip>
+  <OmniUI_paneThemeAppliedToast>已為「{0}」套用獨立配色</OmniUI_paneThemeAppliedToast>
+  <OmniUI_paneThemeResetToast>「{0}」已恢復跟隨全域配色</OmniUI_paneThemeResetToast>
+  <OmniUI_ctxPaneSettings>獨立配色與外觀...</OmniUI_ctxPaneSettings>
+  <OmniUI_winExternalTip>在新分頁開啟</OmniUI_winExternalTip>
+  <OmniUI_winMinimizeTip>最小化</OmniUI_winMinimizeTip>
+  <OmniUI_winMaximizeTip>最大化</OmniUI_winMaximizeTip>
+  <OmniUI_winRestoreTip>還原</OmniUI_winRestoreTip>
+  <OmniUI_winCloseTip>關閉</OmniUI_winCloseTip>
+  <OmniUI_wmTitle>OmniScreen 多視窗工作台</OmniUI_wmTitle>
+  <OmniUI_wmSubtitle>點擊按鈕開啟面板。拖曳頂部抓手或空白處移動視窗（按住 Alt 任意處可拖曳，按住 Shift 僅疊放不合併），拖至邊緣吸附，拖曳邊框縮放。</OmniUI_wmSubtitle>
+  <OmniUI_wmSubtitleTouch>點擊按鈕開啟面板。拖曳標題列移動，拖至邊緣吸附或拖到其他視窗拼合（原地停住可取消合併），拖曳四角縮放。</OmniUI_wmSubtitleTouch>
+  <OmniUI_wmOpenPrefix>開啟 </OmniUI_wmOpenPrefix>
+  <OmniUI_emptyPanelsHint>暫無可用面板，可點擊「自訂頁面」新增</OmniUI_emptyPanelsHint>
+  <OmniUI_customBadge>自訂</OmniUI_customBadge>
+  <OmniUI_removeCustomTip>移除</OmniUI_removeCustomTip>
+  <OmniUI_chipRestoreMinimized>點擊還原：</OmniUI_chipRestoreMinimized>
+  <OmniUI_chipFocusOpen>點擊置頂（右鍵更多）：</OmniUI_chipFocusOpen>
+  <OmniUI_chipOpenNew>點擊開啟（右鍵更多）：</OmniUI_chipOpenNew>
+  <OmniUI_ctxRename>重新命名視窗</OmniUI_ctxRename>
+  <OmniUI_ctxEditCustom>編輯名稱與網址...</OmniUI_ctxEditCustom>
+  <OmniUI_ctxResetName>恢復預設名稱</OmniUI_ctxResetName>
+  <OmniUI_ctxRestoreWin>還原顯示視窗</OmniUI_ctxRestoreWin>
+  <OmniUI_ctxRemoveCustom>刪除此自訂頁面</OmniUI_ctxRemoveCustom>
+  <OmniUI_dockLeft>左側分割</OmniUI_dockLeft>
+  <OmniUI_dockRight>右側分割</OmniUI_dockRight>
+  <OmniUI_dockTop>上方分割</OmniUI_dockTop>
+  <OmniUI_dockBottom>下方分割</OmniUI_dockBottom>
+  <OmniUI_dockTab>合併為分頁</OmniUI_dockTab>
+  <OmniUI_dockShiftHint>按住 Shift 取消合併</OmniUI_dockShiftHint>
+  <OmniUI_snapShiftHint>按住 Shift 取消吸附</OmniUI_snapShiftHint>
+  <OmniUI_dockTouchHoldHint>原地停住取消合併</OmniUI_dockTouchHoldHint>
+  <OmniUI_snapTouchHoldHint>原地停住取消吸附</OmniUI_snapTouchHoldHint>
+  <OmniUI_touchHoldDockLabel>取消合併</OmniUI_touchHoldDockLabel>
+  <OmniUI_touchHoldSnapLabel>取消吸附</OmniUI_touchHoldSnapLabel>
+  <OmniUI_touchHoldCanceledDockLabel>已取消合併 · 自由疊放</OmniUI_touchHoldCanceledDockLabel>
+  <OmniUI_touchHoldCanceledSnapLabel>已取消吸附 · 自由疊放</OmniUI_touchHoldCanceledSnapLabel>
+  <OmniUI_snapLeft>左半螢幕</OmniUI_snapLeft>
+  <OmniUI_snapRight>右半螢幕</OmniUI_snapRight>
+  <OmniUI_snapTop>上半螢幕</OmniUI_snapTop>
+  <OmniUI_snapBottom>下半螢幕</OmniUI_snapBottom>
+  <OmniUI_snapTopLeft>左上四分格</OmniUI_snapTopLeft>
+  <OmniUI_snapTopRight>右上四分格</OmniUI_snapTopRight>
+  <OmniUI_snapBottomLeft>左下四分格</OmniUI_snapBottomLeft>
+  <OmniUI_snapBottomRight>右下四分格</OmniUI_snapBottomRight>
+  <OmniUI_paneDetachTip>拖曳或點擊拆出視窗</OmniUI_paneDetachTip>
+  <OmniUI_detachGhostHint>放開以拆出視窗</OmniUI_detachGhostHint>
+  <OmniUI_paneDockBackTip>歸位至 {0}</OmniUI_paneDockBackTip>
+  <OmniUI_paneCollapseTip>摺疊</OmniUI_paneCollapseTip>
+  <OmniUI_paneExpandTip>展開</OmniUI_paneExpandTip>
+  <OmniUI_ctxDetachPane>拆出為獨立視窗</OmniUI_ctxDetachPane>
+  <OmniUI_ctxDockBack>歸位至 {0}</OmniUI_ctxDockBack>
+  <OmniUI_ctxDockRightWith>右側拼合至 {0}</OmniUI_ctxDockRightWith>
+  <OmniUI_ctxMergeTabWith>合併為分頁至 {0}</OmniUI_ctxMergeTabWith>
+  <OmniUI_paneDockedToast>已拼合視窗</OmniUI_paneDockedToast>
+  <OmniUI_paneDetachedToast>已拆出為獨立視窗</OmniUI_paneDetachedToast>
+  <OmniUI_paneDockedBackToast>已歸位</OmniUI_paneDockedBackToast>
+  <OmniUI_renamedToast>視窗名稱已更新</OmniUI_renamedToast>
+  <OmniUI_syncedPanelsToast>已同步面板清單（共 {0} 項）</OmniUI_syncedPanelsToast>
+  <OmniUI_fetchPanelsFailedToast>無法載入面板清單，請確認遊戲正在執行</OmniUI_fetchPanelsFailedToast>
+  <OmniUI_corruptedFallbackToast>版面資料異常，已重設為預設工作台</OmniUI_corruptedFallbackToast>
+  <OmniUI_resetDoneToast>已重設版面</OmniUI_resetDoneToast>
+  <OmniUI_popupBlockedToast>彈出視窗遭封鎖，請在瀏覽器中允許彈出視窗</OmniUI_popupBlockedToast>
+  <OmniUI_dormantTitle>已在獨立小窗中開啟</OmniUI_dormantTitle>
+  <OmniUI_dormantSubtitle>目前分頁已自動休眠，可直接關閉。</OmniUI_dormantSubtitle>
+  <OmniUI_dormantResumeBtn>在此分頁恢復工作台</OmniUI_dormantResumeBtn>
+
+</LanguageData>

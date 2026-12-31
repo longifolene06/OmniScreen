@@ -6,6 +6,11 @@
 
 ## 中文
 
+### 未发布（Unreleased）
+
+- 接入 RimWorld 原生 `Keyed` 本地化协议：新增 `GET /api/v1/omniscreen/i18n?prefix=...&lang=...` 端点、首页 `<head>` 零闪烁 `window.__OMNI_I18N__` 注入及 `bridge.js` `OmniScreen.getTranslations()` / `OmniScreen.formatString()` SDK。
+- 将工作台 WebUI 全部 143 条界面文案迁入 RimWorld 原生 `Languages/*/Keyed/Omniscreen_WebUI.xml`，完整支持英文、简体中文、繁体中文、日语、韩语、俄语与法语 7 种语言并自动跟随游戏语言设置。
+
 ### v1.3.2
 
 - 将分屏窗格右上角 `≡` 操作区改为自适应四向扇形轮盘菜单（静息 `24×24px` 圆钮四向间距匀称，悬停展开 `88×88px` 圆盘，`≡` 居中，四周环布自定义 / 刷新 / 新标签页打开 / 关闭 4 个扇形按钮并带 300ms 悬停容差）；按住 `≡` 拖出圆盘外圈后才进入移窗 / 合并 / 拆出流程，轮盘配色自动跟随所属窗格的独立主题。
@@ -46,6 +51,11 @@
 ---
 
 ## English
+
+### Unreleased
+
+- Added RimWorld native `Keyed` localization protocol: new `GET /api/v1/omniscreen/i18n?prefix=...&lang=...` endpoint, zero-flicker `window.__OMNI_I18N__` `<head>` inline injection, and `OmniScreen.getTranslations()` / `OmniScreen.formatString()` helpers in `bridge.js`.
+- Migrated all 143 WebUI strings into RimWorld native `Languages/*/Keyed/Omniscreen_WebUI.xml` across 7 languages (English, Simplified Chinese, Traditional Chinese, Japanese, Korean, Russian, and French), automatically following the active game language.
 
 ### v1.3.2
 

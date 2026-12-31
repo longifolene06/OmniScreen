@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<LanguageData>
+
+  <OmniUI_brandTip>Espace de travail OmniScreen</OmniUI_brandTip>
+  <OmniUI_loadingPanels>Chargement des panneaux...</OmniUI_loadingPanels>
+  <OmniUI_refreshRegistryTip>Actualiser la liste des panneaux</OmniUI_refreshRegistryTip>
+  <OmniUI_arrangeCascadeTip>Fenêtres en cascade</OmniUI_arrangeCascadeTip>
+  <OmniUI_arrangeVerticalTip>Mosaïque verticale</OmniUI_arrangeVerticalTip>
+  <OmniUI_arrangeHorizontalTip>Mosaïque horizontale</OmniUI_arrangeHorizontalTip>
+  <OmniUI_chromeOnTip>Masquer les barres de titre</OmniUI_chromeOnTip>
+  <OmniUI_chromeOffTip>Afficher les barres de titre</OmniUI_chromeOffTip>
+  <OmniUI_chromeOnToast>Barres de titre affichées</OmniUI_chromeOnToast>
+  <OmniUI_chromeOffToast>Barres de titre masquées</OmniUI_chromeOffToast>
+  <OmniUI_addCustomBtn>Page personnalisée</OmniUI_addCustomBtn>
+  <OmniUI_addCustomTip>Ajouter une page personnalisée</OmniUI_addCustomTip>
+  <OmniUI_resetLayoutBtn>Réinitialiser</OmniUI_resetLayoutBtn>
+  <OmniUI_resetLayoutTip>Réinitialiser la disposition par défaut</OmniUI_resetLayoutTip>
+  <OmniUI_settingsBtn>Paramètres</OmniUI_settingsBtn>
+  <OmniUI_settingsBtnTip>Apparence, thèmes et profils</OmniUI_settingsBtnTip>
+  <OmniUI_uiSettingsTitle>Paramètres d&apos;affichage</OmniUI_uiSettingsTitle>
+  <OmniUI_resetUiPrefsBtn>Par défaut</OmniUI_resetUiPrefsBtn>
+  <OmniUI_chromeCardFramelessTip>Sans bordure (poignée haute)</OmniUI_chromeCardFramelessTip>
+  <OmniUI_chromeCardTitlebarTip>Barre de titre fixe</OmniUI_chromeCardTitlebarTip>
+  <OmniUI_theme_rimworld>Palette RimWorld</OmniUI_theme_rimworld>
+  <OmniUI_theme_discord>Palette Discord</OmniUI_theme_discord>
+  <OmniUI_theme_monolyn>Monolyn</OmniUI_theme_monolyn>
+  <OmniUI_theme_cyberpunk>HUD Cyberpunk</OmniUI_theme_cyberpunk>
+  <OmniUI_theme_ratkin>Foyer Ratkin</OmniUI_theme_ratkin>
+  <OmniUI_theme_milira>Sanctuaire Milira</OmniUI_theme_milira>
+  <OmniUI_theme_kurin>Laque Kurin</OmniUI_theme_kurin>
+  <OmniUI_syncChildThemeLabel>Synchroniser les panneaux</OmniUI_syncChildThemeLabel>
+  <OmniUI_syncChildThemeTip>Appliquer le thème global aux panneaux intégrés</OmniUI_syncChildThemeTip>
+  <OmniUI_resetUiPrefsDoneToast>Apparence par défaut restaurée</OmniUI_resetUiPrefsDoneToast>
+  <OmniUI_healthConnectingTip>Connexion au jeu...</OmniUI_healthConnectingTip>
+  <OmniUI_healthConnectedTip>Connecté · {0} (cliquer pour actualiser)</OmniUI_healthConnectedTip>
+  <OmniUI_healthDisconnectedTip>Déconnecté — cliquer pour reconnecter</OmniUI_healthDisconnectedTip>
+  <OmniUI_lockLayoutOffTip>Verrouiller la disposition</OmniUI_lockLayoutOffTip>
+  <OmniUI_lockLayoutOnTip>Verrouillé — cliquer pour déverrouiller</OmniUI_lockLayoutOnTip>
+  <OmniUI_lockLayoutOnToast>Disposition verrouillée</OmniUI_lockLayoutOnToast>
+  <OmniUI_lockLayoutOffToast>Disposition déverrouillée</OmniUI_lockLayoutOffToast>
+  <OmniUI_ctxStyleInjectOn>Appliquer le style du thème ✓</OmniUI_ctxStyleInjectOn>
+  <OmniUI_ctxStyleInjectOff>Appliquer le style du thème</OmniUI_ctxStyleInjectOff>
+  <OmniUI_ctxStyleInjectHint>Désactiver pour conserver le style d&apos;origine du canevas/minicarte</OmniUI_ctxStyleInjectHint>
+  <OmniUI_profileDefault0>Quotidien</OmniUI_profileDefault0>
+  <OmniUI_profileDefault1>Combat</OmniUI_profileDefault1>
+  <OmniUI_profileDefault2>Écran 2</OmniUI_profileDefault2>
+  <OmniUI_profileSwitchedToast>Profil activé : {0}</OmniUI_profileSwitchedToast>
+  <OmniUI_profileRenamePrompt>Renommer le profil :</OmniUI_profileRenamePrompt>
+  <OmniUI_exportProfileBtn>Exporter</OmniUI_exportProfileBtn>
+  <OmniUI_exportProfileTip>Exporter le profil actuel</OmniUI_exportProfileTip>
+  <OmniUI_importProfileBtn>Importer</OmniUI_importProfileBtn>
+  <OmniUI_importProfileTip>Importer un fichier de profil</OmniUI_importProfileTip>
+  <OmniUI_importProfileOkToast>Profil importé</OmniUI_importProfileOkToast>
+  <OmniUI_importProfileErrToast>Échec de l&apos;import : fichier de profil invalide</OmniUI_importProfileErrToast>
+  <OmniUI_popoutBtn>Fenêtre ↗</OmniUI_popoutBtn>
+  <OmniUI_popoutBtnTip>Ouvrir dans une fenêtre indépendante</OmniUI_popoutBtnTip>
+  <OmniUI_customModalTitle>Ajouter une fenêtre personnalisée</OmniUI_customModalTitle>
+  <OmniUI_editCustomModalTitle>Modifier la fenêtre personnalisée</OmniUI_editCustomModalTitle>
+  <OmniUI_customNameLabel>Titre de la fenêtre</OmniUI_customNameLabel>
+  <OmniUI_customNamePlaceholder>Laisser vide pour nommer automatiquement</OmniUI_customNamePlaceholder>
+  <OmniUI_customUrlLabel>URL de la page</OmniUI_customUrlLabel>
+  <OmniUI_customUrlPlaceholder>Chemin relatif ou adresse http(s)://</OmniUI_customUrlPlaceholder>
+  <OmniUI_cancelBtn>Annuler</OmniUI_cancelBtn>
+  <OmniUI_addAndOpenBtn>Ajouter et ouvrir</OmniUI_addAndOpenBtn>
+  <OmniUI_saveChangesBtn>Enregistrer</OmniUI_saveChangesBtn>
+  <OmniUI_resetModalTitle>Réinitialiser la disposition</OmniUI_resetModalTitle>
+  <OmniUI_resetModalDesc>Efface la disposition actuelle et les pages personnalisées pour rétablir les valeurs par défaut.</OmniUI_resetModalDesc>
+  <OmniUI_confirmResetBtn>Réinitialiser</OmniUI_confirmResetBtn>
+  <OmniUI_errInvalidUrl>Veuillez saisir une URL valide.</OmniUI_errInvalidUrl>
+  <OmniUI_errEmptyUrl>L&apos;URL de la page ne peut pas être vide.</OmniUI_errEmptyUrl>
+  <OmniUI_errBlockedScheme>Ce type d&apos;adresse n&apos;est pas pris en charge.</OmniUI_errBlockedScheme>
+  <OmniUI_defaultCustomTitle>Fenêtre personnalisée</OmniUI_defaultCustomTitle>
+  <OmniUI_noWindowsToArrange>Aucune fenêtre ouverte à organiser</OmniUI_noWindowsToArrange>
+  <OmniUI_pillDragTip>Glisser pour déplacer · Double-clic pour agrandir</OmniUI_pillDragTip>
+  <OmniUI_winReloadTip>Recharger</OmniUI_winReloadTip>
+  <OmniUI_winCustomizeTip>Personnaliser</OmniUI_winCustomizeTip>
+  <OmniUI_paneRenamePlaceholder>Titre de la fenêtre</OmniUI_paneRenamePlaceholder>
+  <OmniUI_paneEditUrlBtn>Modifier l&apos;URL…</OmniUI_paneEditUrlBtn>
+  <OmniUI_winSettingsTip>Personnaliser</OmniUI_winSettingsTip>
+  <OmniUI_paneFollowGlobalLabel>Suivre le thème global</OmniUI_paneFollowGlobalLabel>
+  <OmniUI_paneFollowGlobalTip>Suivre le thème global, ou décocher pour personnaliser</OmniUI_paneFollowGlobalTip>
+  <OmniUI_paneThemeAppliedToast>Thème personnalisé appliqué à « {0} »</OmniUI_paneThemeAppliedToast>
+  <OmniUI_paneThemeResetToast>« {0} » suit à nouveau le thème global</OmniUI_paneThemeResetToast>
+  <OmniUI_ctxPaneSettings>Thème et apparence...</OmniUI_ctxPaneSettings>
+  <OmniUI_winExternalTip>Ouvrir dans un nouvel onglet</OmniUI_winExternalTip>
+  <OmniUI_winMinimizeTip>Réduire</OmniUI_winMinimizeTip>
+  <OmniUI_winMaximizeTip>Agrandir</OmniUI_winMaximizeTip>
+  <OmniUI_winRestoreTip>Restaurer</OmniUI_winRestoreTip>
+  <OmniUI_winCloseTip>Fermer</OmniUI_winCloseTip>
+  <OmniUI_wmTitle>Espace de travail OmniScreen</OmniUI_wmTitle>
+  <OmniUI_wmSubtitle>Cliquez sur un bouton pour ouvrir un panneau. Glissez la poignée haute ou une zone vide pour déplacer (Alt+glisser partout, Maj pour flotter sans ancrer), aimantez aux bords ou redimensionnez par les bordures.</OmniUI_wmSubtitle>
+  <OmniUI_wmSubtitleTouch>Touchez un bouton pour ouvrir un panneau. Glissez la barre de titre pour déplacer, aimantez aux bords ou ancrez sur d&apos;autres fenêtres (maintenez immobile pour annuler) et glissez les coins pour redimensionner.</OmniUI_wmSubtitleTouch>
+  <OmniUI_wmOpenPrefix>Ouvrir </OmniUI_wmOpenPrefix>
+  <OmniUI_emptyPanelsHint>Aucun panneau trouvé — cliquez sur « Page personnalisée » pour en ajouter</OmniUI_emptyPanelsHint>
+  <OmniUI_customBadge>Perso</OmniUI_customBadge>
+  <OmniUI_removeCustomTip>Supprimer</OmniUI_removeCustomTip>
+  <OmniUI_chipRestoreMinimized>Cliquer pour restaurer : </OmniUI_chipRestoreMinimized>
+  <OmniUI_chipFocusOpen>Cliquer pour afficher (clic droit pour menu) : </OmniUI_chipFocusOpen>
+  <OmniUI_chipOpenNew>Cliquer pour ouvrir (clic droit pour menu) : </OmniUI_chipOpenNew>
+  <OmniUI_ctxRename>Renommer la fenêtre</OmniUI_ctxRename>
+  <OmniUI_ctxEditCustom>Modifier le titre et l&apos;URL...</OmniUI_ctxEditCustom>
+  <OmniUI_ctxResetName>Rétablir le nom par défaut</OmniUI_ctxResetName>
+  <OmniUI_ctxRestoreWin>Restaurer la fenêtre</OmniUI_ctxRestoreWin>
+  <OmniUI_ctxRemoveCustom>Supprimer cette page</OmniUI_ctxRemoveCustom>
+  <OmniUI_dockLeft>Ancrer à gauche</OmniUI_dockLeft>
+  <OmniUI_dockRight>Ancrer à droite</OmniUI_dockRight>
+  <OmniUI_dockTop>Ancrer en haut</OmniUI_dockTop>
+  <OmniUI_dockBottom>Ancrer en bas</OmniUI_dockBottom>
+  <OmniUI_dockTab>Fusionner en onglet</OmniUI_dockTab>
+  <OmniUI_dockShiftHint>Maintenir Maj pour flotter</OmniUI_dockShiftHint>
+  <OmniUI_snapShiftHint>Maintenir Maj pour flotter</OmniUI_snapShiftHint>
+  <OmniUI_dockTouchHoldHint>Rester immobile pour flotter</OmniUI_dockTouchHoldHint>
+  <OmniUI_snapTouchHoldHint>Rester immobile pour flotter</OmniUI_snapTouchHoldHint>
+  <OmniUI_touchHoldDockLabel>Annuler l&apos;ancrage</OmniUI_touchHoldDockLabel>
+  <OmniUI_touchHoldSnapLabel>Annuler l&apos;aimantation</OmniUI_touchHoldSnapLabel>
+  <OmniUI_touchHoldCanceledDockLabel>Ancrage annulé · Libre</OmniUI_touchHoldCanceledDockLabel>
+  <OmniUI_touchHoldCanceledSnapLabel>Aimantation annulée · Libre</OmniUI_touchHoldCanceledSnapLabel>
+  <OmniUI_snapLeft>Moitié gauche</OmniUI_snapLeft>
+  <OmniUI_snapRight>Moitié droite</OmniUI_snapRight>
+  <OmniUI_snapTop>Moitié haute</OmniUI_snapTop>
+  <OmniUI_snapBottom>Moitié basse</OmniUI_snapBottom>
+  <OmniUI_snapTopLeft>Quart haut gauche</OmniUI_snapTopLeft>
+  <OmniUI_snapTopRight>Quart haut droit</OmniUI_snapTopRight>
+  <OmniUI_snapBottomLeft>Quart bas gauche</OmniUI_snapBottomLeft>
+  <OmniUI_snapBottomRight>Quart bas droit</OmniUI_snapBottomRight>
+  <OmniUI_paneDetachTip>Glisser ou cliquer pour détacher</OmniUI_paneDetachTip>
+  <OmniUI_detachGhostHint>Relâcher pour détacher</OmniUI_detachGhostHint>
+  <OmniUI_paneDockBackTip>Réancrer dans {0}</OmniUI_paneDockBackTip>
+  <OmniUI_paneCollapseTip>Réduire</OmniUI_paneCollapseTip>
+  <OmniUI_paneExpandTip>Déplier</OmniUI_paneExpandTip>
+  <OmniUI_ctxDetachPane>Détacher en fenêtre séparée</OmniUI_ctxDetachPane>
+  <OmniUI_ctxDockBack>Réancrer dans {0}</OmniUI_ctxDockBack>
+  <OmniUI_ctxDockRightWith>Ancrer à droite de {0}</OmniUI_ctxDockRightWith>
+  <OmniUI_ctxMergeTabWith>Fusionner en onglet dans {0}</OmniUI_ctxMergeTabWith>
+  <OmniUI_paneDockedToast>Fenêtres ancrées</OmniUI_paneDockedToast>
+  <OmniUI_paneDetachedToast>Détaché en fenêtre séparée</OmniUI_paneDetachedToast>
+  <OmniUI_paneDockedBackToast>Réancré</OmniUI_paneDockedBackToast>
+  <OmniUI_renamedToast>Fenêtre renommée</OmniUI_renamedToast>
+  <OmniUI_syncedPanelsToast>Panneaux synchronisés ({0})</OmniUI_syncedPanelsToast>
+  <OmniUI_fetchPanelsFailedToast>Impossible de charger les panneaux — vérifiez que le jeu est lancé</OmniUI_fetchPanelsFailedToast>
+  <OmniUI_corruptedFallbackToast>Disposition enregistrée invalide ; réinitialisée par défaut</OmniUI_corruptedFallbackToast>
+  <OmniUI_resetDoneToast>Disposition réinitialisée</OmniUI_resetDoneToast>
+  <OmniUI_popupBlockedToast>Fenêtre contextuelle bloquée — autorisez les pop-ups</OmniUI_popupBlockedToast>
+  <OmniUI_dormantTitle>Ouvert dans une fenêtre dédiée</OmniUI_dormantTitle>
+  <OmniUI_dormantSubtitle>Cet onglet est en veille. Vous pouvez le fermer sans risque.</OmniUI_dormantSubtitle>
+  <OmniUI_dormantResumeBtn>Reprendre ici</OmniUI_dormantResumeBtn>
+
+</LanguageData>

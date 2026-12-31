@@ -1,10 +1,19 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 const src = readFileSync(new URL('../WebUI/omni-i18n.js', import.meta.url), 'utf8');
 const enXmlPath = new URL('../Languages/English/Keyed/Omniscreen_WebUI.xml', import.meta.url);
 const zhXmlPath = new URL('../Languages/ChineseSimplified/Keyed/Omniscreen_WebUI.xml', import.meta.url);
+const ALL_WEBUI_LOCALES = [
+  'English',
+  'ChineseSimplified',
+  'ChineseTraditional',
+  'Japanese',
+  'Korean',
+  'Russian',
+  'French'
+];
 
 function loadI18n({ search = '', languages = [], language = 'en-US', injected = undefined } = {}) {
   const docEl = { lang: '' };
@@ -38,7 +47,15 @@ function parseKeyedXml(xmlText) {
     const fullKey = m[1];
     const key = fullKey.slice('OmniUI_'.length);
     assert.ok(!map.has(key), `Duplicate key in XML: ${fullKey}`);
-    const unescaped = m[2]
+    const rawValue = m[2];
+    assert.ok(
+      !/&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;)/.test(rawValue),
+      `Unescaped ampersand in ${fullKey}: ${rawValue}`
+    );
+    assert.ok(!/[<>]/.test(rawValue), `Unescaped angle bracket in ${fullKey}: ${rawValue}`);
+    const unescaped = rawValue
+      .replace(/&apos;/g, "'")
+      .replace(/&quot;/g, '"')
       .replace(/&lt;/g, '<')
       .replace(/&gt;/g, '>')
       .replace(/&amp;/g, '&');
@@ -139,6 +156,32 @@ describe('OmniI18n tests', () => {
     for (const key of enKeys) {
       assert.equal(enXml.get(key), fallback.en[key], `English XML mismatch for ${key}`);
       assert.equal(zhXml.get(key), fallback.zh[key], `ChineseSimplified XML mismatch for ${key}`);
+    }
+  });
+
+  it('validates all 7 Languages/*/Keyed/Omniscreen_WebUI.xml files against English keys and {0} placeholders', () => {
+    const enMap = parseKeyedXml(readFileSync(enXmlPath, 'utf8'));
+    const enKeys = Array.from(enMap.keys());
+    const placeholderKeys = enKeys.filter((k) => enMap.get(k).includes('{0}'));
+    assert.ok(placeholderKeys.length > 0, 'Expected at least one {0} placeholder key in English XML');
+
+    for (const locale of ALL_WEBUI_LOCALES) {
+      const xmlUrl = new URL(`../Languages/${locale}/Keyed/Omniscreen_WebUI.xml`, import.meta.url);
+      assert.ok(existsSync(xmlUrl), `Missing WebUI XML for locale: ${locale}`);
+      const xmlText = readFileSync(xmlUrl, 'utf8');
+      const map = parseKeyedXml(xmlText);
+      const keys = Array.from(map.keys());
+      assert.deepEqual(keys, enKeys, `Key set mismatch in ${locale}/Keyed/Omniscreen_WebUI.xml`);
+
+      for (const k of keys) {
+        assert.ok(map.get(k).length > 0, `Empty translation for ${k} in ${locale}`);
+      }
+      for (const k of placeholderKeys) {
+        assert.ok(
+          map.get(k).includes('{0}'),
+          `Missing {0} placeholder for ${k} in ${locale}: "${map.get(k)}"`
+        );
+      }
     }
   });
 });

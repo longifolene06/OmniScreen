@@ -42,7 +42,7 @@
 
 二、渐进式按需阅读（确认分支后，只读本次用得到的 `<DevKit>/Docs/INTEGRATION_GUIDE.md` 章节）
 - 涉及任何声明式配置（panels.json、零 C# 静态面板 panels/<id>/、themes/<id>.json、adapters/<panelId>.css、assets/）→ 必读 `Tier L0`
-- 涉及 WebUI 前端（路径 1 方式 A / 路径 2 / 路径 3 前端：bridge.js 精确返回形状、.embedded-mode、32 个标准 CSS 语义令牌、最小化降频与共享信道）→ 必读 `Tier L1`
+- 涉及 WebUI 前端（路径 1 方式 A / 路径 2 / 路径 3 前端：bridge.js 精确返回形状、.embedded-mode、34 个标准 CSS 语义令牌、最小化降频、共享信道与原生 Keyed 本地化）→ 必读 `Tier L1`（**多语言提示**：新写或改造 WebUI 面板时，优先将文案放入目标 Mod 原生 `Languages/<Lang>/Keyed/*.xml` 并通过 `OmniScreen.getTranslations('<MyPrefix>_')` + `OmniScreen.formatString(...)` 读取，无需在 JS 中重复手写多语言词典，天然兼容社区汉化/外语补丁包）
 - 仅路径 3（需写 C# IRimApiExtension 或软反射 EventBus：RimWorld 1.7 / RIMAPI 2.0 必读红线、RimApiContext、SendRawJson）→ 必读 `Tier L2`
 - 涉及肖像、立绘、贴图或动态帧 → 必读 `媒体与图片传输规范`
 - 需查完整接口清单或兼容别名时，按需查阅 `<DevKit>/Docs/API_CONTRACT_AND_ROADMAP.md`

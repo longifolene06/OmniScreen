@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<LanguageData>
+
+  <OmniUI_brandTip>Рабочая область OmniScreen</OmniUI_brandTip>
+  <OmniUI_loadingPanels>Загрузка панелей...</OmniUI_loadingPanels>
+  <OmniUI_refreshRegistryTip>Обновить список панелей</OmniUI_refreshRegistryTip>
+  <OmniUI_arrangeCascadeTip>Каскадом</OmniUI_arrangeCascadeTip>
+  <OmniUI_arrangeVerticalTip>Сверху вниз</OmniUI_arrangeVerticalTip>
+  <OmniUI_arrangeHorizontalTip>Слева направо</OmniUI_arrangeHorizontalTip>
+  <OmniUI_chromeOnTip>Скрыть заголовки окон</OmniUI_chromeOnTip>
+  <OmniUI_chromeOffTip>Показать заголовки окон</OmniUI_chromeOffTip>
+  <OmniUI_chromeOnToast>Заголовки окон показаны</OmniUI_chromeOnToast>
+  <OmniUI_chromeOffToast>Заголовки окон скрыты</OmniUI_chromeOffToast>
+  <OmniUI_addCustomBtn>Своя страница</OmniUI_addCustomBtn>
+  <OmniUI_addCustomTip>Добавить свою страницу</OmniUI_addCustomTip>
+  <OmniUI_resetLayoutBtn>Сбросить макет</OmniUI_resetLayoutBtn>
+  <OmniUI_resetLayoutTip>Сбросить к макету по умолчанию</OmniUI_resetLayoutTip>
+  <OmniUI_settingsBtn>Настройки</OmniUI_settingsBtn>
+  <OmniUI_settingsBtnTip>Внешний вид, темы и профили</OmniUI_settingsBtnTip>
+  <OmniUI_uiSettingsTitle>Настройки отображения</OmniUI_uiSettingsTitle>
+  <OmniUI_resetUiPrefsBtn>По умолчанию</OmniUI_resetUiPrefsBtn>
+  <OmniUI_chromeCardFramelessTip>Без рамки (верхняя ручка)</OmniUI_chromeCardFramelessTip>
+  <OmniUI_chromeCardTitlebarTip>Обычный заголовок окна</OmniUI_chromeCardTitlebarTip>
+  <OmniUI_theme_rimworld>Палитра RimWorld</OmniUI_theme_rimworld>
+  <OmniUI_theme_discord>Палитра Discord</OmniUI_theme_discord>
+  <OmniUI_theme_monolyn>Монолин</OmniUI_theme_monolyn>
+  <OmniUI_theme_cyberpunk>Киберпанк HUD</OmniUI_theme_cyberpunk>
+  <OmniUI_theme_ratkin>Очаг Раткинов</OmniUI_theme_ratkin>
+  <OmniUI_theme_milira>Святилище Милиры</OmniUI_theme_milira>
+  <OmniUI_theme_kurin>Лак Курин</OmniUI_theme_kurin>
+  <OmniUI_syncChildThemeLabel>Синхронизировать темы панелей</OmniUI_syncChildThemeLabel>
+  <OmniUI_syncChildThemeTip>Применять общую тему к встроенным панелям</OmniUI_syncChildThemeTip>
+  <OmniUI_resetUiPrefsDoneToast>Восстановлен вид по умолчанию</OmniUI_resetUiPrefsDoneToast>
+  <OmniUI_healthConnectingTip>Подключение к игре...</OmniUI_healthConnectingTip>
+  <OmniUI_healthConnectedTip>Подключено · {0} (нажмите для обновления)</OmniUI_healthConnectedTip>
+  <OmniUI_healthDisconnectedTip>Нет связи — нажмите для переподключения</OmniUI_healthDisconnectedTip>
+  <OmniUI_lockLayoutOffTip>Закрепить макет</OmniUI_lockLayoutOffTip>
+  <OmniUI_lockLayoutOnTip>Закреплено — нажмите для снятия</OmniUI_lockLayoutOnTip>
+  <OmniUI_lockLayoutOnToast>Макет закреплён</OmniUI_lockLayoutOnToast>
+  <OmniUI_lockLayoutOffToast>Макет разблокирован</OmniUI_lockLayoutOffToast>
+  <OmniUI_ctxStyleInjectOn>Применять стиль темы ✓</OmniUI_ctxStyleInjectOn>
+  <OmniUI_ctxStyleInjectOff>Применять стиль темы</OmniUI_ctxStyleInjectOff>
+  <OmniUI_ctxStyleInjectHint>Отключите для сохранения исходного вида холста/миникарты</OmniUI_ctxStyleInjectHint>
+  <OmniUI_profileDefault0>Обычный</OmniUI_profileDefault0>
+  <OmniUI_profileDefault1>Бой</OmniUI_profileDefault1>
+  <OmniUI_profileDefault2>Доп. экран</OmniUI_profileDefault2>
+  <OmniUI_profileSwitchedToast>Выбран профиль: {0}</OmniUI_profileSwitchedToast>
+  <OmniUI_profileRenamePrompt>Переименовать профиль:</OmniUI_profileRenamePrompt>
+  <OmniUI_exportProfileBtn>Экспорт</OmniUI_exportProfileBtn>
+  <OmniUI_exportProfileTip>Экспортировать текущий профиль</OmniUI_exportProfileTip>
+  <OmniUI_importProfileBtn>Импорт</OmniUI_importProfileBtn>
+  <OmniUI_importProfileTip>Импортировать файл профиля</OmniUI_importProfileTip>
+  <OmniUI_importProfileOkToast>Профиль рабочей области импортирован</OmniUI_importProfileOkToast>
+  <OmniUI_importProfileErrToast>Ошибка импорта: неверный файл профиля</OmniUI_importProfileErrToast>
+  <OmniUI_popoutBtn>Отдельное окно ↗</OmniUI_popoutBtn>
+  <OmniUI_popoutBtnTip>Открыть в отдельном окне</OmniUI_popoutBtnTip>
+  <OmniUI_customModalTitle>Добавить своё окно</OmniUI_customModalTitle>
+  <OmniUI_editCustomModalTitle>Изменить своё окно</OmniUI_editCustomModalTitle>
+  <OmniUI_customNameLabel>Название окна</OmniUI_customNameLabel>
+  <OmniUI_customNamePlaceholder>Оставьте пустым для автоназвания</OmniUI_customNamePlaceholder>
+  <OmniUI_customUrlLabel>URL страницы</OmniUI_customUrlLabel>
+  <OmniUI_customUrlPlaceholder>Относительный путь или http(s):// адрес</OmniUI_customUrlPlaceholder>
+  <OmniUI_cancelBtn>Отмена</OmniUI_cancelBtn>
+  <OmniUI_addAndOpenBtn>Добавить и открыть</OmniUI_addAndOpenBtn>
+  <OmniUI_saveChangesBtn>Сохранить</OmniUI_saveChangesBtn>
+  <OmniUI_resetModalTitle>Сброс макета</OmniUI_resetModalTitle>
+  <OmniUI_resetModalDesc>Очистит текущее расположение окон и свои страницы, вернув настройки по умолчанию.</OmniUI_resetModalDesc>
+  <OmniUI_confirmResetBtn>Сбросить</OmniUI_confirmResetBtn>
+  <OmniUI_errInvalidUrl>Введите корректный URL страницы.</OmniUI_errInvalidUrl>
+  <OmniUI_errEmptyUrl>URL страницы не может быть пустым.</OmniUI_errEmptyUrl>
+  <OmniUI_errBlockedScheme>Этот тип ссылки не поддерживается.</OmniUI_errBlockedScheme>
+  <OmniUI_defaultCustomTitle>Своё окно</OmniUI_defaultCustomTitle>
+  <OmniUI_noWindowsToArrange>Нет открытых окон для упорядочивания</OmniUI_noWindowsToArrange>
+  <OmniUI_pillDragTip>Тяните для перемещения · Двойной клик — развернуть</OmniUI_pillDragTip>
+  <OmniUI_winReloadTip>Обновить</OmniUI_winReloadTip>
+  <OmniUI_winCustomizeTip>Настроить</OmniUI_winCustomizeTip>
+  <OmniUI_paneRenamePlaceholder>Название окна</OmniUI_paneRenamePlaceholder>
+  <OmniUI_paneEditUrlBtn>Изменить URL…</OmniUI_paneEditUrlBtn>
+  <OmniUI_winSettingsTip>Настроить</OmniUI_winSettingsTip>
+  <OmniUI_paneFollowGlobalLabel>Как в общей теме</OmniUI_paneFollowGlobalLabel>
+  <OmniUI_paneFollowGlobalTip>Следовать общей теме или снять галочку для отдельной</OmniUI_paneFollowGlobalTip>
+  <OmniUI_paneThemeAppliedToast>Индивидуальная тема применена к «{0}»</OmniUI_paneThemeAppliedToast>
+  <OmniUI_paneThemeResetToast>«{0}» снова следует общей теме</OmniUI_paneThemeResetToast>
+  <OmniUI_ctxPaneSettings>Тема и вид окна...</OmniUI_ctxPaneSettings>
+  <OmniUI_winExternalTip>Открыть в новой вкладке</OmniUI_winExternalTip>
+  <OmniUI_winMinimizeTip>Свернуть</OmniUI_winMinimizeTip>
+  <OmniUI_winMaximizeTip>Развернуть</OmniUI_winMaximizeTip>
+  <OmniUI_winRestoreTip>Восстановить</OmniUI_winRestoreTip>
+  <OmniUI_winCloseTip>Закрыть</OmniUI_winCloseTip>
+  <OmniUI_wmTitle>Рабочая область OmniScreen</OmniUI_wmTitle>
+  <OmniUI_wmSubtitle>Нажмите кнопку, чтобы открыть панель. Перетаскивайте за верхнюю ручку или пустое место (Alt+перетаскивание в любом месте, Shift — без стыковки), примагничивайте к краям и меняйте размер за границы.</OmniUI_wmSubtitle>
+  <OmniUI_wmSubtitleTouch>Нажмите кнопку, чтобы открыть панель. Перетаскивайте за заголовок, стыкуйте с краями или другими окнами (удерживайте на месте для отмены) и тяните за углы для изменения размера.</OmniUI_wmSubtitleTouch>
+  <OmniUI_wmOpenPrefix>Открыть </OmniUI_wmOpenPrefix>
+  <OmniUI_emptyPanelsHint>Панелей нет — нажмите «Своя страница», чтобы добавить</OmniUI_emptyPanelsHint>
+  <OmniUI_customBadge>Своя</OmniUI_customBadge>
+  <OmniUI_removeCustomTip>Удалить</OmniUI_removeCustomTip>
+  <OmniUI_chipRestoreMinimized>Нажмите для восстановления: </OmniUI_chipRestoreMinimized>
+  <OmniUI_chipFocusOpen>Нажмите для фокуса (ПКМ — меню): </OmniUI_chipFocusOpen>
+  <OmniUI_chipOpenNew>Нажмите для открытия (ПКМ — меню): </OmniUI_chipOpenNew>
+  <OmniUI_ctxRename>Переименовать окно</OmniUI_ctxRename>
+  <OmniUI_ctxEditCustom>Изменить название и URL...</OmniUI_ctxEditCustom>
+  <OmniUI_ctxResetName>Сбросить название</OmniUI_ctxResetName>
+  <OmniUI_ctxRestoreWin>Восстановить окно</OmniUI_ctxRestoreWin>
+  <OmniUI_ctxRemoveCustom>Удалить свою страницу</OmniUI_ctxRemoveCustom>
+  <OmniUI_dockLeft>Пристыковать слева</OmniUI_dockLeft>
+  <OmniUI_dockRight>Пристыковать справа</OmniUI_dockRight>
+  <OmniUI_dockTop>Пристыковать сверху</OmniUI_dockTop>
+  <OmniUI_dockBottom>Пристыковать снизу</OmniUI_dockBottom>
+  <OmniUI_dockTab>Объединить во вкладки</OmniUI_dockTab>
+  <OmniUI_dockShiftHint>Удерживайте Shift для отмены стыковки</OmniUI_dockShiftHint>
+  <OmniUI_snapShiftHint>Удерживайте Shift для отмены прилипания</OmniUI_snapShiftHint>
+  <OmniUI_dockTouchHoldHint>Замрите на месте для отмены стыковки</OmniUI_dockTouchHoldHint>
+  <OmniUI_snapTouchHoldHint>Замрите на месте для отмены прилипания</OmniUI_snapTouchHoldHint>
+  <OmniUI_touchHoldDockLabel>Отменить стыковку</OmniUI_touchHoldDockLabel>
+  <OmniUI_touchHoldSnapLabel>Отменить прилипание</OmniUI_touchHoldSnapLabel>
+  <OmniUI_touchHoldCanceledDockLabel>Стыковка отменена · Свободное окно</OmniUI_touchHoldCanceledDockLabel>
+  <OmniUI_touchHoldCanceledSnapLabel>Прилипание отменено · Свободное окно</OmniUI_touchHoldCanceledSnapLabel>
+  <OmniUI_snapLeft>Левая половина</OmniUI_snapLeft>
+  <OmniUI_snapRight>Правая половина</OmniUI_snapRight>
+  <OmniUI_snapTop>Верхняя половина</OmniUI_snapTop>
+  <OmniUI_snapBottom>Нижняя половина</OmniUI_snapBottom>
+  <OmniUI_snapTopLeft>Верхняя левая четверть</OmniUI_snapTopLeft>
+  <OmniUI_snapTopRight>Верхняя правая четверть</OmniUI_snapTopRight>
+  <OmniUI_snapBottomLeft>Нижняя левая четверть</OmniUI_snapBottomLeft>
+  <OmniUI_snapBottomRight>Нижняя правая четверть</OmniUI_snapBottomRight>
+  <OmniUI_paneDetachTip>Перетащите или нажмите, чтобы открепить</OmniUI_paneDetachTip>
+  <OmniUI_detachGhostHint>Отпустите, чтобы открепить</OmniUI_detachGhostHint>
+  <OmniUI_paneDockBackTip>Вернуть в {0}</OmniUI_paneDockBackTip>
+  <OmniUI_paneCollapseTip>Свернуть</OmniUI_paneCollapseTip>
+  <OmniUI_paneExpandTip>Развернуть</OmniUI_paneExpandTip>
+  <OmniUI_ctxDetachPane>Открепить в отдельное окно</OmniUI_ctxDetachPane>
+  <OmniUI_ctxDockBack>Вернуть в {0}</OmniUI_ctxDockBack>
+  <OmniUI_ctxDockRightWith>Пристыковать справа от {0}</OmniUI_ctxDockRightWith>
+  <OmniUI_ctxMergeTabWith>Объединить вкладкой с {0}</OmniUI_ctxMergeTabWith>
+  <OmniUI_paneDockedToast>Окна объединены</OmniUI_paneDockedToast>
+  <OmniUI_paneDetachedToast>Откреплено в отдельное окно</OmniUI_paneDetachedToast>
+  <OmniUI_paneDockedBackToast>Возвращено на место</OmniUI_paneDockedBackToast>
+  <OmniUI_renamedToast>Окно переименовано</OmniUI_renamedToast>
+  <OmniUI_syncedPanelsToast>Список панелей синхронизирован ({0})</OmniUI_syncedPanelsToast>
+  <OmniUI_fetchPanelsFailedToast>Не удалось загрузить панели — убедитесь, что игра запущена</OmniUI_fetchPanelsFailedToast>
+  <OmniUI_corruptedFallbackToast>Не удалось загрузить макет; выполнен сброс по умолчанию</OmniUI_corruptedFallbackToast>
+  <OmniUI_resetDoneToast>Макет сброшен</OmniUI_resetDoneToast>
+  <OmniUI_popupBlockedToast>Всплывающее окно заблокировано — разрешите их в браузере</OmniUI_popupBlockedToast>
+  <OmniUI_dormantTitle>Открыто в отдельном окне</OmniUI_dormantTitle>
+  <OmniUI_dormantSubtitle>Эта вкладка приостановлена. Её можно спокойно закрыть.</OmniUI_dormantSubtitle>
+  <OmniUI_dormantResumeBtn>Возобновить здесь</OmniUI_dormantResumeBtn>
+
+</LanguageData>
