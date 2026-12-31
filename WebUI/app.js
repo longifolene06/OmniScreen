@@ -964,8 +964,54 @@
     frame.el.remove();
   }
 
+  function attachHoverTolerance(el, delayMs) {
+    if (!el) return function () {};
+    const waitMs = typeof delayMs === 'number' ? delayMs : 300;
+    let closeTimer = 0;
+
+    function cancelClose() {
+      if (closeTimer) {
+        clearTimeout(closeTimer);
+        closeTimer = 0;
+      }
+    }
+
+    function onEnter() {
+      cancelClose();
+      el.classList.add('is-hover-open');
+    }
+
+    function onLeave() {
+      cancelClose();
+      closeTimer = setTimeout(function () {
+        closeTimer = 0;
+        el.classList.remove('is-hover-open');
+      }, waitMs);
+    }
+
+    function onDown() {
+      cancelClose();
+    }
+
+    el.addEventListener('pointerenter', onEnter);
+    el.addEventListener('pointerleave', onLeave);
+    el.addEventListener('pointerdown', onDown);
+
+    return function cleanup() {
+      cancelClose();
+      el.classList.remove('is-hover-open');
+      el.removeEventListener('pointerenter', onEnter);
+      el.removeEventListener('pointerleave', onLeave);
+      el.removeEventListener('pointerdown', onDown);
+    };
+  }
+
   function destroyPaneRecord(pane) {
     if (!pane) return;
+    if (typeof pane.cleanupCornerHover === 'function') {
+      pane.cleanupCornerHover();
+      pane.cleanupCornerHover = null;
+    }
     if (typeof pane.cleanup === 'function') {
       pane.cleanup();
     }
@@ -2670,6 +2716,7 @@
           tools.appendChild(extras);
           tools.appendChild(dragBtn);
           onlyPane.cornerToolsEl = tools;
+          onlyPane.cleanupCornerHover = attachHoverTolerance(tools, 300);
           bodyEl.appendChild(tools);
         }
       }
@@ -2832,7 +2879,13 @@
 
     ids.forEach(function (pid) {
       const p = panesMap.get(pid);
-      if (p) p.cornerToolsEl = null;
+      if (p) {
+        if (typeof p.cleanupCornerHover === 'function') {
+          p.cleanupCornerHover();
+          p.cleanupCornerHover = null;
+        }
+        p.cornerToolsEl = null;
+      }
     });
 
     const pendingMounts = [];
@@ -2903,10 +2956,11 @@
     slimBar.appendChild(slimTitle);
     slimBar.appendChild(slimActions);
 
-    // 3. 默认模式：顶部正中央 58x4px 灵动悬浮抓手
+    // 3. 默认模式：顶部正中央圆形悬浮抓手（16px 可见圆盘 / 28x28px 热区 + 300ms 悬停容差）
     const pillZone = document.createElement('div');
     pillZone.className = 'omni-float-pill-zone';
     pillZone.title = t('pillDragTip');
+    handleCleanups.push(attachHoverTolerance(pillZone, 300));
 
     const pillBar = document.createElement('div');
     pillBar.className = 'omni-pill-bar';

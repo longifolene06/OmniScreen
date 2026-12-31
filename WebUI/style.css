@@ -1810,7 +1810,7 @@ body.is-layout-locked .omni-slim-titlebar .omni-win-btn {
 }
 
 /* ==========================================================================
-   8. 窗口顶部操作区：模式 A（无顶栏外置悬浮条，默认悬于窗顶外侧不遮内容，触顶自动内翻）与模式 B（26px 常驻窄标题栏）
+   8. 窗口顶部操作区：模式 A（无顶栏外置圆形悬浮抓手，默认悬于窗顶外侧不遮内容，触顶自动内翻）与模式 B（26px 常驻窄标题栏）
    ========================================================================== */
 .omni-float-pill-zone {
   position: absolute;
@@ -1823,36 +1823,74 @@ body.is-layout-locked .omni-slim-titlebar .omni-win-btn {
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  min-width: 112px;
-  min-height: 16px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
   cursor: move;
   user-select: none;
 }
 
-/* 极窄透明悬停桥，连接窗顶外框与上方悬浮抽屉，避免指针移入时闪烁断开 */
+.omni-float-pill-zone:hover,
+.omni-float-pill-zone.is-hover-open,
+.omni-float-pill-zone.is-popover-open {
+  padding: 8px 10px 0 10px;
+}
+
+/* 透明悬停桥，连接窗顶外框与上方悬浮抽屉，避免指针移入时闪烁断开 */
 .omni-float-pill-zone::after {
   content: '';
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -4px;
-  height: 6px;
+  bottom: -6px;
+  height: 8px;
 }
 
+/* 28x28px 可点击热区，内部 ::before 为 16x16px 可见圆盘，::after 为居中核心点 */
 .omni-pill-bar {
-  margin-bottom: 4px;
-  width: 58px;
-  height: 4px;
-  border-radius: 999px;
-  background-color: var(--pill-bar-bg);
-  transition: width 0.14s ease, background-color 0.14s ease;
+  position: relative;
+  width: 28px;
+  height: 28px;
+  margin-bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-[data-theme="rimworld"] .omni-pill-bar {
-  border-radius: 1px;
+.omni-pill-bar::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background-color: var(--pill-drawer-bg);
+  border: 1.5px solid var(--pill-bar-bg);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.36);
+  transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.omni-pill-bar::after {
+  content: '';
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: var(--pill-bar-bg);
+  transition: background-color 0.14s ease, transform 0.14s ease;
+}
+
+/* RimWorld 主题：保留圆形辨识度，采用暗铁底 + 暖铜金外环 + 1px 纯黑硬缝贴合原版金属铆钉质感 */
+[data-theme="rimworld"] .omni-pill-bar::before {
+  background-color: #212121;
+  border-color: #a6854e;
+  box-shadow: 0 0 0 1px #010101, 0 2px 6px rgba(0, 0, 0, 0.58);
+}
+
+[data-theme="rimworld"] .omni-pill-bar::after {
+  background-color: #c49d5e;
 }
 
 .omni-float-pill-zone:hover .omni-pill-bar,
+.omni-float-pill-zone.is-hover-open .omni-pill-bar,
 .omni-float-pill-zone.is-popover-open .omni-pill-bar {
   display: none;
 }
@@ -1876,14 +1914,23 @@ body.is-layout-locked .omni-slim-titlebar .omni-win-btn {
   top: 0;
   bottom: auto;
   justify-content: flex-start;
+  padding: 0;
+}
+
+.omni-window.is-pill-inside .omni-float-pill-zone:hover,
+.omni-window.is-pill-inside .omni-float-pill-zone.is-hover-open,
+.omni-window.is-pill-inside .omni-float-pill-zone.is-popover-open {
+  padding: 0 10px 8px 10px;
 }
 
 .omni-window.is-pill-inside .omni-float-pill-zone::after {
-  display: none;
+  top: -4px;
+  bottom: auto;
+  height: 6px;
 }
 
 .omni-window.is-pill-inside .omni-pill-bar {
-  margin-top: 4px;
+  margin-top: 0;
   margin-bottom: 0;
 }
 
@@ -1895,8 +1942,13 @@ body.is-layout-locked .omni-slim-titlebar .omni-win-btn {
 }
 
 .omni-float-pill-zone:hover .omni-pill-drawer,
+.omni-float-pill-zone.is-hover-open .omni-pill-drawer,
 .omni-float-pill-zone.is-popover-open .omni-pill-drawer {
   display: inline-flex;
+}
+
+body.is-dragging .omni-float-pill-zone {
+  padding: 0 !important;
 }
 
 body.is-dragging .omni-float-pill-zone .omni-pill-drawer {
@@ -1904,9 +1956,19 @@ body.is-dragging .omni-float-pill-zone .omni-pill-drawer {
 }
 
 body.is-dragging .omni-float-pill-zone .omni-pill-bar {
-  display: block !important;
-  width: 76px;
+  display: flex !important;
+}
+
+body.is-dragging .omni-float-pill-zone .omni-pill-bar::before {
+  transform: scale(1.2);
   background-color: var(--pill-bar-drag-bg);
+  border-color: var(--pill-bar-drag-bg);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.22), 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+body.is-dragging .omni-float-pill-zone .omni-pill-bar::after {
+  background-color: var(--bg-primary);
+  transform: scale(1.1);
 }
 
 .omni-pill-title {
@@ -2268,10 +2330,20 @@ body.show-window-titlebar .omni-float-pill-zone {
 
 .omni-pane-leaf:hover .omni-pane-corner-tools,
 .omni-pane-corner-tools:hover,
+.omni-pane-corner-tools.is-hover-open,
 .omni-pane-corner-tools:focus-within,
 .omni-pane-corner-tools.is-popover-open {
   opacity: 1;
   border-color: var(--pill-drawer-border);
+}
+
+.omni-pane-corner-tools:hover::before,
+.omni-pane-corner-tools.is-hover-open::before,
+.omni-pane-corner-tools.is-popover-open::before {
+  content: '';
+  position: absolute;
+  inset: -8px -4px -10px -10px;
+  z-index: -1;
 }
 
 body.is-dragging .omni-pane-corner-tools {
@@ -2295,6 +2367,7 @@ body.is-dragging .omni-pane-corner-tools {
 }
 
 .omni-pane-corner-tools:hover .omni-pane-corner-extras,
+.omni-pane-corner-tools.is-hover-open .omni-pane-corner-extras,
 .omni-pane-corner-tools:focus-within .omni-pane-corner-extras,
 .omni-pane-corner-tools.is-popover-open .omni-pane-corner-extras {
   display: inline-flex;
