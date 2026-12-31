@@ -849,7 +849,7 @@
     if (!frame || !frame.el) return;
     const needsInside =
       Boolean(frame.maximized) ||
-      Boolean(frame.box && frame.box.top < 58);
+      Boolean(frame.box && frame.box.top < 32);
     frame.el.classList.toggle('is-pill-inside', needsInside);
   }
 
@@ -972,9 +972,10 @@
     frame.el.remove();
   }
 
-  function attachHoverTolerance(el, delayMs) {
+  function attachHoverTolerance(el, delayMs, opts) {
     if (!el) return function () {};
     const waitMs = typeof delayMs === 'number' ? delayMs : 300;
+    const onBeforeOpen = opts && typeof opts.onBeforeOpen === 'function' ? opts.onBeforeOpen : null;
     let closeTimer = 0;
 
     function cancelClose() {
@@ -986,6 +987,9 @@
 
     function onEnter() {
       cancelClose();
+      if (onBeforeOpen && !el.classList.contains('is-hover-open')) {
+        onBeforeOpen();
+      }
       el.classList.add('is-hover-open');
     }
 
@@ -1491,7 +1495,17 @@
       }
     });
 
-    beginGlobalDragShield('window-move', 'move');
+    let shieldActive = false;
+    function activateMoveShield() {
+      if (shieldActive) return;
+      shieldActive = true;
+      beginGlobalDragShield('window-move', 'move');
+    }
+
+    document.body.classList.add('is-pointer-armed');
+    if (hasMovedEnough) {
+      activateMoveShield();
+    }
 
     function resolveParentCoords(pointerEv) {
       if (sourceWindow && sourceIframe && pointerEv.view === sourceWindow) {
@@ -1557,9 +1571,11 @@
 
       const dx = parentX - startClientX;
       const dy = parentY - startClientY;
-      if (!hasMovedEnough && dx * dx + dy * dy > 25) {
+      if (!hasMovedEnough) {
+        if (dx * dx + dy * dy <= 25) return;
         hasMovedEnough = true;
       }
+      activateMoveShield();
 
       if (!hasUnsnapped) {
         if (!hasMovedEnough) return;
@@ -1650,7 +1666,10 @@
       touchHoldCtrl.cancel();
       showSnapPreview(null);
       showDockPreview(null);
-      endGlobalDragShield('window-move');
+      document.body.classList.remove('is-pointer-armed');
+      if (shieldActive) {
+        endGlobalDragShield('window-move');
+      }
 
       const suppressed = isDockSnapSuppressed();
       if (!suppressed && activeDockDrop && canDockWholeFrame) {
@@ -1859,6 +1878,26 @@
       }
     }
 
+    const dragThresholdPx =
+      opts && Number.isFinite(opts.dragThresholdPx) && opts.dragThresholdPx > 0
+        ? opts.dragThresholdPx
+        : 6;
+    const dragThresholdSq = dragThresholdPx * dragThresholdPx;
+    const clickMaxPx =
+      opts && Number.isFinite(opts.clickMaxPx) && opts.clickMaxPx > 0
+        ? opts.clickMaxPx
+        : dragThresholdPx;
+    const clickMaxSq = clickMaxPx * clickMaxPx;
+    const customOrigin =
+      opts && typeof opts.getDragOrigin === 'function' ? opts.getDragOrigin() : null;
+    const originX = customOrigin && Number.isFinite(customOrigin.x) ? customOrigin.x : startClientX;
+    const originY = customOrigin && Number.isFinite(customOrigin.y) ? customOrigin.y : startClientY;
+    let maxMoveFromStartSq = 0;
+
+    if (opts && typeof opts.onDragArmChange === 'function') {
+      opts.onDragArmChange(true);
+    }
+
     const onMove = function (moveEv) {
       if (finished) return;
       if (activePointerId !== null && typeof moveEv.pointerId === 'number' && moveEv.pointerId !== activePointerId) {
@@ -1872,11 +1911,24 @@
       lastClientY = moveEv.clientY;
       shiftHeld = Boolean(moveEv.shiftKey);
 
-      const dx = moveEv.clientX - startClientX;
-      const dy = moveEv.clientY - startClientY;
+      const moveDx = moveEv.clientX - startClientX;
+      const moveDy = moveEv.clientY - startClientY;
+      const moveDistSq = moveDx * moveDx + moveDy * moveDy;
+      if (moveDistSq > maxMoveFromStartSq) {
+        maxMoveFromStartSq = moveDistSq;
+      }
+
       if (!dragged) {
-        if (dx * dx + dy * dy <= 36) return;
+        const outDx = moveEv.clientX - originX;
+        const outDy = moveEv.clientY - originY;
+        if (outDx * outDx + outDy * outDy <= dragThresholdSq) return;
         dragged = true;
+        if (opts && typeof opts.onDragArmChange === 'function') {
+          opts.onDragArmChange(false);
+        }
+        if (opts && typeof opts.onDragActivated === 'function') {
+          opts.onDragActivated();
+        }
         setDetachingSourceVisual(true);
         beginGlobalDragShield('pane-detach', 'grabbing');
       }
@@ -1911,12 +1963,15 @@
       showDetachGhost(null);
       setDetachingSourceVisual(false);
       document.body.classList.remove('is-pointer-armed');
+      if (opts && typeof opts.onDragArmChange === 'function') {
+        opts.onDragArmChange(false);
+      }
       if (dragged) {
         endGlobalDragShield('pane-detach');
       }
 
       if (!dragged) {
-        if (opts && opts.onClickWithoutDrag) {
+        if (maxMoveFromStartSq <= clickMaxSq && opts && opts.onClickWithoutDrag) {
           opts.onClickWithoutDrag();
         }
         return;
@@ -2660,18 +2715,23 @@
       const bodyEl = document.createElement('div');
       bodyEl.className = 'omni-pane-body';
 
-      // 复合分屏中的单标签叶节点：保持 100% 无标签栏纯净内容，仅在右上角悬浮极简 ≡ 拖出与快捷按钮
+      // 复合分屏中的单标签叶节点：右上角 ≡ 静息圆钮，悬停展开 112px 四向轮盘菜单，拖出圆盘后才进入移窗/合并/拆出
       if (isComposite && !isMultiTab) {
         const onlyPid = node.tabs[0];
         const onlyPane = panesMap.get(onlyPid);
         if (onlyPane) {
+          const CORNER_WHEEL_RADIUS = 56;
           const tools = document.createElement('div');
           tools.className = 'omni-pane-corner-tools';
+
+          const wheel = document.createElement('div');
+          wheel.className = 'omni-pane-corner-wheel';
 
           const extras = document.createElement('div');
           extras.className = 'omni-pane-corner-extras';
           const cornerSettingsBtn = makeWinBtn(
-            'is-pane-settings' + (onlyPane.themeOverride || onlyPane.styleInject === false ? ' has-override' : ''),
+            'is-pane-settings is-wheel-top' +
+              (onlyPane.themeOverride || onlyPane.styleInject === false ? ' has-override' : ''),
             t('winCustomizeTip'),
             SVG_SETTINGS,
             function (btn) {
@@ -2681,21 +2741,56 @@
           cornerSettingsBtn.dataset.settingsPaneId = onlyPid;
           extras.appendChild(cornerSettingsBtn);
           extras.appendChild(
-            makeWinBtn('', t('winReloadTip'), SVG_REFRESH, function (btn) {
+            makeWinBtn('is-wheel-left', t('winReloadTip'), SVG_REFRESH, function (btn) {
               triggerSpinFeedback(btn);
               reloadPaneIframe(onlyPid);
             })
           );
           extras.appendChild(
-            makeWinBtn('', t('winExternalTip'), SVG_EXTERNAL, function () {
+            makeWinBtn('is-wheel-bottom', t('winExternalTip'), SVG_EXTERNAL, function () {
               if (onlyPane.url) window.open(onlyPane.url, '_blank', 'noopener');
             })
           );
           extras.appendChild(
-            makeWinBtn('is-close', t('winCloseTip'), SVG_CLOSE, function () {
+            makeWinBtn('is-close is-wheel-right', t('winCloseTip'), SVG_CLOSE, function () {
               closePane(onlyPid);
             })
           );
+
+          const spokesSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          spokesSvg.setAttribute('class', 'omni-wheel-spokes');
+          spokesSvg.setAttribute('viewBox', '0 0 112 112');
+          spokesSvg.setAttribute('aria-hidden', 'true');
+          const lineA = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          lineA.setAttribute('x1', '0');
+          lineA.setAttribute('y1', '0');
+          lineA.setAttribute('x2', '112');
+          lineA.setAttribute('y2', '112');
+          const lineB = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          lineB.setAttribute('x1', '112');
+          lineB.setAttribute('y1', '0');
+          lineB.setAttribute('x2', '0');
+          lineB.setAttribute('y2', '112');
+          spokesSvg.appendChild(lineA);
+          spokesSvg.appendChild(lineB);
+          extras.appendChild(spokesSvg);
+
+          let wheelCenterX = 0;
+          let wheelCenterY = 0;
+          function syncWheelPosition() {
+            const rect = tools.getBoundingClientRect();
+            const rawX = rect.left + rect.width / 2;
+            const rawY = rect.top + rect.height / 2;
+            const pad = CORNER_WHEEL_RADIUS + 6;
+            wheelCenterX = Math.round(
+              Math.max(pad, Math.min(Math.max(pad, window.innerWidth - pad), rawX))
+            );
+            wheelCenterY = Math.round(
+              Math.max(pad, Math.min(Math.max(pad, window.innerHeight - pad), rawY))
+            );
+            wheel.style.setProperty('--wheel-x', wheelCenterX + 'px');
+            wheel.style.setProperty('--wheel-y', wheelCenterY + 'px');
+          }
 
           const dragBtn = document.createElement('button');
           dragBtn.type = 'button';
@@ -2703,17 +2798,41 @@
           dragBtn.title = t('paneDetachTip');
           dragBtn.innerHTML = SVG_DETACH;
           dragBtn.addEventListener('pointerdown', function (ev) {
+            if (!tools.classList.contains('is-hover-open')) {
+              syncWheelPosition();
+              tools.classList.add('is-hover-open');
+            }
+            const wheelOpen =
+              tools.classList.contains('is-hover-open') &&
+              !isCoarsePointerDevice();
             startPaneDetachDragGesture(ev, onlyPane, frame, {
+              dragThresholdPx: wheelOpen ? CORNER_WHEEL_RADIUS : 6,
+              clickMaxPx: wheelOpen ? 18 : 6,
+              getDragOrigin: function () {
+                return wheelOpen
+                  ? { x: wheelCenterX, y: wheelCenterY }
+                  : null;
+              },
+              onDragArmChange: function (armed) {
+                tools.classList.toggle('is-pulling', Boolean(armed && wheelOpen));
+              },
+              onDragActivated: function () {
+                tools.classList.remove('is-hover-open');
+                tools.classList.remove('is-pulling');
+              },
               onClickWithoutDrag: function () {
                 detachPaneToNewFrame(onlyPid, null);
               }
             });
           });
 
-          tools.appendChild(extras);
-          tools.appendChild(dragBtn);
+          wheel.appendChild(extras);
+          wheel.appendChild(dragBtn);
+          tools.appendChild(wheel);
           onlyPane.cornerToolsEl = tools;
-          onlyPane.cleanupCornerHover = attachHoverTolerance(tools, 300);
+          onlyPane.cleanupCornerHover = attachHoverTolerance(tools, 300, {
+            onBeforeOpen: syncWheelPosition
+          });
           bodyEl.appendChild(tools);
         }
       }
@@ -2953,7 +3072,7 @@
     slimBar.appendChild(slimTitle);
     slimBar.appendChild(slimActions);
 
-    // 3. 默认模式：顶部正中央圆形悬浮抓手（16px 可见圆盘 / 28x28px 热区 + 300ms 悬停容差）
+    // 3. 默认模式：顶部正中央外置细横条悬浮抓手（悬停展开操作抽屉，带 300ms 移出容差）
     const pillZone = document.createElement('div');
     pillZone.className = 'omni-float-pill-zone';
     pillZone.title = t('pillDragTip');

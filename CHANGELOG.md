@@ -8,7 +8,8 @@
 
 ### 未发布
 
-- 将无顶栏窗口顶部悬浮条改为圆形抓手（含 28×28px 扩大点击热区与 `rimworld` 暗铁铜圈外观），并为顶部抓手抽屉与分屏右上角工具条加入约 300ms 移出延迟与无缝悬停区，横向移动鼠标不易意外收起。
+- 将分屏窗格右上角 `≡` 操作区改为四向扇形轮盘菜单（`≡` 居中，四周环布自定义 / 刷新 / 新标签页打开 / 关闭 4 个扇形按钮，带 300ms 悬停容差）；按住 `≡` 拖出圆盘外圈后才进入移窗 / 合并 / 拆出流程，避免盘内操作误触。
+- 为无顶栏窗口顶部细横条的悬停按钮栏增加约 300ms 移出延迟与透明悬停容差区，并修复双击抽屉标题栏最大化偶发闪烁失效的问题。
 - 将窗口按钮栏上的「重命名」与「独立配色」合并为单一「自定义」入口：弹窗顶部支持直接编辑窗口名称（回车或失焦保存），自定义页面同时提供「编辑 URL…」快捷入口；右键菜单保持不变。
 - 为窗口关闭按钮增加常态危险警示样式（采用主题 `--red` 色并在全部 7 套内置配色下满足 WCAG 4.5:1 对比度，悬停时进一步高亮），一眼即可与常规操作按钮区分。
 - 精简中英文工具提示、弹窗占位符与吐司文案，去除冗长描述与底层实现术语。
@@ -47,7 +48,8 @@
 
 ### Unreleased
 
-- Replaced the frameless window top bar with a round floating handle (with an expanded 28×28px hit target and a brass-rimmed `rimworld` style) and added a ~300ms hover-leave tolerance plus gapless hover zones for both the floating handle drawer and split-pane corner tools.
+- Replaced the split-pane top-right `≡` corner strip with a 4-sector radial wheel menu (`≡` in the center hub surrounded by Customize, Reload, Open in New Tab, and Close wedges with a ~300ms hover-leave tolerance); dragging from `≡` only enters the window move / merge / detach flow after leaving the disc rim.
+- Added a ~300ms hover-leave tolerance and gapless hover cushion to the frameless top bar's drawer, and fixed double-clicking the drawer title to maximize/restore cleanly without flashing.
 - Merged the window Rename and Theme buttons into a single Customize entry with inline title editing (saves on Enter/blur) and an "Edit URL..." shortcut for custom pages; the right-click context menu remains unchanged.
 - Gave the window close button a distinct danger style at rest using each theme's `--red` token (meeting WCAG 4.5:1 contrast across all 7 built-in themes, with stronger hover feedback).
 - Shortened verbose tooltips, placeholders, and toast messages across Chinese and English locales, removing implementation jargon.

@@ -103,12 +103,16 @@ const isDraggingClass = await page.locator('body').getAttribute('class');
 await page.mouse.up();
 const box1AfterDrag = await win1.boundingBox();
 
-// 双击抓手区域最大化与还原（最大化后 is-pill-inside 会下移抓手位置，需重新测量）
+// 双击抽屉标题区域最大化与还原（最大化后 is-pill-inside 会下移抓手位置，需重新悬停并测量）
 const pillAfter = await pill1.boundingBox();
-await page.mouse.dblclick(pillAfter.x + pillAfter.width / 2, pillAfter.y + pillAfter.height / 2);
+await page.mouse.move(pillAfter.x + pillAfter.width / 2, pillAfter.y + pillAfter.height / 2);
+await win1.locator('.omni-pill-drawer').waitFor({ state: 'visible', timeout: 2000 });
+await win1.locator('.omni-pill-title').dblclick();
 const maxClass = await win1.getAttribute('class');
 const pillMax = await pill1.boundingBox();
-await page.mouse.dblclick(pillMax.x + pillMax.width / 2, pillMax.y + pillMax.height / 2);
+await page.mouse.move(pillMax.x + pillMax.width / 2, pillMax.y + pillMax.height / 2);
+await win1.locator('.omni-pill-drawer').waitFor({ state: 'visible', timeout: 2000 });
+await win1.locator('.omni-pill-title').dblclick();
 const restoredClass = await win1.getAttribute('class');
 
 // 8 向缩放（SE 角 + E 边）
