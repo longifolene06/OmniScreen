@@ -15,7 +15,7 @@ const ALL_WEBUI_LOCALES = [
   'French'
 ];
 
-function loadI18n({ search = '', languages = [], language = 'en-US', injected = undefined } = {}) {
+function loadI18n({ search = '', href = '', languages = [], language = 'en-US', injected = undefined } = {}) {
   const docEl = { lang: '' };
   const doc = {
     documentElement: docEl,
@@ -24,7 +24,10 @@ function loadI18n({ search = '', languages = [], language = 'en-US', injected = 
     }
   };
   const win = {
-    location: { search }
+    location: {
+      search,
+      href: href || ('http://localhost:8767/api/v1/omniscreen/ui' + search)
+    }
   };
   if (injected !== undefined) {
     win.__OMNI_I18N__ = injected;
@@ -137,6 +140,27 @@ describe('OmniI18n tests', () => {
     const { mod: enMod } = loadI18n({ search: '?lang=en' });
     assert.equal(enMod.t('syncedPanelsToast', 3), 'Synced panel registry (3 panels)');
     assert.equal(enMod.t('nonExistentKeyForTest'), 'nonExistentKeyForTest');
+  });
+
+  it('propagates explicit ?lang= override to same-origin child URLs without touching cross-origin or explicit child lang', () => {
+    const { mod: noLang } = loadI18n({ search: '' });
+    assert.equal(noLang.explicitLang, '');
+    assert.equal(noLang.resolveChildUrl('/api/v1/rimtalk/ui'), '/api/v1/rimtalk/ui');
+
+    const { mod: zhMod } = loadI18n({ search: '?lang=zh' });
+    assert.equal(zhMod.explicitLang, 'zh');
+    assert.equal(zhMod.resolveChildUrl('/api/v1/rimtalk/ui'), '/api/v1/rimtalk/ui?lang=zh');
+    assert.equal(
+      zhMod.resolveChildUrl('/api/v1/dubs-minimap/ui?foo=1#map'),
+      '/api/v1/dubs-minimap/ui?foo=1&lang=zh#map'
+    );
+    assert.equal(
+      zhMod.resolveChildUrl('http://localhost:8767/api/v1/rimtalk/ui'),
+      'http://localhost:8767/api/v1/rimtalk/ui?lang=zh'
+    );
+    assert.equal(zhMod.resolveChildUrl('/api/v1/rimtalk/ui?lang=ja'), '/api/v1/rimtalk/ui?lang=ja');
+    assert.equal(zhMod.resolveChildUrl('https://example.com/page'), 'https://example.com/page');
+    assert.equal(zhMod.resolveChildUrl('about:blank'), 'about:blank');
   });
 
   it('keeps English and ChineseSimplified Keyed XMLs valid, identical in keys, and 1:1 with all 143 entries', () => {

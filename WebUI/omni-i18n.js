@@ -312,18 +312,56 @@
     return dash > 0 ? norm.slice(0, dash) : norm;
   }
 
-  function detectFallbackLocale() {
+  function getExplicitLangParam() {
     try {
       const q = new URLSearchParams(window.location.search).get('lang');
-      if (q) {
-        return resolveLocaleFromCode(q);
-      }
-    } catch (_) {}
+      return q ? String(q).trim() : '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  const EXPLICIT_LANG = getExplicitLangParam();
+
+  function detectFallbackLocale() {
+    if (EXPLICIT_LANG) {
+      return resolveLocaleFromCode(EXPLICIT_LANG);
+    }
     const navLang =
       (typeof navigator !== 'undefined' &&
         ((navigator.languages && navigator.languages[0]) || navigator.language)) ||
       'en';
     return String(navLang).toLowerCase().startsWith('zh') ? 'zh' : 'en';
+  }
+
+  function resolveChildUrl(rawUrl) {
+    if (!EXPLICIT_LANG || typeof rawUrl !== 'string' || !rawUrl.trim()) {
+      return rawUrl;
+    }
+    const trimmed = rawUrl.trim();
+    try {
+      const baseHref =
+        window.location && typeof window.location.href === 'string' && window.location.href
+          ? window.location.href
+          : 'http://localhost/';
+      const base = new URL(baseHref);
+      const parsed = new URL(trimmed, base);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        return rawUrl;
+      }
+      if (parsed.origin !== base.origin) {
+        return rawUrl;
+      }
+      if (parsed.searchParams.has('lang')) {
+        return rawUrl;
+      }
+      parsed.searchParams.set('lang', EXPLICIT_LANG);
+      const isAbsolute = /^(?:https?:)?\/\//i.test(trimmed);
+      return isAbsolute ? parsed.toString() : parsed.pathname + parsed.search + parsed.hash;
+    } catch (err) {
+      console.warn('[OmniScreen] resolveChildUrl failed:', rawUrl, err);
+      return rawUrl;
+    }
   }
 
   const INJECTED =
@@ -408,6 +446,8 @@
   window.OmniI18n = {
     t: t,
     locale: ACTIVE_LOCALE,
+    explicitLang: EXPLICIT_LANG,
+    resolveChildUrl: resolveChildUrl,
     isCoarsePointerDevice: isCoarsePointerDevice,
     applyStaticDomTranslations: applyStaticDomTranslations
   };

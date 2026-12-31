@@ -45,6 +45,12 @@
   const ACTIVE_LOCALE = OmniI18n.locale;
   const isCoarsePointerDevice = OmniI18n.isCoarsePointerDevice;
   const applyStaticDomTranslations = OmniI18n.applyStaticDomTranslations;
+  const resolveChildUrl =
+    typeof OmniI18n.resolveChildUrl === 'function'
+      ? OmniI18n.resolveChildUrl
+      : function (u) {
+          return u;
+        };
 
   const {
     SVG_REFRESH,
@@ -2302,7 +2308,7 @@
           }
         }
       } catch (_) {}
-      iframe.src = currentUrl;
+      iframe.src = resolveChildUrl(currentUrl);
     }
 
     const onShieldPointerDown = function () {
@@ -2379,7 +2385,7 @@
         if (nextUrl && nextUrl !== currentUrl) {
           currentUrl = nextUrl;
           paneRecord.url = nextUrl;
-          iframe.src = nextUrl;
+          iframe.src = resolveChildUrl(nextUrl);
         }
       },
       reload: reloadIframe,
@@ -2403,7 +2409,7 @@
     };
 
     panesMap.set(panelId, paneRecord);
-    iframe.src = currentUrl;
+    iframe.src = resolveChildUrl(currentUrl);
     tryAttachSameOriginFocusHook();
     return paneRecord;
   }
@@ -2511,7 +2517,7 @@
         makeWinBtn('', t('winExternalTip'), SVG_EXTERNAL, function () {
           const p = panesMap.get(singlePaneId);
           if (p && p.url) {
-            window.open(p.url, '_blank', 'noopener');
+            window.open(resolveChildUrl(p.url), '_blank', 'noopener');
           }
         })
       );
@@ -2703,7 +2709,7 @@
         tabActions.appendChild(
           makeWinBtn('', t('winExternalTip'), SVG_EXTERNAL, function () {
             const p = panesMap.get(node.activeTabId);
-            if (p && p.url) window.open(p.url, '_blank', 'noopener');
+            if (p && p.url) window.open(resolveChildUrl(p.url), '_blank', 'noopener');
           })
         );
 
@@ -2748,7 +2754,7 @@
           );
           extras.appendChild(
             makeWinBtn('is-wheel-bottom', t('winExternalTip'), SVG_EXTERNAL, function () {
-              if (onlyPane.url) window.open(onlyPane.url, '_blank', 'noopener');
+              if (onlyPane.url) window.open(resolveChildUrl(onlyPane.url), '_blank', 'noopener');
             })
           );
           extras.appendChild(
