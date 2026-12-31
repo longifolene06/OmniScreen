@@ -288,6 +288,8 @@ body.embedded-mode .standalone-only {
 | `openSharedSse(url, opts)` | `(url: string, opts?: { events?: string[], withCredentials?: boolean }) => EventSourceLike` | 复用同源 SSE 长连接；返回标准 `EventSource` 兼容对象（`addEventListener` / `removeEventListener` / `close` / `onopen` / `onmessage` / `onerror` / `readyState`，**不是** `.on()` / `.off()`） |
 | `subscribe(topic, cb)` | `(topic: string, cb: (payload, meta: { topic, ts }) => void) => () => void` | 订阅 OmniScreen 统一事件总线上的指定主题 |
 | `publish(topic, payload)` | `(topic: string, payload: any) => Promise<any>` | 向统一事件总线广播轻量 JSON 事件 |
+| `getTranslations(prefix, opts)` | `(prefix?: string, opts?: { lang?: string, force?: boolean }) => Promise<{ language, langCode, prefix, strings } \| null>` | 读取 RimWorld 原生 `Languages/<Lang>/Keyed/*.xml` 中匹配 `prefix`（默认 `"OmniUI_"`）的译文字典，按 `(prefix, lang)` 内存缓存；脱离 OmniScreen 或请求失败时静默返回 `null` |
+| `formatString(template, ...args)` | `(template: string, ...args: any[]) => string` | 同步占位符格式化辅助函数，按序替换 `{0}`、`{1}`…（未传入或 `null`/`undefined` 的槽位保留原占位符） |
 
 **典型接入片段**：
 
@@ -312,7 +314,30 @@ if (window.OmniScreen) {
 }
 ```
 
-### 4. 内置主题 ID 与动态 `ingame-live`
+### 4. RimWorld 原生 Keyed 本地化协议（`/api/v1/omniscreen/i18n`）
+
+任何 WebUI Mod 都可直接复用 RimWorld 原生 `Languages/<Language>/Keyed/*.xml` 词条，无需在 JS 中重复维护多语言表，也天然兼容社区翻译补丁包：
+
+- **HTTP 端点**：`GET /api/v1/omniscreen/i18n?prefix=<前缀，默认 OmniUI_>&lang=<可选>`
+  - **返回格式**：`{ "language": "ChineseSimplified", "langCode": "zh-CN", "prefix": "MyModUI_", "strings": { "<剥离prefix后的key>": "<译文>" } }`。
+  - **语言匹配与回退**：未传 `lang` 时读取当前游戏激活语言 `LanguageDatabase.activeLanguage`；传入 `lang`（支持 BCP-47 短码如 `en` / `zh` / `zh-TW` / `ja` / `ko` / `ru` / `fr` 或精确 RimWorld 语言目录名如 `ChineseSimplified`）时在 `LanguageDatabase.AllLoadedLanguages` 中匹配；缺失键自动回退至 `LanguageDatabase.defaultLanguage`（`English`）。
+  - **`prefix` 安全校验**：仅允许 `[A-Za-z0-9_.-]{1,64}`，非法返回 `400`。
+  - **首页零闪烁注入**：`GET /api/v1/omniscreen/ui` 托管工作台 `index.html` 时，后端自动将当前语言（支持 `?lang=` 覆盖）的 `OmniUI_` 词典以 `<script>window.__OMNI_I18N__=...;</script>` 内联注入 `<head>`（位于 `omni-i18n.js` 之前，已做防 `</script>` 转义）；`POST /api/v1/omniscreen/rescan` 时自动刷新本地化快照缓存。
+- **前端 SDK 调用示例**：
+
+```js
+const i18n = await window.OmniScreen?.getTranslations('MyModUI_');
+const t = (key, ...args) => {
+  const tpl = i18n?.strings?.[key] ?? FALLBACK_STRINGS[key] ?? key;
+  return window.OmniScreen
+    ? window.OmniScreen.formatString(tpl, ...args)
+    : tpl;
+};
+// 例：Keyed XML 中定义 <MyModUI_ColonistCount>殖民者：{0} 人</MyModUI_ColonistCount>
+label.textContent = t('ColonistCount', 8); // "殖民者：8 人"
+```
+
+### 5. 内置主题 ID 与动态 `ingame-live`
 
 - **7 套内置主题**：`rimworld`（dark，默认）、`discord`（dark）、`monolyn`（dark）、`cyberpunk`（dark）、`ratkin`（light）、`milira`（light）、`kurin`（dark）。
 - **动态主题 `ingame-live`**：Phase 3 实机采样功能启用后，OmniScreen 会从当前游戏内生效的 `Widgets.WindowBGFillColor`、`WindowBGBorderColor` 与 `TexUI.ButtonBGAtlas` 九宫格贴图动态生成 `ingame-live` 主题（自动兼容 YART / RimThemes 等游戏内皮肤 Mod）。

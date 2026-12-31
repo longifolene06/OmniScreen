@@ -24,7 +24,8 @@ namespace Omniscreen
     /// - GET  /api/v1/omniscreen/theme        返回当前激活主题
     /// - POST /api/v1/omniscreen/theme        切换并持久化激活主题
     /// - GET  /api/v1/omniscreen/adapters     返回子面板适配器 CSS 映射
-    /// - POST /api/v1/omniscreen/rescan       重新扫描声明式扩展并重采实机 UI 皮肤
+    /// - GET  /api/v1/omniscreen/i18n         返回 RimWorld 原生 Keyed 本地化词典（支持 prefix/lang）
+    /// - POST /api/v1/omniscreen/rescan       重新扫描声明式扩展、重采实机 UI 皮肤并刷新 i18n 快照
     /// - GET  /api/v1/omniscreen/assets/...   白名单静态托管其他 Mod 的 OmniScreen/ 资源
     /// - GET  /api/v1/omniscreen/texture      导出并缓存实机 UI 贴图 PNG
     /// - GET  /api/v1/omniscreen/stream|bus   统一 SSE 事件总线长连接
@@ -73,11 +74,12 @@ namespace Omniscreen
             // 1. 面板注册表 API
             router.Get("panels", HandleGetPanelsAsync);
 
-            // 2. 统一主题与适配器 API
+            // 2. 统一主题、适配器与本地化 API
             router.Get("themes", HandleGetThemesAsync);
             router.Get("theme", HandleGetActiveThemeAsync);
             router.Post("theme", HandleSetActiveThemeAsync);
             router.Get("adapters", HandleGetAdaptersAsync);
+            router.Get("i18n", HandleGetI18nAsync);
             router.Post("rescan", HandleRescanAsync);
 
             // 3. 实机贴图、Mod 图标与 Mod 资产白名单 API
@@ -110,7 +112,7 @@ namespace Omniscreen
             // 7. 兜底相对静态资源（必须最后注册，避免拦截具名 API 路由）
             router.Get("{file}", HandleGetExtensionRelativeAssetAsync);
 
-            Log.Message("[OmniScreen] 已挂载 RIMAPI v1.3.2 路由: ui, panels, themes, theme, adapters, rescan, assets, mod-icon, texture, stream/bus, bus/publish, frame, health, sdk");
+            Log.Message("[OmniScreen] 已挂载 RIMAPI v1.3.2 路由: ui, panels, themes, theme, adapters, i18n, rescan, assets, mod-icon, texture, stream/bus, bus/publish, frame, health, sdk");
         }
 
         private static async Task HandleGetPanelsAsync(RimApiContext context)
@@ -244,6 +246,29 @@ namespace Omniscreen
             }
         }
 
+        private static async Task HandleGetI18nAsync(RimApiContext context)
+        {
+            try
+            {
+                string rawPrefix = context.Request?.QueryString?["prefix"];
+                string prefix = string.IsNullOrEmpty(rawPrefix) ? I18nRegistry.DefaultPrefix : rawPrefix;
+                if (!I18nRegistry.IsValidPrefix(prefix))
+                {
+                    await SendErrorJsonAsync(context.Response, HttpStatusCode.BadRequest, "Invalid prefix parameter. Expected [A-Za-z0-9_.-]{1,64}.");
+                    return;
+                }
+
+                string lang = context.Request?.QueryString?["lang"];
+                I18nPayload payload = I18nRegistry.GetTranslations(prefix, lang);
+                context.Response.Headers.Set("Cache-Control", "no-cache");
+                await SendJsonAsync(context.Response, payload);
+            }
+            catch (Exception ex)
+            {
+                await SendErrorJsonAsync(context.Response, HttpStatusCode.InternalServerError, ex.Message);
+            }
+        }
+
         private static async Task HandleRescanAsync(RimApiContext context)
         {
             try
@@ -255,12 +280,14 @@ namespace Omniscreen
                     sampled = await MainThreadDispatcher.EnqueueAsync(delegate
                     {
                         InGameThemeSampler.SampleAndRegisterSafe();
+                        I18nRegistry.RefreshSnapshots();
                         return true;
                     }, 4000);
                 }
                 catch (Exception ex)
                 {
-                    Log.Warning($"[OmniScreen] rescan 主线程重采皮肤超时或失败: {ex.Message}");
+                    Log.Warning($"[OmniScreen] rescan 主线程重采皮肤/刷新 i18n 超时或失败: {ex.Message}");
+                    I18nRegistry.RefreshSnapshots();
                 }
 
                 await SendJsonAsync(context.Response, new
@@ -542,7 +569,67 @@ namespace Omniscreen
 
         private static async Task HandleGetUiIndexAsync(RimApiContext context)
         {
-            await ServeStaticFileAsync(context, "index.html");
+            try
+            {
+                string webUiDir = OmniscreenMod.ResolveWebUiDir();
+                if (string.IsNullOrEmpty(webUiDir) || !Directory.Exists(webUiDir))
+                {
+                    await ResponseBuilder.Error(context.Response, HttpStatusCode.NotFound, "OmniScreen WebUI directory not found.");
+                    return;
+                }
+
+                string indexPath = Path.Combine(Path.GetFullPath(webUiDir), "index.html");
+                if (!File.Exists(indexPath))
+                {
+                    await ResponseBuilder.Error(context.Response, HttpStatusCode.NotFound, "Static file not found: index.html");
+                    return;
+                }
+
+                string html = await File.ReadAllTextAsync(indexPath, Encoding.UTF8);
+                try
+                {
+                    string requestedLang = context.Request?.QueryString?["lang"];
+                    I18nPayload i18nPayload = I18nRegistry.GetTranslations(I18nRegistry.DefaultPrefix, requestedLang);
+                    string safeJson = I18nRegistry.SerializeForInlineScript(i18nPayload);
+                    string inlineTag = $"  <script>window.__OMNI_I18N__={safeJson};</script>\n";
+
+                    int headCloseIdx = html.IndexOf("</head>", StringComparison.OrdinalIgnoreCase);
+                    if (headCloseIdx >= 0)
+                    {
+                        html = html.Insert(headCloseIdx, inlineTag);
+                    }
+                    else
+                    {
+                        html = inlineTag + html;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Log.Warning($"[OmniScreen] 首页内联注入 window.__OMNI_I18N__ 失败（已回退原页面）: {ex.Message}");
+                }
+
+                byte[] content = Encoding.UTF8.GetBytes(html);
+                string etag = ComputeETag(content);
+                context.Response.Headers.Set("ETag", etag);
+                context.Response.Headers.Set("Cache-Control", "no-cache");
+
+                if (MatchesIfNoneMatch(context.Request, etag))
+                {
+                    context.Response.StatusCode = (int)HttpStatusCode.NotModified;
+                    context.Response.ContentType = "text/html; charset=utf-8";
+                    await context.Response.SendAsync(Array.Empty<byte>());
+                    return;
+                }
+
+                context.Response.StatusCode = (int)HttpStatusCode.OK;
+                context.Response.ContentType = "text/html; charset=utf-8";
+                await context.Response.SendAsync(content);
+            }
+            catch (Exception ex)
+            {
+                Log.Warning($"[OmniScreen] 读取首页 index.html 失败: {ex.Message}");
+                await ResponseBuilder.Error(context.Response, HttpStatusCode.InternalServerError, "Failed to serve static resource.");
+            }
         }
 
         private static async Task HandleGetUiSubpathAsync(RimApiContext context)

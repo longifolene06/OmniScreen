@@ -27,6 +27,7 @@ namespace Omniscreen
                 {
                     DeclarativeScanner.ScanAllRunningMods();
                     InGameThemeSampler.SampleAndRegisterSafe();
+                    I18nRegistry.RefreshSnapshots();
                 });
             }
             catch (Exception ex)

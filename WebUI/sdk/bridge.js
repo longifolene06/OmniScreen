@@ -15,6 +15,8 @@
   var SDK_STYLE_ID = 'omniscreen-sdk-theme';
   var SHELL_STYLE_ID = 'omniscreen-injected-theme';
   var WORKER_NAME = 'OmniScreenSseHub';
+  var DEFAULT_I18N_PREFIX = 'OmniUI_';
+  var VALID_I18N_PREFIX_RE = /^[A-Za-z0-9_.-]{1,64}$/;
 
   var THEME_SCHEMES = {
     rimworld: 'dark',
@@ -89,6 +91,8 @@
   var busListeners = new Map();
   var notifiedParentTopics = new Set();
   var standaloneBusSse = null;
+  var i18nCache = new Map();
+  var i18nInFlight = new Map();
 
   var sharedWorker = null;
   var sharedPort = null;
@@ -1072,6 +1076,129 @@
       });
   }
 
+  function cloneI18nResult(entry) {
+    if (!entry || typeof entry !== 'object') {
+      return null;
+    }
+    var stringsCopy = {};
+    if (entry.strings && typeof entry.strings === 'object') {
+      var keys = Object.keys(entry.strings);
+      for (var i = 0; i < keys.length; i++) {
+        stringsCopy[keys[i]] = entry.strings[keys[i]];
+      }
+    }
+    return {
+      language: String(entry.language || ''),
+      langCode: String(entry.langCode || ''),
+      prefix: String(entry.prefix || ''),
+      strings: stringsCopy
+    };
+  }
+
+  function getTranslations(prefix, opts) {
+    var rawPrefix = prefix === undefined || prefix === null || prefix === ''
+      ? DEFAULT_I18N_PREFIX
+      : String(prefix);
+    if (!VALID_I18N_PREFIX_RE.test(rawPrefix)) {
+      return Promise.resolve(null);
+    }
+
+    var normLang =
+      opts && typeof opts === 'object' && typeof opts.lang === 'string'
+        ? opts.lang.trim()
+        : '';
+    var force = Boolean(opts && typeof opts === 'object' && opts.force === true);
+    var cacheKey = rawPrefix + '\n' + normLang;
+
+    if (!force && i18nCache.has(cacheKey)) {
+      return Promise.resolve(cloneI18nResult(i18nCache.get(cacheKey)));
+    }
+
+    if (!force && i18nInFlight.has(cacheKey)) {
+      return i18nInFlight.get(cacheKey).then(function (entry) {
+        return cloneI18nResult(entry);
+      });
+    }
+
+    if (typeof window.fetch !== 'function') {
+      return Promise.resolve(null);
+    }
+
+    var query = '?prefix=' + encodeURIComponent(rawPrefix);
+    if (normLang) {
+      query += '&lang=' + encodeURIComponent(normLang);
+    }
+
+    var reqPromise;
+    try {
+      reqPromise = window
+        .fetch(apiBase + '/i18n' + query, {
+          method: 'GET',
+          credentials: 'same-origin'
+        })
+        .then(function (res) {
+          if (!res || !res.ok) {
+            return null;
+          }
+          var contentType = res.headers && res.headers.get('content-type');
+          if (contentType && contentType.toLowerCase().indexOf('json') < 0) {
+            return null;
+          }
+          return res.json();
+        })
+        .then(function (json) {
+          if (!json || typeof json !== 'object') {
+            return null;
+          }
+          var payload =
+            json.data && typeof json.data === 'object' ? json.data : json;
+          if (!payload.strings || typeof payload.strings !== 'object') {
+            return null;
+          }
+          var normalized = cloneI18nResult({
+            language: payload.language || '',
+            langCode: payload.langCode || '',
+            prefix: payload.prefix || rawPrefix,
+            strings: payload.strings
+          });
+          i18nCache.set(cacheKey, normalized);
+          return normalized;
+        })
+        .catch(function () {
+          return null;
+        })
+        .then(function (result) {
+          i18nInFlight.delete(cacheKey);
+          return result;
+        });
+    } catch (_) {
+      return Promise.resolve(null);
+    }
+
+    i18nInFlight.set(cacheKey, reqPromise);
+    return reqPromise.then(function (entry) {
+      return cloneI18nResult(entry);
+    });
+  }
+
+  function formatString(template) {
+    if (template === undefined || template === null) {
+      return '';
+    }
+    var str = String(template);
+    if (arguments.length <= 1) {
+      return str;
+    }
+    var args = Array.prototype.slice.call(arguments, 1);
+    return str.replace(/\{(\d+)\}/g, function (match, idxStr) {
+      var idx = Number(idxStr);
+      if (idx >= 0 && idx < args.length && args[idx] !== undefined && args[idx] !== null) {
+        return String(args[idx]);
+      }
+      return match;
+    });
+  }
+
   window.addEventListener('message', handleWindowMessage);
 
   window.addEventListener('pagehide', function () {
@@ -1106,6 +1233,8 @@
     openSharedSse: openSharedSse,
     subscribe: subscribe,
     publish: publish,
+    getTranslations: getTranslations,
+    formatString: formatString,
     _syncAutoButtons: syncAutoButtonMarkers
   };
 })();
