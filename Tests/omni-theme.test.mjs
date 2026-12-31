@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 
-const src = readFileSync(new URL('../../WebUI/omni-theme.js', import.meta.url), 'utf8');
+const src = readFileSync(new URL('../WebUI/omni-theme.js', import.meta.url), 'utf8');
 const win = {};
 new Function('window', src)(win);
 const Th = win.OmniTheme;
@@ -129,7 +129,7 @@ describe('OmniTheme pure utilities & theme file integrity', () => {
 
   describe('OmniScreen/themes/*.json built-in theme files', () => {
     it('contains all 7 expected built-in themes with valid tokens and order 1..7', () => {
-      const themesDir = new URL('../../OmniScreen/themes/', import.meta.url);
+      const themesDir = new URL('../OmniScreen/themes/', import.meta.url);
       const files = readdirSync(themesDir).filter((f) => f.endsWith('.json'));
       const manifests = files
         .map((f) => JSON.parse(readFileSync(new URL(f, themesDir), 'utf8')))

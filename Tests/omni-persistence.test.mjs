@@ -2,8 +2,8 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const dockSrc = readFileSync(new URL('../../WebUI/dock-tree.js', import.meta.url), 'utf8');
-const persistSrc = readFileSync(new URL('../../WebUI/omni-persistence.js', import.meta.url), 'utf8');
+const dockSrc = readFileSync(new URL('../WebUI/dock-tree.js', import.meta.url), 'utf8');
+const persistSrc = readFileSync(new URL('../WebUI/omni-persistence.js', import.meta.url), 'utf8');
 const win = {};
 new Function('window', dockSrc)(win);
 new Function('window', persistSrc)(win);

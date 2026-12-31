@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const src = readFileSync(new URL('../../WebUI/omni-i18n.js', import.meta.url), 'utf8');
+const src = readFileSync(new URL('../WebUI/omni-i18n.js', import.meta.url), 'utf8');
 
 function loadI18n({ search = '', languages = [], language = 'en-US' } = {}) {
   const win = {

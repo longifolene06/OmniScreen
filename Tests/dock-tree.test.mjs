@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const src = readFileSync(new URL('../../WebUI/dock-tree.js', import.meta.url), 'utf8');
+const src = readFileSync(new URL('../WebUI/dock-tree.js', import.meta.url), 'utf8');
 const win = {};
 new Function('window', src)(win);
 const T = win.OmniDockTree;

@@ -36,6 +36,6 @@
 ## 5. 提交前检查
 
 1. 改过的 JS 逐个跑 `node --check <文件>`。
-2. `node --test DevKit/Tests/` 必须全绿。
+2. `node --test Tests/` 必须全绿。
 3. 改过 C#：重新编译，`Assemblies/Omniscreen.dll` 一起提交。
-4. 动过窗口、拖拽、抓手相关代码，用浏览器子代理按 `DevKit/Tools/gesture-checks.md` 跑一遍。
+4. 动过窗口、拖拽、抓手相关代码，用浏览器子代理按 `Tests/gesture-checks.md` 跑一遍。
