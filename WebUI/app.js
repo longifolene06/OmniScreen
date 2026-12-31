@@ -34,17 +34,16 @@
 
   const SCHEMA_VERSION = 5;
   const DockTree = window.OmniDockTree;
-  if (!window.OmniI18n || !window.OmniIcons) {
-    console.error('[OmniScreen] 必需模块 OmniI18n 或 OmniIcons 未加载');
+  if (!window.OmniI18n || !window.OmniIcons || !window.OmniGeometry) {
+    console.error('[OmniScreen] 必需模块 OmniI18n / OmniIcons / OmniGeometry 未加载');
     return;
   }
+  const Geometry = window.OmniGeometry;
   const SAVE_DEBOUNCE_MS = 120;
   const MIN_WINDOW_WIDTH = 160;
   const MIN_WINDOW_HEIGHT = 100;
   const BASE_WINDOW_Z = 100;
 
-  const EDGE_TRIGGER_PX = 24;
-  const CORNER_TRIGGER_PX = 72;
   const PREVIEW_INSET_PX = 6;
 
   const RESIZE_DIRECTIONS = ['n', 's', 'e', 'w', 'nw', 'ne', 'sw', 'se'];
@@ -1354,107 +1353,31 @@
   function snapBoxToDevicePixels(box) {
     const dpr = window.devicePixelRatio || 1;
     const hostRect = hostEl.getBoundingClientRect();
-    const rawLeft = Number.isFinite(box.left) ? box.left : Number.isFinite(box.x) ? box.x : 24;
-    const rawTop = Number.isFinite(box.top) ? box.top : Number.isFinite(box.y) ? box.y : 20;
-    const rawW = Number.isFinite(box.width) ? box.width : 760;
-    const rawH = Number.isFinite(box.height) ? box.height : 540;
-
-    const absLeft = Math.round((hostRect.left + rawLeft) * dpr) / dpr;
-    const absTop = Math.round((hostRect.top + rawTop) * dpr) / dpr;
-    return {
-      left: absLeft - hostRect.left,
-      top: absTop - hostRect.top,
-      width: Math.max(MIN_WINDOW_WIDTH, Math.round(rawW * dpr) / dpr),
-      height: Math.max(MIN_WINDOW_HEIGHT, Math.round(rawH * dpr) / dpr)
-    };
+    return Geometry.snapBoxToDevicePixels(box, hostRect, dpr, MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT);
   }
 
   function computeDefaultFloatingBox(stepOverride) {
     const host = getHostBounds();
-    const maxFitW = Math.max(MIN_WINDOW_WIDTH, host.width - 16);
-    const maxFitH = Math.max(MIN_WINDOW_HEIGHT, host.height - 16);
-    const width = Math.min(maxFitW, Math.round(Math.max(280, Math.min(960, host.width * 0.74))));
-    const height = Math.min(maxFitH, Math.round(Math.max(220, Math.min(680, host.height * 0.76))));
     const step = typeof stepOverride === 'number' ? stepOverride : floatCascadeIndex++;
-    const offset = (step % 6) * 26;
-    const minTop = host.height - height >= 40 ? 32 : 8;
-    const baseLeft = Math.max(8, Math.round((host.width - width) * 0.5) - 24);
-    const baseTop = Math.max(minTop, Math.round((host.height - height) * 0.46) - 20);
-    const left = Math.min(Math.max(8, baseLeft + offset), Math.max(8, host.width - width - 8));
-    const top = Math.min(Math.max(minTop, baseTop + offset), Math.max(minTop, host.height - height - 8));
-    return snapBoxToDevicePixels({ left: left, top: top, width: width, height: height });
+    return snapBoxToDevicePixels(
+      Geometry.defaultFloatingBoxRaw(host, step, MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT)
+    );
   }
 
   function computeZoneRectByName(zoneName) {
     const host = getHostBounds();
-    const W = host.width;
-    const H = host.height;
-    const halfW = Math.floor(W / 2);
-    const halfH = Math.floor(H / 2);
-    switch (zoneName) {
-      case 'maximized':
-        return { name: zoneName, left: 0, top: 0, width: W, height: H };
-      case 'left':
-        return { name: zoneName, left: 0, top: 0, width: halfW, height: H };
-      case 'right':
-        return { name: zoneName, left: halfW, top: 0, width: W - halfW, height: H };
-      case 'top':
-        return { name: zoneName, left: 0, top: 0, width: W, height: halfH };
-      case 'bottom':
-        return { name: zoneName, left: 0, top: halfH, width: W, height: H - halfH };
-      case 'top-left':
-        return { name: zoneName, left: 0, top: 0, width: halfW, height: halfH };
-      case 'top-right':
-        return { name: zoneName, left: halfW, top: 0, width: W - halfW, height: halfH };
-      case 'bottom-left':
-        return { name: zoneName, left: 0, top: halfH, width: halfW, height: H - halfH };
-      case 'bottom-right':
-        return { name: zoneName, left: halfW, top: halfH, width: W - halfW, height: H - halfH };
-      default:
-        return null;
-    }
+    return Geometry.zoneRect(zoneName, host.width, host.height);
   }
 
   function resolveBigScreenSnapZone(clientX, clientY) {
     const host = getHostBounds();
-    const relX = clientX - host.left;
-    const relY = clientY - host.top;
-    const W = host.width;
-    const H = host.height;
-
-    if (relX < -32 || relX > W + 32 || relY < -40 || relY > H + 32) {
-      return null;
-    }
-
-    const nearLeft = relX <= EDGE_TRIGGER_PX;
-    const nearRight = relX >= W - EDGE_TRIGGER_PX;
-    const nearTop = relY <= EDGE_TRIGGER_PX;
-    const nearBottom = relY >= H - EDGE_TRIGGER_PX;
-
-    const inLeftCornerBand = relX <= CORNER_TRIGGER_PX;
-    const inRightCornerBand = relX >= W - CORNER_TRIGGER_PX;
-    const inTopCornerBand = relY <= CORNER_TRIGGER_PX;
-    const inBottomCornerBand = relY >= H - CORNER_TRIGGER_PX;
-
-    if ((nearLeft && inTopCornerBand) || (nearTop && inLeftCornerBand)) {
-      return computeZoneRectByName('top-left');
-    }
-    if ((nearRight && inTopCornerBand) || (nearTop && inRightCornerBand)) {
-      return computeZoneRectByName('top-right');
-    }
-    if ((nearLeft && inBottomCornerBand) || (nearBottom && inLeftCornerBand)) {
-      return computeZoneRectByName('bottom-left');
-    }
-    if ((nearRight && inBottomCornerBand) || (nearBottom && inRightCornerBand)) {
-      return computeZoneRectByName('bottom-right');
-    }
-
-    if (nearLeft) return computeZoneRectByName('left');
-    if (nearRight) return computeZoneRectByName('right');
-    if (nearTop) return computeZoneRectByName('top');
-    if (nearBottom) return computeZoneRectByName('bottom');
-
-    return null;
+    const zoneName = Geometry.resolveSnapZoneName(
+      clientX - host.left,
+      clientY - host.top,
+      host.width,
+      host.height
+    );
+    return zoneName ? computeZoneRectByName(zoneName) : null;
   }
 
   function showSnapPreview(zone, isTouchInput) {
@@ -1800,25 +1723,10 @@
 
   function computeCompositeFloatingBox(direction) {
     const host = getHostBounds();
-    const maxFitW = Math.max(MIN_WINDOW_WIDTH, host.width - 16);
-    const maxFitH = Math.max(MIN_WINDOW_HEIGHT, host.height - 16);
-    const isVert = direction === 'vertical';
-    const width = Math.min(
-      maxFitW,
-      Math.round(Math.max(420, Math.min(isVert ? 920 : 1120, host.width * (isVert ? 0.72 : 0.86))))
-    );
-    const height = Math.min(
-      maxFitH,
-      Math.round(Math.max(300, Math.min(isVert ? 740 : 680, host.height * (isVert ? 0.84 : 0.80))))
-    );
     const step = floatCascadeIndex++;
-    const offset = (step % 5) * 24;
-    const minTop = host.height - height >= 40 ? 32 : 8;
-    const baseLeft = Math.max(8, Math.round((host.width - width) * 0.5) - 12);
-    const baseTop = Math.max(minTop, Math.round((host.height - height) * 0.45) - 12);
-    const left = Math.min(Math.max(8, baseLeft + offset), Math.max(8, host.width - width - 8));
-    const top = Math.min(Math.max(minTop, baseTop + offset), Math.max(minTop, host.height - height - 8));
-    return snapBoxToDevicePixels({ left: left, top: top, width: width, height: height });
+    return snapBoxToDevicePixels(
+      Geometry.compositeFloatingBoxRaw(host, direction, step, MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT)
+    );
   }
 
   /* ==========================================================================
