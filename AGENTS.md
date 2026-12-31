@@ -19,6 +19,7 @@
 - **文件必须平铺在 `WebUI/` 根目录，不要建子目录。** 原因：首页地址是 `/api/v1/omniscreen/ui`（结尾无 `/`），`./xxx.js` 解析为 `/api/v1/omniscreen/xxx.js`，只能命中单层的 `{file}` 兜底路由；`./js/xxx.js` 会 404。要建子目录，得先在 `OmniscreenExtension.RegisterEndpoints` 里加多层路由并重新编译 DLL。
 - 文件名统一加 `omni-` 前缀，避免和 API 路由名（`panels`、`themes`、`theme`、`health`、`stream`、`bus`、`frame` 等）混淆。
 - 改了任何 WebUI 文件，`index.html` 里所有 `?v=` 一起 +1。
+- 新模块的纯逻辑部分要配 `DevKit/Tests/` 下的测试。
 
 ## 3. 代码习惯
 
@@ -45,8 +46,9 @@
 ## 5. 提交前检查
 
 1. 改过的 JS 逐个跑 `node --check <文件>`。
-2. 改过 C#：重新编译，`Assemblies/Omniscreen.dll` 一起提交。
-3. 动过窗口管理相关代码，进游戏手动过一遍：
+2. `node --test DevKit/Tests/` 必须全绿。
+3. 改过 C#：重新编译，`Assemblies/Omniscreen.dll` 一起提交。
+4. 动过窗口管理相关代码，进游戏手动过一遍：
    - [ ] 打开面板、拖动、8 向缩放
    - [ ] 拖到屏幕边缘半屏/四分屏吸附；按住 Shift 取消吸附
    - [ ] 拖到另一窗口上合并为左右/上下分屏、合并为标签页
@@ -58,7 +60,7 @@
 
 ## 6. 拆分路线（按顺序，做完一步打勾）
 
-- [ ] 给 `dock-tree.js` 写 Node 单元测试（零依赖，`node --test`）
-- [ ] 抽出 `omni-i18n.js`（词典 + `t()` + 静态 DOM 翻译）、`omni-icons.js`（SVG 常量）
-- [ ] 抽出 `omni-geometry.js`（物理像素对齐 + 吸附区域计算）
+- [x] 给 `dock-tree.js` 写 Node 单元测试（零依赖，`node --test`）
+- [x] 抽出 `omni-i18n.js`（词典 + `t()` + 静态 DOM 翻译）、`omni-icons.js`（SVG 常量）
+- [x] 抽出 `omni-geometry.js`（物理像素对齐 + 吸附区域计算）
 - [ ] 复盘：评估是否继续拆主题、持久化、手势、渲染。持久化与窗口管理器核心耦合很深，**不算低风险**，拆之前要先把共享状态收口。
