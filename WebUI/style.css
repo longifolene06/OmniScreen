@@ -2323,11 +2323,11 @@ body.show-window-titlebar .omni-float-pill-zone {
   display: none !important;
 }
 
-/* 复合分屏窗口中单个窗格右上角轮盘菜单（静息为居中 ≡ 圆钮，悬停展开 112px 四向扇形圆盘；拖出圆盘后才进入移窗/合并/拆出） */
+/* 复合分屏窗口中单个窗格右上角轮盘菜单（静息为居中 ≡ 圆钮，悬停展开 88px 四向扇形圆盘；拖出圆盘后才进入移窗/合并/拆出） */
 .omni-pane-corner-tools {
   position: absolute;
-  top: 6px;
-  right: 6px;
+  top: 8px;
+  right: 8px;
   z-index: 58;
   width: 24px;
   height: 24px;
@@ -2370,8 +2370,8 @@ body.is-dragging .omni-pane-corner-tools {
   left: var(--wheel-x, 0px);
   top: var(--wheel-y, 0px);
   z-index: 3500;
-  width: 112px;
-  height: 112px;
+  width: 88px;
+  height: 88px;
   transform: translate(-50%, -50%);
 }
 
@@ -2394,7 +2394,7 @@ body.is-dragging .omni-pane-corner-tools {
   overflow: hidden;
   background: var(--pill-drawer-bg);
   border: 1.5px solid var(--pill-drawer-border);
-  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.48);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
   transition: border-color 0.12s ease, box-shadow 0.12s ease;
 }
 
@@ -2406,7 +2406,7 @@ body.is-dragging .omni-pane-corner-tools {
 
 .omni-pane-corner-tools.is-pulling .omni-pane-corner-extras {
   border-color: var(--brand);
-  box-shadow: 0 0 0 1px var(--brand), 0 8px 26px rgba(0, 0, 0, 0.54);
+  box-shadow: 0 0 0 1px var(--brand), 0 8px 24px rgba(0, 0, 0, 0.54);
 }
 
 .omni-wheel-spokes {
@@ -2424,7 +2424,7 @@ body.is-dragging .omni-pane-corner-tools {
   opacity: 0.82;
 }
 
-/* 四向 90° 真扇形热区与图标定点（无 transform 冲突，且每个按钮 boundingBox 中心均落在扇区内而非圆心） */
+/* 四向 90° 真扇形热区与图标定点（88px 外径 / 32px 圆心，环带 28px，14px 图标居中留 7px） */
 .omni-pane-corner-extras .omni-win-btn {
   position: absolute;
   padding: 0;
@@ -2443,53 +2443,53 @@ body.is-dragging .omni-pane-corner-tools {
 .omni-pane-corner-extras .omni-win-btn.is-wheel-top {
   left: 0;
   top: 0;
-  width: 112px;
-  height: 56px;
+  width: 88px;
+  height: 44px;
   clip-path: polygon(50% 100%, 0% 0%, 100% 0%);
 }
 
 .omni-pane-corner-extras .omni-win-btn.is-wheel-top svg {
-  top: 12px;
-  left: 49px;
+  top: 7px;
+  left: 37px;
 }
 
 .omni-pane-corner-extras .omni-win-btn.is-wheel-right {
   right: 0;
   top: 0;
-  width: 56px;
-  height: 112px;
+  width: 44px;
+  height: 88px;
   clip-path: polygon(0% 50%, 100% 0%, 100% 100%);
 }
 
 .omni-pane-corner-extras .omni-win-btn.is-wheel-right svg {
-  top: 49px;
-  right: 12px;
+  top: 37px;
+  right: 7px;
 }
 
 .omni-pane-corner-extras .omni-win-btn.is-wheel-bottom {
   left: 0;
   bottom: 0;
-  width: 112px;
-  height: 56px;
+  width: 88px;
+  height: 44px;
   clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
 }
 
 .omni-pane-corner-extras .omni-win-btn.is-wheel-bottom svg {
-  bottom: 12px;
-  left: 49px;
+  bottom: 7px;
+  left: 37px;
 }
 
 .omni-pane-corner-extras .omni-win-btn.is-wheel-left {
   left: 0;
   top: 0;
-  width: 56px;
-  height: 112px;
+  width: 44px;
+  height: 88px;
   clip-path: polygon(100% 50%, 0% 100%, 0% 0%);
 }
 
 .omni-pane-corner-extras .omni-win-btn.is-wheel-left svg {
-  top: 49px;
-  left: 12px;
+  top: 37px;
+  left: 7px;
 }
 
 /* 扇形关闭键沿用各主题 --red 危险配色与 WCAG 对比度，悬停取消缩放以免撑裂接缝 */
@@ -2499,7 +2499,7 @@ body.is-dragging .omni-pane-corner-tools {
   box-shadow: none;
 }
 
-/* 中心 ≡ 手柄：静息 24x24 圆钮，展开为 36x36 圆心枢轴 */
+/* 中心 ≡ 手柄：静息 24x24 圆钮，展开为 32x32 圆心枢轴 */
 .omni-pane-drag-handle {
   cursor: grab;
   touch-action: none;
@@ -2538,8 +2538,8 @@ body.is-dragging .omni-pane-corner-tools {
 .omni-pane-corner-tools.is-hover-open .omni-pane-corner-wheel .omni-pane-drag-handle,
 .omni-pane-corner-tools.is-popover-open .omni-pane-corner-wheel .omni-pane-drag-handle,
 .omni-pane-corner-tools.is-pulling .omni-pane-corner-wheel .omni-pane-drag-handle {
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   background: var(--bg-tertiary);
   border: 1.5px solid var(--pill-drawer-border);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.32), 0 2px 10px rgba(0, 0, 0, 0.36);
@@ -2549,8 +2549,8 @@ body.is-dragging .omni-pane-corner-tools {
 .omni-pane-corner-tools.is-hover-open .omni-pane-corner-wheel .omni-pane-drag-handle svg,
 .omni-pane-corner-tools.is-popover-open .omni-pane-corner-wheel .omni-pane-drag-handle svg,
 .omni-pane-corner-tools.is-pulling .omni-pane-corner-wheel .omni-pane-drag-handle svg {
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
 }
 
 .omni-pane-corner-tools.is-pulling .omni-pane-corner-wheel .omni-pane-drag-handle {

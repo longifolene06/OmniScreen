@@ -380,6 +380,7 @@
       if (!headerEl) {
         clearPaneCornerInset(pane);
         toolsEl.style.top = '';
+        toolsEl.style.right = '';
         return;
       }
 
@@ -387,6 +388,7 @@
       if (!target || !target.insetEl) {
         clearPaneCornerInset(pane);
         toolsEl.style.top = '';
+        toolsEl.style.right = '';
         return;
       }
 
@@ -404,26 +406,40 @@
       }
       const origPadRight = parseFloat(insetEl.dataset.omniOrigPadRight) || 0;
 
-      const dragBtn = toolsEl.querySelector('.omni-pane-drag-handle');
-      const handleW = (dragBtn && dragBtn.offsetWidth) || 22;
-      const toolsH = toolsEl.offsetHeight || 22;
-      // right: 6px + (handleW + 6px border/padding) + 6px 呼吸间距
-      const reserveFromRightEdge = 6 + (handleW + 6) + 6;
+      const toolsW = toolsEl.offsetWidth || 24;
+      const toolsH = toolsEl.offsetHeight || 24;
+
+      const rowRect = target.measureRowRect();
+      let topPx = 8;
+      if (rowRect && rowRect.height > 0) {
+        const hCs = cw.getComputedStyle(headerEl);
+        const bt = rowRect.top <= 2 ? (parseFloat(hCs.borderTopWidth) || 0) : 0;
+        const bb =
+          Math.abs(rowRect.bottom - headerEl.getBoundingClientRect().bottom) <= 2
+            ? (parseFloat(hCs.borderBottomWidth) || 0)
+            : 0;
+        const innerTop = rowRect.top + bt;
+        const innerBottom = Math.max(innerTop + 1, rowRect.bottom - bb);
+        const centerY = (innerTop + innerBottom) / 2;
+        topPx = Math.max(2, Math.round(centerY - toolsH / 2));
+        toolsEl.style.top = topPx + 'px';
+      } else {
+        toolsEl.style.top = '';
+      }
+
+      // 令右、左间距与上、下间距保持四向匀称（rightPx = clamp(topPx, 6, 12)）
+      const rightPx = Math.max(6, Math.min(12, topPx));
+      toolsEl.style.right = rightPx + 'px';
+      const reserveFromRightEdge = rightPx + toolsW + rightPx;
       const insetRect = insetEl.getBoundingClientRect();
       const targetContentRight = cw.innerWidth - reserveFromRightEdge;
       const neededPadRight = Math.max(origPadRight, Math.ceil(insetRect.right - targetContentRight));
 
       insetEl.style.setProperty('--omni-corner-pad-right', neededPadRight + 'px');
       insetEl.setAttribute('data-omni-corner-inset', '1');
-
-      const rowRect = target.measureRowRect();
-      if (rowRect && rowRect.height > 0) {
-        const centerY = rowRect.top + rowRect.height / 2;
-        const topPx = Math.max(2, Math.round(centerY - toolsH / 2));
-        toolsEl.style.top = topPx + 'px';
-      }
     } catch (_) {
       toolsEl.style.top = '';
+      toolsEl.style.right = '';
     }
   }
 

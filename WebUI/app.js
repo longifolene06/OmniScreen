@@ -2715,12 +2715,12 @@
       const bodyEl = document.createElement('div');
       bodyEl.className = 'omni-pane-body';
 
-      // 复合分屏中的单标签叶节点：右上角 ≡ 静息圆钮，悬停展开 112px 四向轮盘菜单，拖出圆盘后才进入移窗/合并/拆出
+      // 复合分屏中的单标签叶节点：右上角 ≡ 静息圆钮，悬停展开 88px 四向轮盘菜单，拖出圆盘后才进入移窗/合并/拆出
       if (isComposite && !isMultiTab) {
         const onlyPid = node.tabs[0];
         const onlyPane = panesMap.get(onlyPid);
         if (onlyPane) {
-          const CORNER_WHEEL_RADIUS = 56;
+          const CORNER_WHEEL_RADIUS = 44;
           const tools = document.createElement('div');
           tools.className = 'omni-pane-corner-tools';
 
@@ -2759,18 +2759,18 @@
 
           const spokesSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
           spokesSvg.setAttribute('class', 'omni-wheel-spokes');
-          spokesSvg.setAttribute('viewBox', '0 0 112 112');
+          spokesSvg.setAttribute('viewBox', '0 0 88 88');
           spokesSvg.setAttribute('aria-hidden', 'true');
           const lineA = document.createElementNS('http://www.w3.org/2000/svg', 'line');
           lineA.setAttribute('x1', '0');
           lineA.setAttribute('y1', '0');
-          lineA.setAttribute('x2', '112');
-          lineA.setAttribute('y2', '112');
+          lineA.setAttribute('x2', '88');
+          lineA.setAttribute('y2', '88');
           const lineB = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-          lineB.setAttribute('x1', '112');
+          lineB.setAttribute('x1', '88');
           lineB.setAttribute('y1', '0');
           lineB.setAttribute('x2', '0');
-          lineB.setAttribute('y2', '112');
+          lineB.setAttribute('y2', '88');
           spokesSvg.appendChild(lineA);
           spokesSvg.appendChild(lineB);
           extras.appendChild(spokesSvg);
@@ -2807,7 +2807,7 @@
               !isCoarsePointerDevice();
             startPaneDetachDragGesture(ev, onlyPane, frame, {
               dragThresholdPx: wheelOpen ? CORNER_WHEEL_RADIUS : 6,
-              clickMaxPx: wheelOpen ? 18 : 6,
+              clickMaxPx: wheelOpen ? 16 : 6,
               getDragOrigin: function () {
                 return wheelOpen
                   ? { x: wheelCenterX, y: wheelCenterY }
