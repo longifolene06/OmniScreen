@@ -272,7 +272,7 @@ namespace Omniscreen
 
                 string connectedJson = JsonSerializer.Serialize(new
                 {
-                    version = "1.3.1",
+                    version = "1.3.2",
                     activeTheme = ThemeRegistry.GetActiveThemeId(),
                     programState = MainThreadDispatcher.GetProgramState(),
                     tick = MainThreadDispatcher.GetTick(),
