@@ -33,7 +33,7 @@
       document.documentElement.setAttribute('data-color-scheme', scheme === 'light' ? 'light' : 'dark');
     })();
   </script>
-  <link rel="stylesheet" href="./style.css?v=31" />
+  <link rel="stylesheet" href="./style.css?v=32" />
   <script>
     // 首屏零闪烁动态主题缓存注入（紧跟 style.css 之后，非默认主题刷新同样 0ms 无闪烁）
     (function () {
@@ -375,10 +375,27 @@
     </div>
   </div>
 
-  <!-- 单窗口独立配色与外观设置弹窗（由窗口顶部悬浮条/标题栏/分屏窗格 ⚙ 按钮触发） -->
-  <div id="pane-settings-popover" class="ui-settings-popover pane-settings-popover" role="dialog" aria-label="Window Appearance Settings">
+  <!-- 单窗口独立配色与外观设置弹窗（由窗口顶部抓手/标题栏/分屏窗格 ⚙ 自定义按钮触发） -->
+  <div id="pane-settings-popover" class="ui-settings-popover pane-settings-popover" role="dialog" aria-label="Window Customize">
     <div class="ui-settings-header">
-      <span id="pane-settings-title" class="pane-settings-title">窗口配色</span>
+      <span id="pane-settings-title" class="pane-settings-title">自定义</span>
+    </div>
+    <div id="pane-rename-row" class="pane-rename-row" hidden>
+      <input
+        id="input-pane-rename"
+        class="pane-rename-input"
+        type="text"
+        maxlength="48"
+        data-i18n-placeholder="paneRenamePlaceholder"
+        placeholder="窗口名称"
+      />
+      <button
+        id="btn-pane-edit-url"
+        class="omni-action-btn omni-action-btn-sm"
+        type="button"
+        data-i18n="paneEditUrlBtn"
+        hidden
+      >编辑 URL…</button>
     </div>
     <div id="pane-theme-groups" class="theme-groups" role="region" aria-label="Window Color Palettes"></div>
     <div class="ui-settings-divider"></div>
@@ -453,14 +470,14 @@
   <!-- 轻量状态提示吐司 -->
   <div id="omni-toast" class="omni-toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="./omni-i18n.js?v=31"></script>
-  <script src="./omni-icons.js?v=31"></script>
-  <script src="./omni-geometry.js?v=31"></script>
-  <script src="./omni-theme.js?v=31"></script>
-  <script src="./omni-bus.js?v=31"></script>
-  <script src="./omni-iframe-drag.js?v=31"></script>
-  <script src="./omni-persistence.js?v=31"></script>
-  <script src="./dock-tree.js?v=31"></script>
-  <script src="./app.js?v=31"></script>
+  <script src="./omni-i18n.js?v=32"></script>
+  <script src="./omni-icons.js?v=32"></script>
+  <script src="./omni-geometry.js?v=32"></script>
+  <script src="./omni-theme.js?v=32"></script>
+  <script src="./omni-bus.js?v=32"></script>
+  <script src="./omni-iframe-drag.js?v=32"></script>
+  <script src="./omni-persistence.js?v=32"></script>
+  <script src="./dock-tree.js?v=32"></script>
+  <script src="./app.js?v=32"></script>
 </body>
 </html>

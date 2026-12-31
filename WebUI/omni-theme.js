@@ -221,12 +221,17 @@
     const closeContextMenu = deps.closeContextMenu;
     const scheduleSaveWorkspace = deps.scheduleSaveWorkspace;
     const showToast = deps.showToast;
+    const renamePanel = deps.renamePanel;
+    const openEditModalForWindowId = deps.openEditModalForWindowId;
 
     const headerEl = deps.headerEl;
     const btnUiSettings = deps.btnUiSettings;
     const uiSettingsPopover = deps.uiSettingsPopover;
     const paneSettingsPopover = deps.paneSettingsPopover;
     const paneSettingsTitleEl = deps.paneSettingsTitleEl;
+    const paneRenameRowEl = deps.paneRenameRowEl;
+    const inputPaneRename = deps.inputPaneRename;
+    const btnPaneEditUrl = deps.btnPaneEditUrl;
     const paneThemeGroupsEl = deps.paneThemeGroupsEl;
     const chkPaneFollowGlobal = deps.chkPaneFollowGlobal;
     const themeGroupsEl = deps.themeGroupsEl;
@@ -717,6 +722,20 @@
         paneSettingsTitleEl.textContent = resolvePaneSettingsTargetTitle(activePaneSettingsTarget);
       }
 
+      if (paneRenameRowEl) {
+        const isSinglePane = activePaneSettingsTarget.kind === 'pane' && panes.length === 1;
+        paneRenameRowEl.hidden = !isSinglePane;
+        if (isSinglePane) {
+          const onlyPane = panes[0];
+          if (inputPaneRename && document.activeElement !== inputPaneRename) {
+            inputPaneRename.value = onlyPane.title || onlyPane.id;
+          }
+          if (btnPaneEditUrl) {
+            btnPaneEditUrl.hidden = !onlyPane.isCustom;
+          }
+        }
+      }
+
       const effectiveIds = new Set(
         panes.map(function (p) {
           return getEffectiveThemeIdForPane(p);
@@ -1093,6 +1112,50 @@
             followGlobal ? null : currentThemeId,
             false
           );
+        });
+      }
+
+      if (inputPaneRename) {
+        let skipNextBlurCommit = false;
+        const commitRename = function () {
+          if (skipNextBlurCommit) {
+            skipNextBlurCommit = false;
+            return;
+          }
+          if (!activePaneSettingsTarget || activePaneSettingsTarget.kind !== 'pane') return;
+          if (typeof renamePanel !== 'function') return;
+          const paneId = activePaneSettingsTarget.id;
+          renamePanel(paneId, inputPaneRename.value);
+          syncPaneSettingsPopoverUI();
+        };
+
+        inputPaneRename.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Enter') {
+            ev.preventDefault();
+            commitRename();
+            inputPaneRename.blur();
+          } else if (ev.key === 'Escape') {
+            skipNextBlurCommit = true;
+            if (activePaneSettingsTarget && activePaneSettingsTarget.kind === 'pane') {
+              inputPaneRename.value = resolvePaneSettingsTargetTitle(activePaneSettingsTarget);
+            }
+            inputPaneRename.blur();
+          }
+        });
+
+        inputPaneRename.addEventListener('blur', function () {
+          commitRename();
+        });
+      }
+
+      if (btnPaneEditUrl) {
+        btnPaneEditUrl.addEventListener('click', function () {
+          if (!activePaneSettingsTarget || activePaneSettingsTarget.kind !== 'pane') return;
+          const targetId = activePaneSettingsTarget.id;
+          closePaneSettingsPopover();
+          if (typeof openEditModalForWindowId === 'function') {
+            openEditModalForWindowId(targetId);
+          }
         });
       }
 

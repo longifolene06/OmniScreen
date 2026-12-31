@@ -149,6 +149,9 @@
   const uiSettingsPopover = document.getElementById('ui-settings-popover');
   const paneSettingsPopover = document.getElementById('pane-settings-popover');
   const paneSettingsTitleEl = document.getElementById('pane-settings-title');
+  const paneRenameRowEl = document.getElementById('pane-rename-row');
+  const inputPaneRename = document.getElementById('input-pane-rename');
+  const btnPaneEditUrl = document.getElementById('btn-pane-edit-url');
   const paneThemeGroupsEl = document.getElementById('pane-theme-groups');
   const chkPaneFollowGlobal = document.getElementById('chk-pane-follow-global');
   const themeGroupsEl = document.getElementById('theme-groups');
@@ -305,11 +308,16 @@
     closeContextMenu: function () { closeContextMenu(); },
     scheduleSaveWorkspace: function () { scheduleSaveWorkspace(); },
     showToast: showToast,
+    renamePanel: function (panelId, nextTitle) { renamePanel(panelId, nextTitle); },
+    openEditModalForWindowId: function (winId) { openEditModalForWindowId(winId); },
     headerEl: headerEl,
     btnUiSettings: btnUiSettings,
     uiSettingsPopover: uiSettingsPopover,
     paneSettingsPopover: paneSettingsPopover,
     paneSettingsTitleEl: paneSettingsTitleEl,
+    paneRenameRowEl: paneRenameRowEl,
+    inputPaneRename: inputPaneRename,
+    btnPaneEditUrl: btnPaneEditUrl,
     paneThemeGroupsEl: paneThemeGroupsEl,
     chkPaneFollowGlobal: chkPaneFollowGlobal,
     themeGroupsEl: themeGroupsEl,
@@ -2425,16 +2433,10 @@
         }
       });
 
-      frag.appendChild(
-        makeWinBtn('', t('ctxRename'), SVG_EDIT, function () {
-          openEditModalForWindowId(singlePaneId);
-        })
-      );
-
       const paneForBtn = panesMap.get(singlePaneId);
       const btnPaneSettings = makeWinBtn(
         'is-pane-settings' + (paneForBtn && (paneForBtn.themeOverride || paneForBtn.styleInject === false) ? ' has-override' : ''),
-        t('winSettingsTip'),
+        t('winCustomizeTip'),
         SVG_SETTINGS,
         function (btn) {
           togglePaneSettingsPopover({ kind: 'pane', id: singlePaneId }, btn);
@@ -2466,7 +2468,7 @@
       });
       const btnFrameSettings = makeWinBtn(
         'is-pane-settings' + (hasAnyCustomInFrame ? ' has-override' : ''),
-        t('winSettingsTip'),
+        t('winCustomizeTip'),
         SVG_SETTINGS,
         function (btn) {
           togglePaneSettingsPopover({ kind: 'frame', id: frame.id }, btn);
@@ -2627,7 +2629,7 @@
         const activeTabPane = panesMap.get(node.activeTabId);
         const tabSettingsBtn = makeWinBtn(
           'is-pane-settings' + (activeTabPane && (activeTabPane.themeOverride || activeTabPane.styleInject === false) ? ' has-override' : ''),
-          t('winSettingsTip'),
+          t('winCustomizeTip'),
           SVG_SETTINGS,
           function (btn) {
             togglePaneSettingsPopover({ kind: 'pane', id: node.activeTabId }, btn);
@@ -2670,7 +2672,7 @@
           extras.className = 'omni-pane-corner-extras';
           const cornerSettingsBtn = makeWinBtn(
             'is-pane-settings' + (onlyPane.themeOverride || onlyPane.styleInject === false ? ' has-override' : ''),
-            t('winSettingsTip'),
+            t('winCustomizeTip'),
             SVG_SETTINGS,
             function (btn) {
               togglePaneSettingsPopover({ kind: 'pane', id: onlyPid }, btn);
@@ -2682,11 +2684,6 @@
             makeWinBtn('', t('winReloadTip'), SVG_REFRESH, function (btn) {
               triggerSpinFeedback(btn);
               reloadPaneIframe(onlyPid);
-            })
-          );
-          extras.appendChild(
-            makeWinBtn('', t('ctxRename'), SVG_EDIT, function () {
-              openEditModalForWindowId(onlyPid);
             })
           );
           extras.appendChild(
