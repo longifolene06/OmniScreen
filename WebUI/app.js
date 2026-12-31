@@ -20,12 +20,13 @@
 
   const SCHEMA_VERSION = 5;
   const DockTree = window.OmniDockTree;
-  if (!window.OmniI18n || !window.OmniIcons || !window.OmniGeometry || !window.OmniTheme) {
-    console.error('[OmniScreen] 必需模块 OmniI18n / OmniIcons / OmniGeometry / OmniTheme 未加载');
+  if (!window.OmniI18n || !window.OmniIcons || !window.OmniGeometry || !window.OmniTheme || !window.OmniBus) {
+    console.error('[OmniScreen] 必需模块 OmniI18n / OmniIcons / OmniGeometry / OmniTheme / OmniBus 未加载');
     return;
   }
   const Geometry = window.OmniGeometry;
   const OmniTheme = window.OmniTheme;
+  const OmniBus = window.OmniBus;
   const SAVE_DEBOUNCE_MS = 120;
   const MIN_WINDOW_WIDTH = 160;
   const MIN_WINDOW_HEIGHT = 100;
@@ -76,14 +77,6 @@
   let layoutLocked = false;
   let activeProfileSlot = 0;
   let profileSlots = null;
-  let lastProgramState = 'unknown';
-  let lastSaveKey = '';
-  let busStatus = 'connecting';
-  let busWorker = null;
-  let busPort = null;
-  let busEventSource = null;
-  let busReconnectTimer = null;
-  const childBusSubs = new Map(); // winId -> Set<topic>
   let isBootstrapping = true;
   let isDormantAfterPopout = false;
   let saveTimerId = null;
@@ -307,21 +300,29 @@
     });
   }
 
-  function updateHealthIndicator(state, detail) {
-    busStatus = state;
-    if (!btnHealthStatus) return;
-    btnHealthStatus.classList.remove('is-connected', 'is-connecting', 'is-disconnected');
-    if (state === 'connected') {
-      btnHealthStatus.classList.add('is-connected');
-      btnHealthStatus.title = t('healthConnectedTip', detail || lastProgramState || 'Ready');
-    } else if (state === 'connecting') {
-      btnHealthStatus.classList.add('is-connecting');
-      btnHealthStatus.title = t('healthConnectingTip');
-    } else {
-      btnHealthStatus.classList.add('is-disconnected');
-      btnHealthStatus.title = t('healthDisconnectedTip');
+  /* ==========================================================================
+     实时事件总线与健康灯控制器（已抽至 omni-bus.js）
+     ========================================================================== */
+  const busCtrl = OmniBus.createController({
+    t: t,
+    btnHealthStatus: btnHealthStatus,
+    resolveApiBaseUrl: resolveApiBaseUrl,
+    getPanesMap: function () { return panesMap; },
+    onRemoteTheme: function (themeId) {
+      if (themeId !== themeCtrl.getCurrentThemeId()) {
+        applyTheme(themeId, false, true);
+      }
+    },
+    onSaveChanged: function () {
+      fetchRegisteredPanels(false);
+      fetchThemeRegistry();
     }
-  }
+  });
+
+  const updateHealthIndicator = busCtrl.updateHealthIndicator;
+  const connectEventBus = busCtrl.connectEventBus;
+  const disconnectEventBus = busCtrl.disconnectEventBus;
+  const probeHealthOnce = busCtrl.probeHealthOnce;
 
   /* ==========================================================================
      主题子系统控制器（已抽至 omni-theme.js）
@@ -1005,7 +1006,7 @@
       pane.cleanup();
     }
     panesMap.delete(pane.id);
-    childBusSubs.delete(pane.id);
+    busCtrl.unsubscribeChild(pane.id);
     try {
       pane.iframe.src = 'about:blank';
     } catch (_) {}
@@ -4922,7 +4923,7 @@
       applyChromeModeUI();
       applyLayoutLockUI();
       floatCascadeIndex = 0;
-      childBusSubs.clear();
+      busCtrl.clearChildSubs();
       clearAllWindows();
       try {
         window.localStorage.removeItem(STORAGE_KEY);
@@ -5424,15 +5425,7 @@
         return;
       }
       if (msg.type === 'omniscreen:bus-subscribe' && typeof msg.topic === 'string') {
-        const sender = ev.source;
-        panesMap.forEach(function (pane) {
-          if (pane && pane.iframe && pane.iframe.contentWindow === sender) {
-            if (!childBusSubs.has(pane.id)) {
-              childBusSubs.set(pane.id, new Set());
-            }
-            childBusSubs.get(pane.id).add(msg.topic);
-          }
-        });
+        busCtrl.handleChildSubscribeMessage(ev.source, msg.topic);
       }
     });
 
@@ -5578,7 +5571,7 @@
     isBootstrapping = true;
     try {
       clearAllWindows();
-      childBusSubs.clear();
+      busCtrl.clearChildSubs();
       const hasV5 = Boolean(snapshotObj && Array.isArray(snapshotObj.frames));
       const hasV4 = Boolean(snapshotObj && Array.isArray(snapshotObj.windows));
       if (!hasV5 && !hasV4) {
@@ -5686,144 +5679,6 @@
         renameProfileSlot(idx);
       });
     });
-  }
-
-  function relayBusEventToChildren(topic, payload, ts) {
-    if (!topic) return;
-    if (topic === 'omniscreen:theme' && payload && typeof payload.id === 'string') {
-      if (payload.id !== themeCtrl.getCurrentThemeId()) {
-        applyTheme(payload.id, false, true);
-      }
-      return;
-    }
-    childBusSubs.forEach(function (topicsSet, paneId) {
-      if (!topicsSet.has(topic) && !topicsSet.has('*')) return;
-      const pane = panesMap.get(paneId);
-      if (!pane || !pane.iframe || !pane.iframe.contentWindow) return;
-      try {
-        pane.iframe.contentWindow.postMessage(
-          { type: 'omniscreen:bus-event', topic: topic, payload: payload, ts: ts || Date.now() },
-          '*'
-        );
-      } catch (_) {}
-    });
-  }
-
-  function handleIncomingBusEvent(eventName, rawData) {
-    let parsed = null;
-    try {
-      parsed = typeof rawData === 'string' ? JSON.parse(rawData) : rawData;
-    } catch (_) {
-      return;
-    }
-    if (!parsed || typeof parsed !== 'object') return;
-
-    if (eventName === 'connected' || eventName === 'heartbeat') {
-      const nextState = parsed.programState || lastProgramState;
-      const saveChanged = Boolean(lastSaveKey && parsed.saveKey && parsed.saveKey !== lastSaveKey);
-      lastProgramState = nextState;
-      if (typeof parsed.saveKey === 'string') lastSaveKey = parsed.saveKey;
-      updateHealthIndicator('connected', nextState);
-      if (saveChanged) {
-        fetchRegisteredPanels(false);
-        fetchThemeRegistry();
-      }
-      return;
-    }
-
-    if (parsed.topic) {
-      relayBusEventToChildren(parsed.topic, parsed.payload, parsed.ts);
-    }
-  }
-
-  function disconnectEventBus() {
-    if (busReconnectTimer) {
-      clearTimeout(busReconnectTimer);
-      busReconnectTimer = null;
-    }
-    if (busPort) {
-      try { busPort.postMessage({ cmd: 'disconnect' }); } catch (_) {}
-      busPort = null;
-    }
-    busWorker = null;
-    if (busEventSource) {
-      try { busEventSource.close(); } catch (_) {}
-      busEventSource = null;
-    }
-  }
-
-  function connectEventBus() {
-    disconnectEventBus();
-    const streamUrl = new URL(resolveApiBaseUrl() + '/stream', window.location.origin).toString();
-    const workerPath = resolveApiBaseUrl() + '/sdk/shared-worker.js';
-    const events = ['connected', 'heartbeat', 'message'];
-
-    if (typeof window.SharedWorker === 'function') {
-      try {
-        busWorker = new SharedWorker(workerPath, { name: 'OmniScreenSseHub' });
-        busPort = busWorker.port;
-        busPort.onmessage = function (ev) {
-          const msg = ev && ev.data;
-          if (!msg || typeof msg !== 'object') return;
-          if (msg.type === 'state') {
-            if (msg.readyState === 1) {
-              updateHealthIndicator('connected', lastProgramState);
-            } else if (msg.readyState === 0) {
-              updateHealthIndicator('connecting');
-            } else if (msg.readyState === 2) {
-              updateHealthIndicator('disconnected');
-            }
-          } else if (msg.type === 'event') {
-            handleIncomingBusEvent(msg.event || 'message', msg.data);
-          }
-        };
-        busPort.start();
-        busPort.postMessage({ cmd: 'subscribe', subId: 'shell-bus', url: streamUrl, events: events });
-        return;
-      } catch (_) {
-        busPort = null;
-        busWorker = null;
-      }
-    }
-
-    if (typeof window.EventSource === 'function') {
-      try {
-        busEventSource = new EventSource(streamUrl);
-        busEventSource.onopen = function () {
-          updateHealthIndicator('connected', lastProgramState);
-        };
-        busEventSource.onerror = function () {
-          updateHealthIndicator('disconnected');
-        };
-        events.forEach(function (evName) {
-          busEventSource.addEventListener(evName, function (ev) {
-            handleIncomingBusEvent(evName, ev.data);
-          });
-        });
-      } catch (_) {
-        updateHealthIndicator('disconnected');
-      }
-    }
-  }
-
-  async function probeHealthOnce() {
-    try {
-      const resp = await fetch(resolveApiBaseUrl() + '/health', { cache: 'no-store' });
-      if (!resp.ok) throw new Error('HTTP ' + resp.status);
-      const payload = await resp.json();
-      const data = payload && payload.data ? payload.data : payload;
-      if (data && data.programState) {
-        lastProgramState = data.programState;
-      }
-      if (data && typeof data.saveKey === 'string') {
-        lastSaveKey = data.saveKey;
-      }
-      updateHealthIndicator('connected', lastProgramState);
-    } catch (_) {
-      if (busStatus !== 'connected') {
-        updateHealthIndicator('disconnected');
-      }
-    }
   }
 
   /* ==========================================================================
