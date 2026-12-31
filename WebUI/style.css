@@ -2083,9 +2083,29 @@ body.show-window-titlebar .omni-float-pill-zone {
   color: var(--text-header);
 }
 
+.omni-win-btn.is-close {
+  background-color: var(--red);
+  color: #050507;
+  transition: background-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease, transform 0.12s ease;
+}
+
 .omni-win-btn.is-close:hover {
+  background-color: color-mix(in srgb, var(--red) 84%, #ffffff);
+  color: #050507;
+  box-shadow: 0 0 0 1px var(--red), 0 0 8px color-mix(in srgb, var(--red) 58%, transparent);
+  transform: scale(1.06);
+}
+
+[data-color-scheme="light"] .omni-win-btn.is-close {
   background-color: var(--red);
   color: #ffffff;
+}
+
+[data-color-scheme="light"] .omni-win-btn.is-close:hover {
+  background-color: color-mix(in srgb, var(--red) 78%, #000000);
+  color: #ffffff;
+  box-shadow: 0 0 0 1px var(--red), 0 2px 6px color-mix(in srgb, var(--red) 45%, transparent);
+  transform: scale(1.06);
 }
 
 .omni-win-btn.is-dock-back {
