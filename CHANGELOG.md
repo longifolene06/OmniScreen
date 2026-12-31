@@ -6,10 +6,11 @@
 
 ## 中文
 
-### 未发布（Unreleased）
+### v1.4.0
 
-- 接入 RimWorld 原生 `Keyed` 本地化协议：新增 `GET /api/v1/omniscreen/i18n?prefix=...&lang=...` 端点、首页 `<head>` 零闪烁 `window.__OMNI_I18N__` 注入及 `bridge.js` `OmniScreen.getTranslations()` / `OmniScreen.formatString()` SDK。
+- 接入 RimWorld 原生 `Keyed` 本地化协议：新增 `GET /api/v1/omniscreen/i18n?prefix=...&lang=...` 端点、首页 `<head>` 零闪烁 `window.__OMNI_I18N__` 注入及 `bridge.js` `OmniScreen.getTranslations()` / `OmniScreen.formatString()` SDK（完全向后兼容未适配的旧面板）。
 - 将工作台 WebUI 全部 143 条界面文案迁入 RimWorld 原生 `Languages/*/Keyed/Omniscreen_WebUI.xml`，完整支持英文、简体中文、繁体中文、日语、韩语、俄语与法语 7 种语言并自动跟随游戏语言设置。
+- 支持将 URL 手动 `?lang=` 语言覆盖自动透传给同源子面板 `iframe` 与「在新标签页打开」入口（不干扰跨域外链与已自带 `lang` 参数的自定义页面）。
 
 ### v1.3.2
 
@@ -52,10 +53,11 @@
 
 ## English
 
-### Unreleased
+### v1.4.0
 
-- Added RimWorld native `Keyed` localization protocol: new `GET /api/v1/omniscreen/i18n?prefix=...&lang=...` endpoint, zero-flicker `window.__OMNI_I18N__` `<head>` inline injection, and `OmniScreen.getTranslations()` / `OmniScreen.formatString()` helpers in `bridge.js`.
+- Added RimWorld native `Keyed` localization protocol: new `GET /api/v1/omniscreen/i18n?prefix=...&lang=...` endpoint, zero-flicker `window.__OMNI_I18N__` `<head>` inline injection, and `OmniScreen.getTranslations()` / `OmniScreen.formatString()` helpers in `bridge.js` (100% backward compatible with unadapted panels).
 - Migrated all 143 WebUI strings into RimWorld native `Languages/*/Keyed/Omniscreen_WebUI.xml` across 7 languages (English, Simplified Chinese, Traditional Chinese, Japanese, Korean, Russian, and French), automatically following the active game language.
+- Propagated explicit `?lang=` URL overrides to same-origin child panel iframes and "Open in new tab" links without modifying cross-origin URLs or child URLs that specify their own `lang` parameter.
 
 ### v1.3.2
 

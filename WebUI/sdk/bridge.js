@@ -1,4 +1,4 @@
-// OmniScreen v1.3.2 — Drop-in Panel Bridge SDK
+// OmniScreen v1.4.0 — Drop-in Panel Bridge SDK
 // Safe in <head> or <body>; zero dependencies, zero build tools, ES2018+.
 // Usage: <script src="/api/v1/omniscreen/sdk/bridge.js"></script>
 (function () {
@@ -8,7 +8,7 @@
     return;
   }
 
-  var SDK_VERSION = '1.3.2';
+  var SDK_VERSION = '1.4.0';
   var DEFAULT_API_BASE = '/api/v1/omniscreen';
   var THEME_STORAGE_KEY = 'omniscreen_theme';
   var DEFAULT_THEME_ID = 'rimworld';
