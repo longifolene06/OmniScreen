@@ -33,7 +33,7 @@
       document.documentElement.setAttribute('data-color-scheme', scheme === 'light' ? 'light' : 'dark');
     })();
   </script>
-  <link rel="stylesheet" href="./style.css?v=33" />
+  <link rel="stylesheet" href="./style.css?v=34" />
   <script>
     // 首屏零闪烁动态主题缓存注入（紧跟 style.css 之后，非默认主题刷新同样 0ms 无闪烁）
     (function () {
@@ -65,13 +65,13 @@
         class="omni-health-btn is-connecting"
         type="button"
         data-i18n-title="healthConnectingTip"
-        title="正在连接 RIMAPI 事件总线..."
+        title="正在连接游戏..."
         aria-label="RIMAPI Status"
       >
         <span class="omni-health-led" aria-hidden="true"></span>
       </button>
 
-      <div class="omni-brand" data-i18n-title="brandTip" title="OmniScreen 多窗口拼接工作台">
+      <div class="omni-brand" data-i18n-title="brandTip" title="OmniScreen 工作台">
         <svg class="omni-brand-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <rect x="2" y="3" width="20" height="18" rx="2" stroke="currentColor" stroke-width="1.8"/>
           <line x1="2" y1="8" x2="22" y2="8" stroke="currentColor" stroke-width="1.6"/>
@@ -93,7 +93,7 @@
         class="omni-tool-icon-btn"
         type="button"
         data-i18n-title="refreshRegistryTip"
-        title="重新拉取已注册面板列表 (/api/v1/omniscreen/panels)"
+        title="刷新面板列表"
         aria-label="Refresh Panels"
       >
         <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -111,7 +111,7 @@
           class="omni-layout-icon-btn"
           type="button"
           data-i18n-title="arrangeCascadeTip"
-          title="自由层叠窗口"
+          title="层叠窗口"
           aria-label="Cascade Windows"
         >
           <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -124,7 +124,7 @@
           class="omni-layout-icon-btn"
           type="button"
           data-i18n-title="arrangeVerticalTip"
-          title="上下半屏平铺"
+          title="上下平铺"
           aria-label="Tile Vertically"
         >
           <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -137,7 +137,7 @@
           class="omni-layout-icon-btn"
           type="button"
           data-i18n-title="arrangeHorizontalTip"
-          title="左右半屏平铺"
+          title="左右平铺"
           aria-label="Tile Horizontally"
         >
           <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -149,7 +149,7 @@
           id="btn-toggle-chrome"
           class="omni-layout-icon-btn"
           type="button"
-          title="显示 / 隐藏窗口常驻顶栏"
+          title="显示窗口顶栏"
           aria-label="Toggle Window Titlebar"
         >
           <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -162,7 +162,7 @@
           class="omni-layout-icon-btn"
           type="button"
           data-i18n-title="lockLayoutOffTip"
-          title="锁定窗口布局（防止误拖或缩放）"
+          title="锁定布局"
           aria-label="Lock Window Layout"
           aria-pressed="false"
         >
@@ -177,28 +177,28 @@
         </button>
       </div>
 
-      <button id="btn-add-custom" class="omni-action-btn primary" type="button" data-i18n-title="addCustomTip" title="手动输入标题和 URL 添加自定义窗口">
+      <button id="btn-add-custom" class="omni-action-btn primary" type="button" data-i18n-title="addCustomTip" title="添加自定义页面">
         <svg class="omni-btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <path d="M8 3.2v9.6M3.2 8h9.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
         </svg>
         <span data-i18n="addCustomBtn">自定义页面</span>
       </button>
 
-      <button id="btn-reset-layout" class="omni-action-btn" type="button" data-i18n-title="resetLayoutTip" title="清除本地布局缓存并恢复默认窗口">
+      <button id="btn-reset-layout" class="omni-action-btn" type="button" data-i18n-title="resetLayoutTip" title="重置为默认布局">
         <svg class="omni-btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <path d="M2.8 5.2h10.4M5.8 5.2V3.6c0-.44.36-.8.8-.8h2.8c.44 0 .8.36.8.8v1.6M4.2 5.2l.6 7.4c.04.45.42.8.87.8h4.66c.45 0 .83-.35.87-.8l.6-7.4" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
         <span data-i18n="resetLayoutBtn">重置布局</span>
       </button>
 
-      <button id="btn-ui-settings" class="omni-action-btn" type="button" data-i18n-title="settingsBtnTip" title="切换窗口形态、配色风格与联动设置" aria-label="Settings" aria-expanded="false">
+      <button id="btn-ui-settings" class="omni-action-btn" type="button" data-i18n-title="settingsBtnTip" title="外观、配色与预设" aria-label="Settings" aria-expanded="false">
         <svg class="omni-btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M19.14 12.94c.04-.31.06-.63.06-.94 0-.31-.02-.63-.06-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
         </svg>
         <span class="omni-settings-btn-label" data-i18n="settingsBtn">设置</span>
       </button>
 
-      <button id="btn-popout-window" class="omni-action-btn" type="button" data-i18n-title="popoutBtnTip" title="弹出无地址栏/无书签栏的极简悬浮工作台小窗">
+      <button id="btn-popout-window" class="omni-action-btn" type="button" data-i18n-title="popoutBtnTip" title="在独立小窗中打开">
         <span data-i18n="popoutBtn">独立小窗 ↗</span>
       </button>
     </div>
@@ -210,7 +210,7 @@
     <div id="omni-desktop-empty" class="omni-watermark">
       <div id="omni-watermark-card" class="omni-watermark-card">
         <h3 id="omni-wm-title" class="omni-watermark-title" data-i18n="wmTitle">OmniScreen 多窗口工作台</h3>
-        <p id="omni-wm-subtitle" class="omni-watermark-subtitle" data-i18n="wmSubtitle">点击顶部或下方按钮打开纯净窗口。拖动窗口顶栏空白、正文留白或顶上悬浮条即可移动（Alt + 左键任意处可拖，按住 Shift 仅叠放不合并），拖到大屏四边可半屏吸附，拖拽四边与四角可自由缩放。</p>
+        <p id="omni-wm-subtitle" class="omni-watermark-subtitle" data-i18n="wmSubtitle">点击按钮打开面板。拖动顶部抓手或空白处移动窗口（Alt+左键任意处可拖，Shift 仅叠放不合并），拖至边缘吸附，拖拽边框缩放。</p>
         <div id="omni-wm-actions" class="omni-watermark-actions"></div>
       </div>
     </div>
@@ -272,8 +272,8 @@
         class="layout-card"
         data-chrome-option="frameless"
         data-i18n-title="chromeCardFramelessTip"
-        title="无顶栏纯净窗口（顶部悬浮抓手）"
-        aria-label="无顶栏纯净窗口（顶部悬浮抓手）"
+        title="无顶栏（顶部抓手）"
+        aria-label="无顶栏（顶部抓手）"
         aria-pressed="true"
       >
         <div class="layout-wireframe" aria-hidden="true">
@@ -294,8 +294,8 @@
         class="layout-card"
         data-chrome-option="titlebar"
         data-i18n-title="chromeCardTitlebarTip"
-        title="常驻极简窗口顶栏"
-        aria-label="常驻极简窗口顶栏"
+        title="常驻窗口顶栏"
+        aria-label="常驻窗口顶栏"
         aria-pressed="false"
       >
         <div class="layout-wireframe" aria-hidden="true">
@@ -352,9 +352,9 @@
 
     <!-- 组 3：子窗口主题同步开关 -->
     <div class="omni-settings-options">
-      <label class="omni-check-pill" data-i18n-title="syncChildThemeTip" title="切换配色时自动同步给所有支持 OmniScreen 协议的同源子窗口">
+      <label class="omni-check-pill" data-i18n-title="syncChildThemeTip" title="将全局配色同步到子面板">
         <input type="checkbox" id="chk-sync-child-theme" checked />
-        <span data-i18n="syncChildThemeLabel">联动内嵌子页面配色</span>
+        <span data-i18n="syncChildThemeLabel">同步子面板配色</span>
       </label>
     </div>
 
@@ -368,8 +368,8 @@
         <button type="button" class="omni-profile-pill" data-profile-slot="2" aria-pressed="false"></button>
       </div>
       <div class="omni-profile-io">
-        <button id="btn-export-profile" class="omni-profile-io-btn" type="button" data-i18n="exportProfileBtn" data-i18n-title="exportProfileTip" title="导出当前工作区预设为 JSON">导出</button>
-        <button id="btn-import-profile" class="omni-profile-io-btn" type="button" data-i18n="importProfileBtn" data-i18n-title="importProfileTip" title="从 JSON 文件导入工作区预设">导入</button>
+        <button id="btn-export-profile" class="omni-profile-io-btn" type="button" data-i18n="exportProfileBtn" data-i18n-title="exportProfileTip" title="导出当前预设">导出</button>
+        <button id="btn-import-profile" class="omni-profile-io-btn" type="button" data-i18n="importProfileBtn" data-i18n-title="importProfileTip" title="导入预设文件">导入</button>
         <input id="input-import-profile" type="file" accept=".json,application/json" hidden />
       </div>
     </div>
@@ -400,7 +400,7 @@
     <div id="pane-theme-groups" class="theme-groups" role="region" aria-label="Window Color Palettes"></div>
     <div class="ui-settings-divider"></div>
     <div class="omni-settings-options">
-      <label class="omni-check-pill" data-i18n-title="paneFollowGlobalTip" title="开启时跟随 OmniScreen 全局配色；取消勾选或点击上方色板可为当前窗口单独配色">
+      <label class="omni-check-pill" data-i18n-title="paneFollowGlobalTip" title="跟随全局配色，取消可单独设置">
         <input type="checkbox" id="chk-pane-follow-global" checked />
         <span data-i18n="paneFollowGlobalLabel">跟随全局</span>
       </label>
@@ -426,7 +426,7 @@
             type="text"
             maxlength="48"
             data-i18n-placeholder="customNamePlaceholder"
-            placeholder="例如：殖民地监控 / 交易面板（留空则按 URL 生成）"
+            placeholder="留空则自动生成"
           />
         </label>
         <label class="omni-field">
@@ -436,7 +436,7 @@
             type="text"
             required
             data-i18n-placeholder="customUrlPlaceholder"
-            placeholder="支持相对路径（如 /api/v1/mymod/ui）或完整 http(s):// 地址"
+            placeholder="相对路径或 http(s):// 地址"
           />
         </label>
         <p id="custom-url-error" class="omni-form-error" hidden></p>
@@ -455,7 +455,7 @@
         <h2 id="modal-reset-title" data-i18n="resetModalTitle">重置工作台布局</h2>
       </div>
       <div class="omni-modal-body">
-        <p class="omni-modal-desc" data-i18n="resetModalDesc">此操作将清除浏览器缓存的窗口位置、尺寸与手动添加的自定义页面，并恢复为默认窗口布局。</p>
+        <p class="omni-modal-desc" data-i18n="resetModalDesc">将清除当前窗口布局和自定义页面，恢复默认设置。</p>
         <div class="omni-modal-actions">
           <button id="btn-cancel-reset" class="omni-action-btn" type="button" data-i18n="cancelBtn">取消</button>
           <button id="btn-confirm-reset" class="omni-action-btn danger" type="button" data-i18n="confirmResetBtn">确认重置</button>
@@ -470,14 +470,14 @@
   <!-- 轻量状态提示吐司 -->
   <div id="omni-toast" class="omni-toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="./omni-i18n.js?v=33"></script>
-  <script src="./omni-icons.js?v=33"></script>
-  <script src="./omni-geometry.js?v=33"></script>
-  <script src="./omni-theme.js?v=33"></script>
-  <script src="./omni-bus.js?v=33"></script>
-  <script src="./omni-iframe-drag.js?v=33"></script>
-  <script src="./omni-persistence.js?v=33"></script>
-  <script src="./dock-tree.js?v=33"></script>
-  <script src="./app.js?v=33"></script>
+  <script src="./omni-i18n.js?v=34"></script>
+  <script src="./omni-icons.js?v=34"></script>
+  <script src="./omni-geometry.js?v=34"></script>
+  <script src="./omni-theme.js?v=34"></script>
+  <script src="./omni-bus.js?v=34"></script>
+  <script src="./omni-iframe-drag.js?v=34"></script>
+  <script src="./omni-persistence.js?v=34"></script>
+  <script src="./dock-tree.js?v=34"></script>
+  <script src="./app.js?v=34"></script>
 </body>
 </html>
