@@ -2339,6 +2339,12 @@ body.show-window-titlebar .omni-float-pill-zone {
   user-select: none;
 }
 
+.omni-pane-corner-tools.is-hover-open,
+.omni-pane-corner-tools.is-popover-open,
+.omni-pane-corner-tools.is-pulling {
+  z-index: 70;
+}
+
 .omni-pane-leaf:hover .omni-pane-corner-tools,
 .omni-pane-corner-tools:hover,
 .omni-pane-corner-tools.is-hover-open,
