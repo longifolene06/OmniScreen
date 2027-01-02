@@ -2832,6 +2832,15 @@ body.show-window-titlebar .omni-float-pill-zone {
   z-index: 70;
 }
 
+/* 轮盘展开时将所属窗口临时提升至顶栏 (3000) 之上、弹窗 (3800) 之下，防止贴顶窗格的圆盘上缘被顶栏裁切 */
+.omni-window:has(
+    .omni-pane-corner-tools.is-hover-open,
+    .omni-pane-corner-tools.is-popover-open,
+    .omni-pane-corner-tools.is-pulling
+  ) {
+  z-index: 3500 !important;
+}
+
 .omni-pane-leaf:hover .omni-pane-corner-tools,
 .omni-pane-corner-tools:hover,
 .omni-pane-corner-tools.is-hover-open,
