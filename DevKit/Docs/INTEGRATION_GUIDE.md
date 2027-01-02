@@ -231,7 +231,8 @@ body.embedded-mode .standalone-only {
 > **按钮材质与防反色白字约定**：
 > 1. 所有填充按钮的 `:hover` 规则**必须成对书写** `background: var(--btn-bg-hover)` 与 `color: var(--btn-text-hover, var(--btn-text))`（主按钮对应 `--btn-primary-bg-hover` + `--btn-primary-text-hover`），避免高反差/极性反色主题（如 `monolyn` 或第三方主题）在悬停时出现白底白字或黑底黑字。
 > 2. OmniScreen 内置 `bridge.js` 会自动识别使用 `var(--btn-bg)` / `var(--btn-primary-bg)` 的按钮并注入 RimWorld 45° 斜切、`ingame-live` 九宫格贴图与悬停反色守卫；你也可显式添加 `data-omni-btn="normal" | "primary" | "plain"` 精确指定或排除特定语义彩色按钮（如绿色确认/红色警告按钮）。
-> 3. **智能拖窗区域约定（可选）**：OmniScreen 外壳会自动识别子页面 `<header>` / 顶部结构栏空白区与正文非文字留白作为拖窗热区（自动保护按钮、输入框、`<canvas>`、滚动条与文本划词复制；任意处按 `Alt + 左键` 可强制拖窗）。对于特殊自定义布局，也可在任意容器上显式标注 `data-omni-drag`（允许拖窗）或 `data-omni-no-drag`（禁止触发拖窗）。
+> 3. **单色按钮图标约定**：按钮内的单色图标优先随 `currentColor` 着色（内联 SVG 或 CSS `mask-image`）；若使用外部 PNG 贴图需随深浅反色，直接读取 `--btn-text` / `--btn-text-hover` / `--btn-primary-text` 等 CSS 变量计算极性，切勿通过 JS 读取 `getComputedStyle(btn).color`（会被 `color` 过渡动画的中间帧污染，导致切主题或悬停/激活反色时图标卡黑或隐身）。
+> 4. **智能拖窗区域约定（可选）**：OmniScreen 外壳会自动识别子页面 `<header>` / 顶部结构栏空白区与正文非文字留白作为拖窗热区（自动保护按钮、输入框、`<canvas>`、滚动条与文本划词复制；任意处按 `Alt + 左键` 可强制拖窗）。对于特殊自定义布局，也可在任意容器上显式标注 `data-omni-drag`（允许拖窗）或 `data-omni-no-drag`（禁止触发拖窗）。
 
 | 分类 | CSS 变量名 | 含义说明 | 默认基准（`rimworld`） |
 | :--- | :--- | :--- | :--- |
