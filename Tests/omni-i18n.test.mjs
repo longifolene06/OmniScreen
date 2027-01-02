@@ -173,8 +173,8 @@ describe('OmniI18n tests', () => {
 
     const enKeys = Array.from(enXml.keys());
     const zhKeys = Array.from(zhXml.keys());
-    assert.equal(enKeys.length, 143, 'English XML must have 143 OmniUI_ keys');
-    assert.equal(zhKeys.length, 143, 'ChineseSimplified XML must have 143 OmniUI_ keys');
+    assert.equal(enKeys.length, 148, 'English XML must have 148 OmniUI_ keys');
+    assert.equal(zhKeys.length, 148, 'ChineseSimplified XML must have 148 OmniUI_ keys');
     assert.deepEqual(enKeys, zhKeys, 'English and ChineseSimplified XML key sets/order must match');
 
     for (const key of enKeys) {

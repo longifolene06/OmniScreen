@@ -153,7 +153,12 @@
       popupBlockedToast: '弹窗被拦截，请在浏览器中允许弹出窗口',
       dormantTitle: '已在独立小窗中打开',
       dormantSubtitle: '当前标签页已自动休眠，可直接关闭。',
-      dormantResumeBtn: '在此页恢复工作台'
+      dormantResumeBtn: '在此页恢复工作台',
+      panelsDrawerBtn: '面板',
+      panelsDrawerTip: '打开面板与自定义页面',
+      panelsDrawerTitle: '面板与自定义页面',
+      panelsDrawerCustomSection: '自定义页面',
+      groupFocusTip: '点击置顶整组窗口：'
     },
     en: {
       brandTip: 'OmniScreen Workspace',
@@ -300,7 +305,12 @@
       popupBlockedToast: 'Popup blocked — allow popups for this site',
       dormantTitle: 'Opened in Popup Window',
       dormantSubtitle: 'This tab is paused while the popup is open. You may safely close it.',
-      dormantResumeBtn: 'Resume Here'
+      dormantResumeBtn: 'Resume Here',
+      panelsDrawerBtn: 'Panels',
+      panelsDrawerTip: 'Open panels & custom pages',
+      panelsDrawerTitle: 'Panels & Custom Pages',
+      panelsDrawerCustomSection: 'Custom Pages',
+      groupFocusTip: 'Click to focus group: '
     }
   };
 

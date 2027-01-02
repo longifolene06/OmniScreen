@@ -15,8 +15,8 @@
   'use strict';
 
   const DockTree = window.OmniDockTree;
-  if (!window.OmniI18n || !window.OmniIcons || !window.OmniGeometry || !window.OmniTheme || !window.OmniBus || !window.OmniIframeDrag || !window.OmniPersistence) {
-    console.error('[OmniScreen] 必需模块未完整加载 (OmniI18n / OmniIcons / OmniGeometry / OmniTheme / OmniBus / OmniIframeDrag / OmniPersistence)');
+  if (!window.OmniI18n || !window.OmniIcons || !window.OmniGeometry || !window.OmniTheme || !window.OmniBus || !window.OmniIframeDrag || !window.OmniPersistence || !window.OmniTaskbar) {
+    console.error('[OmniScreen] 必需模块未完整加载 (OmniI18n / OmniIcons / OmniGeometry / OmniTheme / OmniBus / OmniIframeDrag / OmniPersistence / OmniTaskbar)');
     return;
   }
   const Geometry = window.OmniGeometry;
@@ -24,6 +24,7 @@
   const OmniBus = window.OmniBus;
   const IframeDrag = window.OmniIframeDrag;
   const Persistence = window.OmniPersistence;
+  const Taskbar = window.OmniTaskbar;
   const STORAGE_KEY = Persistence.STORAGE_KEY;
   const PROFILES_KEY = Persistence.PROFILES_KEY;
   const PROFILE_SLOT_COUNT = Persistence.PROFILE_SLOT_COUNT;
@@ -139,7 +140,11 @@
   const touchHoldProgressEl = document.getElementById('omni-touch-hold-progress');
   const touchHoldLabelEl = document.getElementById('omni-touch-hold-label');
 
+  const panelStripWrapEl = document.getElementById('panel-strip-wrap');
   const panelStripEl = document.getElementById('panel-strip');
+  const btnPanelsDrawer = document.getElementById('btn-panels-drawer');
+  const panelsDrawerPopover = document.getElementById('panels-drawer-popover');
+  const panelsDrawerBody = document.getElementById('panels-drawer-body');
   const btnHealthStatus = document.getElementById('btn-health-status');
   const btnRefreshRegistry = document.getElementById('btn-refresh-registry');
   const btnArrangeCascade = document.getElementById('btn-arrange-cascade');
@@ -3294,6 +3299,7 @@
           hasTitleOverride: Boolean(override && override !== defaultTitle),
           url: p.url,
           isCustom: false,
+          sourceMod: p.sourceMod || '',
           allowStyleInjection: p.allowStyleInjection !== false,
           groupId: p.groupId || '',
           groupTitle: p.groupTitle || '',
@@ -3312,6 +3318,7 @@
           hasTitleOverride: false,
           url: p.url,
           isCustom: true,
+          sourceMod: '',
           allowStyleInjection: true,
           groupId: '',
           groupTitle: '',
@@ -3509,7 +3516,7 @@
     if (!item) return;
 
     let targetChip = null;
-    const chips = panelStripEl.querySelectorAll('.omni-panel-chip');
+    const chips = panelStripEl.querySelectorAll('[data-chip-id]');
     for (let i = 0; i < chips.length; i++) {
       if (chips[i].dataset.chipId === panelId) {
         targetChip = chips[i];
@@ -3521,7 +3528,9 @@
       return;
     }
 
-    const mainBtn = targetChip.querySelector('.omni-chip-main');
+    const mainBtn = targetChip.classList.contains('omni-group-seg')
+      ? targetChip
+      : targetChip.querySelector('.omni-chip-main');
     if (!mainBtn) {
       openCustomModal(item);
       return;
@@ -4010,38 +4019,302 @@
     scheduleSaveWorkspace();
   }
 
+  function syncPanelStripScrollHints() {
+    if (!panelStripWrapEl || !panelStripEl) return;
+    const maxScroll = Math.max(0, panelStripEl.scrollWidth - panelStripEl.clientWidth);
+    const cur = panelStripEl.scrollLeft;
+    panelStripWrapEl.classList.toggle('has-scroll-left', cur > 2);
+    panelStripWrapEl.classList.toggle('has-scroll-right', maxScroll - cur > 2);
+  }
+
+  function positionPanelsDrawer() {
+    if (!panelsDrawerPopover || !btnPanelsDrawer) return;
+    const headerRect = headerEl ? headerEl.getBoundingClientRect() : null;
+    const btnRect = btnPanelsDrawer.getBoundingClientRect();
+    const top = headerRect ? Math.round(headerRect.bottom + 6) : Math.round(btnRect.bottom + 6);
+    const popW = panelsDrawerPopover.offsetWidth || 316;
+    const maxLeft = Math.max(10, window.innerWidth - popW - 10);
+    const left = Math.max(10, Math.min(Math.round(btnRect.left), maxLeft));
+    panelsDrawerPopover.style.top = top + 'px';
+    panelsDrawerPopover.style.left = left + 'px';
+    panelsDrawerPopover.style.right = 'auto';
+  }
+
+  function closePanelsDrawer() {
+    if (!panelsDrawerPopover) return;
+    panelsDrawerPopover.classList.remove('open');
+    if (btnPanelsDrawer) {
+      btnPanelsDrawer.classList.remove('is-open');
+      btnPanelsDrawer.setAttribute('aria-expanded', 'false');
+    }
+  }
+
+  function openPanelsDrawer() {
+    if (!panelsDrawerPopover) return;
+    closeContextMenu();
+    closeUiSettingsPopover();
+    closePaneSettingsPopover();
+    renderPanelsDrawer();
+    panelsDrawerPopover.classList.add('open');
+    if (btnPanelsDrawer) {
+      btnPanelsDrawer.classList.add('is-open');
+      btnPanelsDrawer.setAttribute('aria-expanded', 'true');
+    }
+    positionPanelsDrawer();
+  }
+
+  function togglePanelsDrawer() {
+    if (!panelsDrawerPopover) return;
+    if (panelsDrawerPopover.classList.contains('open')) {
+      closePanelsDrawer();
+    } else {
+      openPanelsDrawer();
+    }
+  }
+
+  function getPanelLiveState(item, topFrame) {
+    const livePane = panesMap.get(item.id);
+    const liveFrame = livePane && livePane.frameId ? framesMap.get(livePane.frameId) : null;
+    const isOpen = Boolean(livePane && liveFrame);
+    const isMinimized = Boolean(isOpen && liveFrame.minimized);
+    const isVisibleInTree = Boolean(
+      isOpen && !isMinimized && (!DockTree || DockTree.isPanelVisibleInTree(liveFrame.tree, item.id))
+    );
+    const isFocused = Boolean(isVisibleInTree && topFrame === liveFrame);
+    return {
+      isOpen: isOpen,
+      isMinimized: isMinimized,
+      isFocused: isFocused
+    };
+  }
+
+  function focusGroupItems(items) {
+    if (!Array.isArray(items) || items.length === 0) return;
+    const touchedFrames = new Set();
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      const pane = panesMap.get(it.id);
+      if (pane && pane.frameId) {
+        if (!touchedFrames.has(pane.frameId)) {
+          touchedFrames.add(pane.frameId);
+          openOrFocusPanel(it);
+        }
+      } else {
+        openOrFocusPanel(it);
+      }
+    }
+  }
+
+  function createDrawerItemEl(item, displayLabel, isStandalone, topFrame) {
+    const st = getPanelLiveState(item, topFrame);
+    const row = document.createElement('div');
+    row.className =
+      'panels-drawer-item' +
+      (isStandalone ? ' is-standalone' : '') +
+      (st.isOpen ? ' is-open' : '') +
+      (st.isFocused ? ' is-focused' : '') +
+      (st.isMinimized ? ' is-minimized' : '');
+
+    row.addEventListener('contextmenu', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      openContextMenuForItem(ev.clientX, ev.clientY, item, 'chip');
+    });
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'panels-drawer-item-main';
+    btn.title = st.isMinimized
+      ? t('chipRestoreMinimized') + item.title
+      : (st.isOpen ? t('chipFocusOpen') : t('chipOpenNew')) +
+        item.title +
+        ' (' +
+        item.url +
+        ')';
+
+    const dot = document.createElement('span');
+    dot.className = 'panels-drawer-item-dot';
+    btn.appendChild(dot);
+
+    const lbl = document.createElement('span');
+    lbl.className = 'panels-drawer-item-label';
+    lbl.textContent = displayLabel || item.title;
+    btn.appendChild(lbl);
+
+    if (item.isCustom) {
+      const badge = document.createElement('span');
+      badge.className = 'omni-chip-badge';
+      badge.textContent = t('customBadge');
+      btn.appendChild(badge);
+    }
+
+    btn.addEventListener('click', function () {
+      openOrFocusPanel(item);
+      closePanelsDrawer();
+    });
+
+    row.appendChild(btn);
+
+    if (item.isCustom) {
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'omni-chip-remove';
+      removeBtn.title = t('removeCustomTip');
+      removeBtn.setAttribute('aria-label', t('removeCustomTip'));
+      removeBtn.innerHTML = SVG_CLOSE;
+      removeBtn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        removeCustomPanelDefinition(item.id);
+      });
+      row.appendChild(removeBtn);
+    }
+
+    return row;
+  }
+
+  function renderPanelsDrawer() {
+    if (!panelsDrawerBody) return;
+    panelsDrawerBody.innerHTML = '';
+
+    const catalog = getAllCatalogPanels();
+    if (catalog.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'panels-drawer-empty';
+      empty.textContent = t('emptyPanelsHint');
+      panelsDrawerBody.appendChild(empty);
+      return;
+    }
+
+    const topFrame = getTopmostVisibleFrame();
+    const sections = Taskbar.buildDrawerSections(catalog);
+
+    sections.registered.forEach(function (entry) {
+      if (entry.kind === 'group') {
+        const groupBox = document.createElement('div');
+        groupBox.className = 'panels-drawer-group';
+
+        const head = document.createElement('div');
+        head.className = 'panels-drawer-group-head';
+        const headBtn = document.createElement('button');
+        headBtn.type = 'button';
+        headBtn.className = 'panels-drawer-group-title';
+        headBtn.textContent = entry.label;
+        headBtn.title = t('groupFocusTip') + entry.label;
+        headBtn.addEventListener('click', function () {
+          focusGroupItems(entry.items);
+          closePanelsDrawer();
+        });
+        head.appendChild(headBtn);
+        groupBox.appendChild(head);
+
+        const list = document.createElement('div');
+        list.className = 'panels-drawer-group-list';
+        entry.items.forEach(function (member) {
+          list.appendChild(createDrawerItemEl(member, member.shortTitle, false, topFrame));
+        });
+        groupBox.appendChild(list);
+        panelsDrawerBody.appendChild(groupBox);
+      } else {
+        panelsDrawerBody.appendChild(createDrawerItemEl(entry.item, entry.item.title, true, topFrame));
+      }
+    });
+
+    if (sections.custom.length > 0) {
+      const secLbl = document.createElement('div');
+      secLbl.className = 'panels-drawer-section-label';
+      secLbl.textContent = t('panelsDrawerCustomSection');
+      panelsDrawerBody.appendChild(secLbl);
+
+      sections.custom.forEach(function (item) {
+        panelsDrawerBody.appendChild(createDrawerItemEl(item, item.title, true, topFrame));
+      });
+    }
+  }
+
   function renderToolbarStrip() {
     if (!panelStripEl) return;
     panelStripEl.innerHTML = '';
 
     const catalog = getAllCatalogPanels();
-    if (catalog.length === 0) {
-      const emptyHint = document.createElement('span');
-      emptyHint.className = 'omni-strip-placeholder';
-      emptyHint.textContent = t('emptyPanelsHint');
-      panelStripEl.appendChild(emptyHint);
-      return;
-    }
-
     const topFrame = getTopmostVisibleFrame();
+    const openItems = [];
 
     catalog.forEach(function (item) {
-      const livePane = panesMap.get(item.id);
-      const liveFrame = livePane && livePane.frameId ? framesMap.get(livePane.frameId) : null;
-      const isOpen = Boolean(livePane && liveFrame);
-      const isMinimized = Boolean(isOpen && liveFrame.minimized);
-      const isVisibleInTree = Boolean(
-        isOpen && !isMinimized && (!DockTree || DockTree.isPanelVisibleInTree(liveFrame.tree, item.id))
-      );
-      const isFocused = Boolean(isVisibleInTree && topFrame === liveFrame);
+      const st = getPanelLiveState(item, topFrame);
+      if (st.isOpen) {
+        openItems.push(Object.assign({}, item, st));
+      }
+    });
 
+    const entries = Taskbar.buildTaskbarEntries(openItems);
+
+    entries.forEach(function (entry) {
+      if (entry.kind === 'group') {
+        const groupEl = document.createElement('div');
+        const anyFocused = entry.items.some(function (m) {
+          return m.isFocused;
+        });
+        groupEl.className =
+          'omni-panel-group' + (anyFocused ? ' is-group-focused' : '');
+
+        const prefixBtn = document.createElement('button');
+        prefixBtn.type = 'button';
+        prefixBtn.className = 'omni-group-prefix';
+        prefixBtn.textContent = entry.label;
+        prefixBtn.title = t('groupFocusTip') + entry.label;
+        prefixBtn.addEventListener('click', function () {
+          focusGroupItems(entry.items);
+        });
+        groupEl.appendChild(prefixBtn);
+
+        entry.items.forEach(function (member) {
+          const segBtn = document.createElement('button');
+          segBtn.type = 'button';
+          segBtn.dataset.chipId = member.id;
+          segBtn.className =
+            'omni-group-seg' +
+            (member.isOpen ? ' is-open' : '') +
+            (member.isFocused ? ' is-focused' : '') +
+            (member.isMinimized ? ' is-minimized' : '');
+          segBtn.textContent = member.shortTitle;
+          segBtn.title = member.isMinimized
+            ? t('chipRestoreMinimized') + member.title
+            : t('chipFocusOpen') + member.title + ' (' + member.url + ')';
+
+          segBtn.addEventListener('contextmenu', function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            openContextMenuForItem(ev.clientX, ev.clientY, member, 'chip');
+          });
+
+          segBtn.addEventListener('click', function () {
+            const now = performance.now();
+            if (lastChipClickId === member.id && now - lastChipClickTime < 340) {
+              lastChipClickId = null;
+              lastChipClickTime = 0;
+              startInlineChipRename(member.id);
+              return;
+            }
+            lastChipClickId = member.id;
+            lastChipClickTime = now;
+            openOrFocusPanel(member);
+          });
+
+          groupEl.appendChild(segBtn);
+        });
+
+        panelStripEl.appendChild(groupEl);
+        return;
+      }
+
+      const item = entry.item;
       const chip = document.createElement('div');
       chip.dataset.chipId = item.id;
       chip.className =
         'omni-panel-chip' +
-        (isOpen ? ' is-open' : '') +
-        (isFocused ? ' is-focused' : '') +
-        (isMinimized ? ' is-minimized' : '');
+        (item.isOpen ? ' is-open' : '') +
+        (item.isFocused ? ' is-focused' : '') +
+        (item.isMinimized ? ' is-minimized' : '');
 
       chip.addEventListener('contextmenu', function (ev) {
         ev.preventDefault();
@@ -4052,17 +4325,9 @@
       const mainBtn = document.createElement('button');
       mainBtn.type = 'button';
       mainBtn.className = 'omni-chip-main';
-      mainBtn.title = isMinimized
+      mainBtn.title = item.isMinimized
         ? t('chipRestoreMinimized') + item.title
-        : (isOpen ? t('chipFocusOpen') : t('chipOpenNew')) +
-          item.title +
-          ' (' +
-          item.url +
-          ')';
-
-      const dot = document.createElement('span');
-      dot.className = 'omni-chip-dot';
-      mainBtn.appendChild(dot);
+        : t('chipFocusOpen') + item.title + ' (' + item.url + ')';
 
       const label = document.createElement('span');
       label.className = 'omni-chip-label';
@@ -4090,23 +4355,13 @@
       });
 
       chip.appendChild(mainBtn);
-
-      if (item.isCustom) {
-        const removeBtn = document.createElement('button');
-        removeBtn.type = 'button';
-        removeBtn.className = 'omni-chip-remove';
-        removeBtn.title = t('removeCustomTip');
-        removeBtn.setAttribute('aria-label', t('removeCustomTip'));
-        removeBtn.innerHTML = SVG_CLOSE;
-        removeBtn.addEventListener('click', function (ev) {
-          ev.stopPropagation();
-          removeCustomPanelDefinition(item.id);
-        });
-        chip.appendChild(removeBtn);
-      }
-
       panelStripEl.appendChild(chip);
     });
+
+    syncPanelStripScrollHints();
+    if (panelsDrawerPopover && panelsDrawerPopover.classList.contains('open')) {
+      renderPanelsDrawer();
+    }
   }
 
   /* ==========================================================================
@@ -4162,6 +4417,7 @@
               ? raw.title.trim()
               : id,
           url: urlCheck.url,
+          sourceMod: typeof raw.sourceMod === 'string' ? raw.sourceMod.trim() : '',
           allowStyleInjection: raw.allowStyleInjection !== false,
           groupId: typeof raw.groupId === 'string' ? raw.groupId.trim() : '',
           groupTitle: typeof raw.groupTitle === 'string' ? raw.groupTitle.trim() : '',
@@ -4630,6 +4886,29 @@
       btnPopoutWindow.addEventListener('click', openStandalonePopoutWindow);
     }
 
+    if (btnPanelsDrawer) {
+      btnPanelsDrawer.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        togglePanelsDrawer();
+      });
+    }
+
+    if (panelStripEl) {
+      panelStripEl.addEventListener(
+        'wheel',
+        function (ev) {
+          if (panelStripEl.scrollWidth <= panelStripEl.clientWidth) return;
+          const delta = Math.abs(ev.deltaY) >= Math.abs(ev.deltaX) ? ev.deltaY : ev.deltaX;
+          if (!delta) return;
+          ev.preventDefault();
+          panelStripEl.scrollLeft += delta;
+          syncPanelStripScrollHints();
+        },
+        { passive: false }
+      );
+      panelStripEl.addEventListener('scroll', syncPanelStripScrollHints, { passive: true });
+    }
+
     btnRefreshRegistry.addEventListener('click', async function () {
       triggerSpinFeedback(btnRefreshRegistry);
       await triggerBackendRescanSafe();
@@ -4720,6 +4999,7 @@
     }
 
     btnAddCustom.addEventListener('click', function () {
+      closePanelsDrawer();
       openCustomModal(null);
     });
     btnCloseCustomModal.addEventListener('click', closeCustomModal);
@@ -4807,7 +5087,10 @@
       saveWorkspaceNow();
     });
 
-    btnResetLayout.addEventListener('click', openResetModal);
+    btnResetLayout.addEventListener('click', function () {
+      closeUiSettingsPopover();
+      openResetModal();
+    });
     btnCancelReset.addEventListener('click', closeResetModal);
     modalReset.addEventListener('click', function (ev) {
       if (ev.target === modalReset) {
@@ -4828,6 +5111,14 @@
           !contextMenuEl.contains(ev.target)
         ) {
           closeContextMenu();
+        }
+        if (
+          panelsDrawerPopover &&
+          panelsDrawerPopover.classList.contains('open') &&
+          !panelsDrawerPopover.contains(ev.target) &&
+          !(btnPanelsDrawer && btnPanelsDrawer.contains(ev.target))
+        ) {
+          closePanelsDrawer();
         }
         if (
           uiSettingsPopover &&
@@ -4858,6 +5149,13 @@
         closeContextMenu();
       }
       if (
+        panelsDrawerPopover &&
+        panelsDrawerPopover.classList.contains('open') &&
+        !panelsDrawerPopover.contains(ev.target)
+      ) {
+        closePanelsDrawer();
+      }
+      if (
         uiSettingsPopover &&
         uiSettingsPopover.classList.contains('open') &&
         !uiSettingsPopover.contains(ev.target)
@@ -4872,6 +5170,8 @@
           closeContextMenu();
         } else if (paneSettingsPopover && paneSettingsPopover.classList.contains('open')) {
           closePaneSettingsPopover();
+        } else if (panelsDrawerPopover && panelsDrawerPopover.classList.contains('open')) {
+          closePanelsDrawer();
         } else if (uiSettingsPopover && uiSettingsPopover.classList.contains('open')) {
           closeUiSettingsPopover();
         } else if (modalCustom && !modalCustom.hidden) {
@@ -4898,6 +5198,7 @@
     // 兜底监听：当某个尚未加载完的 iframe 获得浏览器焦点时，自动将其窗口提至顶层
     window.addEventListener('blur', function () {
       closeContextMenu();
+      closePanelsDrawer();
       closeUiSettingsPopover();
       closePaneSettingsPopover();
       const movedToOwnIframe = Boolean(document.activeElement && document.activeElement.tagName === 'IFRAME');
@@ -4935,6 +5236,10 @@
       if (uiSettingsPopover && uiSettingsPopover.classList.contains('open')) {
         positionUiSettingsPopover();
       }
+      if (panelsDrawerPopover && panelsDrawerPopover.classList.contains('open')) {
+        positionPanelsDrawer();
+      }
+      syncPanelStripScrollHints();
       handleViewportResize();
     });
 
@@ -4943,6 +5248,10 @@
         if (uiSettingsPopover && uiSettingsPopover.classList.contains('open')) {
           positionUiSettingsPopover();
         }
+        if (panelsDrawerPopover && panelsDrawerPopover.classList.contains('open')) {
+          positionPanelsDrawer();
+        }
+        syncPanelStripScrollHints();
         if (!isBootstrapping) {
           handleViewportResize();
         }

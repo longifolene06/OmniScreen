@@ -144,5 +144,10 @@
   <OmniUI_dormantTitle>已在独立小窗中打开</OmniUI_dormantTitle>
   <OmniUI_dormantSubtitle>当前标签页已自动休眠，可直接关闭。</OmniUI_dormantSubtitle>
   <OmniUI_dormantResumeBtn>在此页恢复工作台</OmniUI_dormantResumeBtn>
+  <OmniUI_panelsDrawerBtn>面板</OmniUI_panelsDrawerBtn>
+  <OmniUI_panelsDrawerTip>打开面板与自定义页面</OmniUI_panelsDrawerTip>
+  <OmniUI_panelsDrawerTitle>面板与自定义页面</OmniUI_panelsDrawerTitle>
+  <OmniUI_panelsDrawerCustomSection>自定义页面</OmniUI_panelsDrawerCustomSection>
+  <OmniUI_groupFocusTip>点击置顶整组窗口：</OmniUI_groupFocusTip>
 
 </LanguageData>

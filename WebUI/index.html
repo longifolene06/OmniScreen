@@ -33,7 +33,7 @@
       document.documentElement.setAttribute('data-color-scheme', scheme === 'light' ? 'light' : 'dark');
     })();
   </script>
-  <link rel="stylesheet" href="./style.css?v=42" />
+  <link rel="stylesheet" href="./style.css?v=43" />
   <script>
     // 首屏零闪烁动态主题缓存注入（紧跟 style.css 之后，非默认主题刷新同样 0ms 无闪烁）
     (function () {
@@ -83,22 +83,27 @@
 
       <span class="omni-divider" aria-hidden="true"></span>
 
-      <!-- 可用面板列表（兼做任务栏：点击打开、置顶或恢复最小化窗口；右键/双击重命名） -->
-      <nav id="panel-strip" class="omni-panel-strip" aria-label="Panels">
-        <span class="omni-strip-placeholder" data-i18n="loadingPanels">正在加载面板...</span>
-      </nav>
+      <!-- 已打开窗口任务栏（严格单行，同 Mod 自动合体为分段胶囊，超出支持滚轮横滚） -->
+      <div id="panel-strip-wrap" class="omni-panel-strip-wrap">
+        <nav id="panel-strip" class="omni-panel-strip" aria-label="Open Windows"></nav>
+      </div>
 
+      <!-- 面板抽屉入口（位于窗口标签右侧，收纳全部面板、自定义页面与刷新） -->
       <button
-        id="btn-refresh-registry"
-        class="omni-tool-icon-btn"
+        id="btn-panels-drawer"
+        class="omni-drawer-trigger"
         type="button"
-        data-i18n-title="refreshRegistryTip"
-        title="刷新面板列表"
-        aria-label="Refresh Panels"
+        data-i18n-title="panelsDrawerTip"
+        title="打开面板与自定义页面"
+        aria-label="Panels"
+        aria-expanded="false"
       >
-        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path d="M13.5 8a5.5 5.5 0 1 1-1.42-3.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-          <path d="M13.5 2.5v2.6h-2.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <svg class="omni-btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M8 3.2v9.6M3.2 8h9.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+        <span class="omni-drawer-trigger-label" data-i18n="panelsDrawerBtn">面板</span>
+        <svg class="omni-drawer-chevron" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+          <path d="M3 4.5l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       </button>
     </div>
@@ -176,20 +181,6 @@
           </svg>
         </button>
       </div>
-
-      <button id="btn-add-custom" class="omni-action-btn primary" type="button" data-i18n-title="addCustomTip" title="添加自定义页面">
-        <svg class="omni-btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path d="M8 3.2v9.6M3.2 8h9.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-        </svg>
-        <span data-i18n="addCustomBtn">自定义页面</span>
-      </button>
-
-      <button id="btn-reset-layout" class="omni-action-btn" type="button" data-i18n-title="resetLayoutTip" title="重置为默认布局">
-        <svg class="omni-btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path d="M2.8 5.2h10.4M5.8 5.2V3.6c0-.44.36-.8.8-.8h2.8c.44 0 .8.36.8.8v1.6M4.2 5.2l.6 7.4c.04.45.42.8.87.8h4.66c.45 0 .83-.35.87-.8l.6-7.4" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <span data-i18n="resetLayoutBtn">重置布局</span>
-      </button>
 
       <button id="btn-ui-settings" class="omni-action-btn" type="button" data-i18n-title="settingsBtnTip" title="外观、配色与预设" aria-label="Settings" aria-expanded="false">
         <svg class="omni-btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -373,6 +364,46 @@
         <input id="input-import-profile" type="file" accept=".json,application/json" hidden />
       </div>
     </div>
+
+    <div class="ui-settings-divider"></div>
+
+    <div class="ui-settings-footer">
+      <button id="btn-reset-layout" class="omni-action-btn omni-action-btn-sm ui-settings-reset-btn" type="button" data-i18n-title="resetLayoutTip" title="重置为默认布局">
+        <svg class="omni-btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M2.8 5.2h10.4M5.8 5.2V3.6c0-.44.36-.8.8-.8h2.8c.44 0 .8.36.8.8v1.6M4.2 5.2l.6 7.4c.04.45.42.8.87.8h4.66c.45 0 .83-.35.87-.8l.6-7.4" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span data-i18n="resetLayoutBtn">重置布局</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 面板与自定义页面启动器抽屉（锚定在顶栏窗口标签右侧的 + 面板按钮下方） -->
+  <div id="panels-drawer-popover" class="ui-settings-popover panels-drawer-popover" role="dialog" aria-label="Panels">
+    <div class="ui-settings-header panels-drawer-header">
+      <span data-i18n="panelsDrawerTitle">面板与自定义页面</span>
+      <div class="panels-drawer-header-actions">
+        <button
+          id="btn-refresh-registry"
+          class="omni-tool-icon-btn"
+          type="button"
+          data-i18n-title="refreshRegistryTip"
+          title="刷新面板列表"
+          aria-label="Refresh Panels"
+        >
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M13.5 8a5.5 5.5 0 1 1-1.42-3.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M13.5 2.5v2.6h-2.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button id="btn-add-custom" class="omni-action-btn omni-action-btn-sm primary" type="button" data-i18n-title="addCustomTip" title="添加自定义页面">
+          <svg class="omni-btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M8 3.2v9.6M3.2 8h9.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          <span data-i18n="addCustomBtn">自定义页面</span>
+        </button>
+      </div>
+    </div>
+    <div id="panels-drawer-body" class="panels-drawer-body"></div>
   </div>
 
   <!-- 单窗口独立配色与外观设置弹窗（由窗口顶部抓手/标题栏/分屏窗格 ⚙ 自定义按钮触发） -->
@@ -470,14 +501,15 @@
   <!-- 轻量状态提示吐司 -->
   <div id="omni-toast" class="omni-toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="./omni-i18n.js?v=42"></script>
-  <script src="./omni-icons.js?v=42"></script>
-  <script src="./omni-geometry.js?v=42"></script>
-  <script src="./omni-theme.js?v=42"></script>
-  <script src="./omni-bus.js?v=42"></script>
-  <script src="./omni-iframe-drag.js?v=42"></script>
-  <script src="./omni-persistence.js?v=42"></script>
-  <script src="./dock-tree.js?v=42"></script>
-  <script src="./app.js?v=42"></script>
+  <script src="./omni-i18n.js?v=43"></script>
+  <script src="./omni-icons.js?v=43"></script>
+  <script src="./omni-geometry.js?v=43"></script>
+  <script src="./omni-theme.js?v=43"></script>
+  <script src="./omni-bus.js?v=43"></script>
+  <script src="./omni-iframe-drag.js?v=43"></script>
+  <script src="./omni-persistence.js?v=43"></script>
+  <script src="./omni-taskbar.js?v=43"></script>
+  <script src="./dock-tree.js?v=43"></script>
+  <script src="./app.js?v=43"></script>
 </body>
 </html>

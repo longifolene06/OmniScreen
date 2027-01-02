@@ -144,5 +144,10 @@
   <OmniUI_dormantTitle>Opened in Popup Window</OmniUI_dormantTitle>
   <OmniUI_dormantSubtitle>This tab is paused while the popup is open. You may safely close it.</OmniUI_dormantSubtitle>
   <OmniUI_dormantResumeBtn>Resume Here</OmniUI_dormantResumeBtn>
+  <OmniUI_panelsDrawerBtn>Panels</OmniUI_panelsDrawerBtn>
+  <OmniUI_panelsDrawerTip>Open panels &amp; custom pages</OmniUI_panelsDrawerTip>
+  <OmniUI_panelsDrawerTitle>Panels &amp; Custom Pages</OmniUI_panelsDrawerTitle>
+  <OmniUI_panelsDrawerCustomSection>Custom Pages</OmniUI_panelsDrawerCustomSection>
+  <OmniUI_groupFocusTip>Click to focus group: </OmniUI_groupFocusTip>
 
 </LanguageData>

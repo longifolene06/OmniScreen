@@ -199,14 +199,14 @@ body.is-pointer-armed iframe {
    3. 响应式顶栏与像素级对齐规范 (全零件统一 26px 整数高度)
    ========================================================================== */
 header.omni-toolbar {
+  height: 39px;
   min-height: 39px;
-  height: auto;
-  padding: 6px 12px;
+  padding: 6px 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 6px 12px;
+  flex-wrap: nowrap;
+  gap: 8px;
   background-color: var(--bg-header);
   border-bottom: 1px solid var(--header-border-bottom);
   z-index: 3000;
@@ -217,9 +217,9 @@ header.omni-toolbar {
 .omni-toolbar-left {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 8px;
-  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  gap: 6px;
+  flex: 1 1 auto;
   min-width: 0;
   max-width: 100%;
 }
@@ -227,13 +227,11 @@ header.omni-toolbar {
 .omni-toolbar-right {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  flex-wrap: wrap;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
   gap: 6px;
   margin-left: 0;
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 100%;
+  flex: 0 0 auto;
 }
 
 .omni-brand {
@@ -318,14 +316,66 @@ header.omni-toolbar {
   flex-shrink: 0;
 }
 
-/* 顶部面板胶囊条 */
+/* 顶部已打开窗口任务栏（严格单行 + 滚轮横滚 + 两端淡出） */
+.omni-panel-strip-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.omni-panel-strip-wrap::before,
+.omni-panel-strip-wrap::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 18px;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 0.14s ease;
+}
+
+.omni-panel-strip-wrap::before {
+  left: 0;
+  background: linear-gradient(to right, var(--bg-header), transparent);
+}
+
+.omni-panel-strip-wrap::after {
+  right: 0;
+  background: linear-gradient(to left, var(--bg-header), transparent);
+}
+
+.omni-panel-strip-wrap.has-scroll-left::before {
+  opacity: 1;
+}
+
+.omni-panel-strip-wrap.has-scroll-right::after {
+  opacity: 1;
+}
+
 .omni-panel-strip {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-wrap: nowrap;
+  gap: 5px;
   min-width: 0;
   max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.omni-panel-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.omni-panel-strip:empty {
+  display: none;
 }
 
 .omni-strip-placeholder {
@@ -338,7 +388,9 @@ header.omni-toolbar {
   white-space: nowrap;
 }
 
+/* 单窗口胶囊（底边 2px 状态线替代圆点，紧凑无冗余） */
 .omni-panel-chip {
+  position: relative;
   display: inline-flex;
   align-items: center;
   height: 26px;
@@ -348,7 +400,22 @@ header.omni-toolbar {
   border: 1px solid var(--chip-border);
   color: var(--text-normal);
   flex-shrink: 0;
+  overflow: hidden;
   transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.omni-panel-chip::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 0;
+  height: 2px;
+  transform: translateX(-50%);
+  border-radius: 1px 1px 0 0;
+  background-color: transparent;
+  pointer-events: none;
+  transition: width 0.14s ease, background-color 0.14s ease, opacity 0.14s ease;
 }
 
 .omni-panel-chip:hover {
@@ -363,10 +430,22 @@ header.omni-toolbar {
   color: var(--chip-open-text);
 }
 
+.omni-panel-chip.is-open::after {
+  width: 14px;
+  background-color: var(--green);
+  opacity: 0.85;
+}
+
 .omni-panel-chip.is-focused {
   background-color: var(--chip-focus-bg);
   border-color: var(--chip-focus-border);
   color: var(--chip-focus-text);
+}
+
+.omni-panel-chip.is-focused::after {
+  width: 24px;
+  background-color: var(--dot-focus);
+  opacity: 1;
 }
 
 .omni-panel-chip.is-minimized {
@@ -376,12 +455,18 @@ header.omni-toolbar {
   color: var(--chip-min-text);
 }
 
+.omni-panel-chip.is-minimized::after {
+  width: 12px;
+  background-color: var(--yellow);
+  opacity: 0.9;
+}
+
 .omni-chip-main {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   height: 100%;
-  padding: 0 9px;
+  padding: 0 8px;
   background: transparent;
   border: 0;
   color: inherit;
@@ -393,28 +478,342 @@ header.omni-toolbar {
   white-space: nowrap;
 }
 
-.omni-chip-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background-color: var(--text-muted);
-  opacity: 0.55;
+/* 同 Mod 多窗口分段胶囊（共前缀 + 分段子按钮 + 各自底边状态线） */
+.omni-panel-group {
+  display: inline-flex;
+  align-items: stretch;
+  height: 26px;
+  min-height: 26px;
+  border-radius: var(--radius-btn);
+  background-color: var(--chip-open-bg);
+  border: 1px solid var(--chip-open-border);
+  color: var(--chip-open-text);
   flex-shrink: 0;
+  overflow: hidden;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
 }
 
-.omni-panel-chip.is-open .omni-chip-dot {
+.omni-panel-group.is-group-focused {
+  border-color: var(--chip-focus-border);
+}
+
+.omni-group-prefix {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 7px;
+  border: 0;
+  border-right: 1px solid var(--border-divider);
+  background-color: rgba(128, 128, 128, 0.08);
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.omni-group-prefix:hover {
+  background-color: var(--chip-hover-bg);
+  color: var(--text-header);
+}
+
+.omni-group-seg {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 7px;
+  border: 0;
+  background: transparent;
+  color: var(--chip-open-text);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.omni-group-seg + .omni-group-seg {
+  border-left: 1px solid var(--border-divider);
+}
+
+.omni-group-seg::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 12px;
+  height: 2px;
+  transform: translateX(-50%);
+  border-radius: 1px 1px 0 0;
   background-color: var(--green);
-  opacity: 1;
+  opacity: 0.82;
+  pointer-events: none;
+  transition: width 0.14s ease, background-color 0.14s ease, opacity 0.14s ease;
 }
 
-.omni-panel-chip.is-focused .omni-chip-dot {
+.omni-group-seg:hover {
+  background-color: var(--chip-hover-bg);
+  color: var(--text-header);
+}
+
+.omni-group-seg.is-focused {
+  background-color: var(--chip-focus-bg);
+  color: var(--chip-focus-text);
+}
+
+.omni-group-seg.is-focused::after {
+  width: 20px;
   background-color: var(--dot-focus);
   opacity: 1;
 }
 
-.omni-panel-chip.is-minimized .omni-chip-dot {
+.omni-group-seg.is-minimized {
+  background-color: var(--chip-min-bg);
+  color: var(--chip-min-text);
+}
+
+.omni-group-seg.is-minimized::after {
+  width: 10px;
+  background-color: var(--yellow);
+  opacity: 0.9;
+}
+
+/* 面板抽屉入口按钮（紧跟在窗口标签右侧） */
+.omni-drawer-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: var(--radius-btn);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-tertiary);
+  color: var(--text-normal);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.omni-drawer-trigger:hover,
+.omni-drawer-trigger.is-open {
+  background-color: var(--chip-hover-bg);
+  border-color: var(--chip-hover-border);
+  color: var(--text-header);
+}
+
+.omni-drawer-trigger .omni-btn-icon {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.omni-drawer-chevron {
+  width: 11px;
+  height: 11px;
+  opacity: 0.72;
+  flex-shrink: 0;
+  transition: transform 0.14s ease;
+}
+
+.omni-drawer-trigger.is-open .omni-drawer-chevron {
+  transform: rotate(180deg);
+}
+
+/* 面板与自定义页面启动器抽屉 */
+.panels-drawer-popover {
+  width: 316px;
+  max-width: calc(100vw - 20px);
+  padding: 10px;
+}
+
+.panels-drawer-header {
+  margin-bottom: 8px;
+}
+
+.panels-drawer-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.panels-drawer-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: min(400px, calc(100vh - 130px));
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.panels-drawer-empty {
+  padding: 14px 8px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.panels-drawer-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 7px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-divider);
+  background-color: var(--bg-tertiary);
+}
+
+.panels-drawer-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.panels-drawer-group-title {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 4px;
+  border: 0;
+  border-radius: var(--radius-btn);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.12s ease, background-color 0.12s ease;
+}
+
+.panels-drawer-group-title:hover {
+  color: var(--text-header);
+  background-color: var(--bg-hover);
+}
+
+.panels-drawer-group-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.panels-drawer-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  max-width: 100%;
+  border-radius: var(--radius-btn);
+  border: 1px solid var(--chip-border);
+  background-color: var(--chip-bg);
+  color: var(--text-normal);
+  overflow: hidden;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.panels-drawer-item.is-standalone {
+  width: 100%;
+}
+
+.panels-drawer-item:hover {
+  background-color: var(--chip-hover-bg);
+  border-color: var(--chip-hover-border);
+  color: var(--text-header);
+}
+
+.panels-drawer-item.is-open {
+  background-color: var(--chip-open-bg);
+  border-color: var(--chip-open-border);
+  color: var(--chip-open-text);
+}
+
+.panels-drawer-item.is-focused {
+  background-color: var(--chip-focus-bg);
+  border-color: var(--chip-focus-border);
+  color: var(--chip-focus-text);
+}
+
+.panels-drawer-item.is-minimized {
+  border-style: dashed;
+  background-color: var(--chip-min-bg);
+  border-color: var(--chip-min-border);
+  color: var(--chip-min-text);
+}
+
+.panels-drawer-item-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 5px 9px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.panels-drawer-item-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panels-drawer-item-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--text-muted);
+  opacity: 0.4;
+  flex-shrink: 0;
+}
+
+.panels-drawer-item.is-open .panels-drawer-item-dot {
+  background-color: var(--green);
+  opacity: 1;
+}
+
+.panels-drawer-item.is-focused .panels-drawer-item-dot {
+  background-color: var(--dot-focus);
+  opacity: 1;
+}
+
+.panels-drawer-item.is-minimized .panels-drawer-item-dot {
   background-color: var(--yellow);
   opacity: 1;
+}
+
+.panels-drawer-section-label {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-divider);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.ui-settings-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.ui-settings-reset-btn {
+  width: 100%;
+  justify-content: center;
 }
 
 .omni-chip-badge {
@@ -3018,7 +3417,8 @@ body.is-layout-locked .omni-pane-drag-handle {
     gap: 6px 10px;
   }
 
-  .omni-settings-btn-label {
+  .omni-settings-btn-label,
+  .omni-drawer-trigger-label {
     display: none;
   }
 

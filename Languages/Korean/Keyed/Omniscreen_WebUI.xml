@@ -144,5 +144,10 @@
   <OmniUI_dormantTitle>팝업 창에서 열림</OmniUI_dormantTitle>
   <OmniUI_dormantSubtitle>팝업 창이 열려 있는 동안 이 탭은 일시 중지됩니다. 닫아도 됩니다.</OmniUI_dormantSubtitle>
   <OmniUI_dormantResumeBtn>이 탭에서 계속</OmniUI_dormantResumeBtn>
+  <OmniUI_panelsDrawerBtn>패널</OmniUI_panelsDrawerBtn>
+  <OmniUI_panelsDrawerTip>패널 및 사용자 지정 페이지 열기</OmniUI_panelsDrawerTip>
+  <OmniUI_panelsDrawerTitle>패널 및 사용자 지정 페이지</OmniUI_panelsDrawerTitle>
+  <OmniUI_panelsDrawerCustomSection>사용자 지정 페이지</OmniUI_panelsDrawerCustomSection>
+  <OmniUI_groupFocusTip>클릭하여 그룹 창 앞으로 가져오기: </OmniUI_groupFocusTip>
 
 </LanguageData>

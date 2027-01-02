@@ -144,5 +144,10 @@
   <OmniUI_dormantTitle>別ウィンドウで開いています</OmniUI_dormantTitle>
   <OmniUI_dormantSubtitle>このタブは一時休止中です。このまま閉じても問題ありません。</OmniUI_dormantSubtitle>
   <OmniUI_dormantResumeBtn>このタブで再開</OmniUI_dormantResumeBtn>
+  <OmniUI_panelsDrawerBtn>パネル</OmniUI_panelsDrawerBtn>
+  <OmniUI_panelsDrawerTip>パネルとカスタムページを開く</OmniUI_panelsDrawerTip>
+  <OmniUI_panelsDrawerTitle>パネルとカスタムページ</OmniUI_panelsDrawerTitle>
+  <OmniUI_panelsDrawerCustomSection>カスタムページ</OmniUI_panelsDrawerCustomSection>
+  <OmniUI_groupFocusTip>クリックでグループを前面表示：</OmniUI_groupFocusTip>
 
 </LanguageData>

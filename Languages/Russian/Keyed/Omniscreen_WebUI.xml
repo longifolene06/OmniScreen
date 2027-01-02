@@ -144,5 +144,10 @@
   <OmniUI_dormantTitle>Открыто в отдельном окне</OmniUI_dormantTitle>
   <OmniUI_dormantSubtitle>Эта вкладка приостановлена. Её можно спокойно закрыть.</OmniUI_dormantSubtitle>
   <OmniUI_dormantResumeBtn>Возобновить здесь</OmniUI_dormantResumeBtn>
+  <OmniUI_panelsDrawerBtn>Панели</OmniUI_panelsDrawerBtn>
+  <OmniUI_panelsDrawerTip>Открыть панели и свои страницы</OmniUI_panelsDrawerTip>
+  <OmniUI_panelsDrawerTitle>Панели и свои страницы</OmniUI_panelsDrawerTitle>
+  <OmniUI_panelsDrawerCustomSection>Свои страницы</OmniUI_panelsDrawerCustomSection>
+  <OmniUI_groupFocusTip>Нажмите, чтобы показать группу: </OmniUI_groupFocusTip>
 
 </LanguageData>

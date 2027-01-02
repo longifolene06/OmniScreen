@@ -144,5 +144,10 @@
   <OmniUI_dormantTitle>Ouvert dans une fenêtre dédiée</OmniUI_dormantTitle>
   <OmniUI_dormantSubtitle>Cet onglet est en veille. Vous pouvez le fermer sans risque.</OmniUI_dormantSubtitle>
   <OmniUI_dormantResumeBtn>Reprendre ici</OmniUI_dormantResumeBtn>
+  <OmniUI_panelsDrawerBtn>Panneaux</OmniUI_panelsDrawerBtn>
+  <OmniUI_panelsDrawerTip>Ouvrir les panneaux et pages personnalisées</OmniUI_panelsDrawerTip>
+  <OmniUI_panelsDrawerTitle>Panneaux et pages personnalisées</OmniUI_panelsDrawerTitle>
+  <OmniUI_panelsDrawerCustomSection>Pages personnalisées</OmniUI_panelsDrawerCustomSection>
+  <OmniUI_groupFocusTip>Cliquer pour afficher le groupe : </OmniUI_groupFocusTip>
 
 </LanguageData>
