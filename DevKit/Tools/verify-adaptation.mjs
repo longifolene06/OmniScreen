@@ -671,6 +671,39 @@ function runGate1(modRoot) {
     }
   }
 
+  // Standalone runnability checks for C# IRimApiExtension mods declaring panels
+  if (ctx.extensionIds.size > 0 && ctx.panels.length > 0) {
+    const hasStandaloneUiRoute = Array.from(ctx.csGetRoutes).some((ep) =>
+      /\/(?:ui|index\.html|asset\/\{[^}]+\}|ui\/\{[^}]+\})$/i.test(ep)
+    );
+    if (hasStandaloneUiRoute) {
+      record('Gate1', 'PASS', 'STANDALONE_UI_ROUTE', 'IRimApiExtension exposes a standalone UI/asset route for use without OmniScreen');
+    } else {
+      record(
+        'Gate1',
+        'WARN',
+        'STANDALONE_UI_ROUTE',
+        'No standalone /ui route detected on IRimApiExtension; panel may 404 when OmniScreen is uninstalled',
+        'Mount GET /api/v1/<ext>/ui (and static assets) on your own IRimApiExtension so the panel works without OmniScreen.'
+      );
+    }
+
+    const allCsJoined = csFiles.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+    const hasSettingsEntry = /\bDoSettingsWindowContents\b/.test(allCsJoined);
+    const hasOpenUrlOrGuide = /\bApplication\.OpenURL\b|\bOpenUrlInBrowser\b|\bsystemCopyBuffer\b/.test(allCsJoined);
+    if (hasSettingsEntry && hasOpenUrlOrGuide) {
+      record('Gate1', 'PASS', 'STANDALONE_SETTINGS_GUIDE', 'C# ModSettings provides standalone browser open/copy connection entry');
+    } else {
+      record(
+        'Gate1',
+        'WARN',
+        'STANDALONE_SETTINGS_GUIDE',
+        'Missing standalone connection guide (OpenURL / copy URL) in ModSettings for users without OmniScreen',
+        'Add a dual-state connection guide in DoSettingsWindowContents: show local/LAN URL + Open/Copy buttons when OmniScreen is inactive, and collapse to a short notice + "Open OmniScreen Settings" button when Longifolene.Omniscreen is active.'
+      );
+    }
+  }
+
   if (csUsingBuilderSuccess.length > 0) {
     record(
       'Gate1',

@@ -35,7 +35,7 @@
 1. 单向协议：禁止硬编码其他第三方 Mod 的 packageId、localStorage 键名或私有 JS 全局函数名。
 2. 零硬依赖：禁止在 .csproj 引用 Omniscreen.dll（C# 调用仅限运行时反射）；About.xml 禁止将 Longifolene.Omniscreen 设为强依赖（modDependencies），仅可选加 loadAfter。
 3. 媒体规范：禁止在 JSON / SSE 文本中嵌入大体积 Base64 图片（data:image/...）。
-4. 独立降级与零破坏：脱离 OmniScreen 或独立浏览器打开时零报错；不破坏现有功能、路由与已有 panels.json 条目（增量追加）。
+4. 独立运行与零破坏：脱离 OmniScreen 独立运行时必须可正常打开且零报错——带 C# 扩展的面板/伴生 Mod 须自带独立首页路由（如 `/api/v1/<ext>/ui`）并在游戏内 Mod 设置页提供双态连接指南（无 OmniScreen 时展示本机/局域网地址与打开按钮；检测到 OmniScreen 启用时隐藏冗长指南，仅留提示与「前往 OmniScreen 设置」按钮）；不破坏现有功能、路由与已有 `panels.json` 条目（增量追加）。
 5. Fail-Loud 诊断：禁止空 catch 吞掉 HTTP 4xx/5xx，禁止用总线心跳覆盖 HTTP 失败提示；关键字段缺失（undefined）时在 console.warn 输出实际键名并给出可见提示。
 6. 渲染保真与媒体全分支审计：移植游戏内 C# 窗口时以最终渲染代码（DoWindowContents / *Renderer 实际传给 GUI.color / Widgets.Label / GUI.DrawTexture / PortraitsCache.Get 的值）为准，勿盲信数据类同名字段；**必须追完每一处图片/贴图/肖像加载器（本地磁盘图、Unity Textures 路径、远程 http(s):// 预览图、小人肖像）的所有分支，严禁把非空 texPath/imageUrl/portrait 静默过滤为空（例如用 `!StartsWith("http")` 丢弃远程安利横幅）**；按钮 `:hover` 必须成对使用 `var(--btn-bg-hover)` 与 `var(--btn-text-hover, var(--btn-text))`（主按钮对应 `--btn-primary-bg-hover` / `--btn-primary-text-hover`）以兼容反色主题；复杂多子视图窗口先做完核心主视图并确认无误后再增量扩展。
 7. 脱离游戏内窗口保活：玩家使用 OmniScreen 副屏时通常会**隐藏/关闭游戏内原窗口**！必须排查目标 Mod 是否把数据生成、定时推进或缓存刷新绑定在 `Window.DoWindowContents` 或 `Find.WindowStack.IsOpen<T>()` 门控上；若是，必须通过副屏活跃租约（WebUI Lease / `GameComponentTick` 或按需刷新）保证**游戏内窗口隐藏后副屏依然持续更新**，并在阶段 4 汇报中明确确认这一点。
@@ -43,7 +43,7 @@
 二、渐进式按需阅读（确认分支后，只读本次用得到的 `<DevKit>/Docs/INTEGRATION_GUIDE.md` 章节）
 - 涉及任何声明式配置（panels.json、零 C# 静态面板 panels/<id>/、themes/<id>.json、adapters/<panelId>.css、assets/）→ 必读 `Tier L0`
 - 涉及 WebUI 前端（路径 1 方式 A / 路径 2 / 路径 3 前端：bridge.js 精确返回形状、.embedded-mode、34 个标准 CSS 语义令牌、最小化降频、共享信道与原生 Keyed 本地化）→ 必读 `Tier L1`（**多语言提示**：新写或改造 WebUI 面板时，优先将文案放入目标 Mod 原生 `Languages/<Lang>/Keyed/*.xml` 并通过 `OmniScreen.getTranslations('<MyPrefix>_')` + `OmniScreen.formatString(...)` 读取，无需在 JS 中重复手写多语言词典，天然兼容社区汉化/外语补丁包）
-- 仅路径 3（需写 C# IRimApiExtension 或软反射 EventBus：RimWorld 1.7 / RIMAPI 2.0 必读红线、RimApiContext、SendRawJson）→ 必读 `Tier L2`
+- 仅路径 3（需写 C# IRimApiExtension 或软反射 EventBus：RimWorld 1.7 / RIMAPI 2.0 必读红线、RimApiContext、SendRawJson、独立路由与双态 Mod 设置页连接指南）→ 必读 `Tier L2` + `独立运行与游戏内连接指南规范`
 - 涉及肖像、立绘、贴图或动态帧 → 必读 `媒体与图片传输规范`
 - 需查完整接口清单或兼容别名时，按需查阅 `<DevKit>/Docs/API_CONTRACT_AND_ROADMAP.md`
 

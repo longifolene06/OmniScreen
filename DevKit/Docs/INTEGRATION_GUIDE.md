@@ -12,7 +12,7 @@
 | :--- | :--- | :--- |
 | 注册面板、提取主题包、写第三方旧面板 CSS 补丁、托管零 C# 静态面板 | **Tier L0**（含目录与 `panels.json` / `themes/` / `adapters/` / `assets/`） | Tier L2 |
 | 给已有或新建 WebUI 接入主题联动、内嵌去外框、32 令牌、`bridge.js`、最小化降频 | **Tier L0 + Tier L1** | Tier L2 |
-| 写 C# `IRimApiExtension`（RimWorld 1.7 / RIMAPI 2.0）或软反射调用 `Omniscreen.EventBus` | **Tier L0 + Tier L1 + Tier L2**（重点看 2.5 节 1.7 红线） | — |
+| 写 C# `IRimApiExtension`（RimWorld 1.7 / RIMAPI 2.0）或软反射调用 `Omniscreen.EventBus` | **Tier L0 + Tier L1 + Tier L2 + 独立运行与游戏内连接指南**（重点看 2.5 节 1.7 红线） | — |
 | 展示小人肖像、立绘、游戏内贴图或动态帧快照 | **媒体与图片传输规范**（文末） | — |
 
 ---
@@ -451,6 +451,70 @@ namespace MyMod
 ```
 
 > **命名大小写提醒**：展示名用 `OmniScreen`，但 C# 命名空间与程序集历史冻结为 `Omniscreen`（如 `Omniscreen.PanelRegistry.Register`、`packageId = Longifolene.Omniscreen`），反射字符串**严格区分大小写**。
+
+---
+
+## 独立运行与游戏内连接指南规范（Standalone Access & ModSettings Guide）
+
+所有接入 OmniScreen 的伴生/面板 Mod 都承诺**可脱离 OmniScreen 独立运行**（无硬依赖）。因此，只要你的 Mod 包含自己的 WebUI 面板与 C# `IRimApiExtension`，**必须同时满足以下 3 条要求**：
+
+1. **自有独立 HTTP 入口路由（严禁只依赖 `/api/v1/omniscreen/assets/...`）**
+   - 必须在自己的 `IRimApiExtension` 中挂载直观的独立首页路由（推荐 `GET /api/v1/<ext>/ui` 及对应静态资源路由，如 `/api/v1/<ext>/ui/{file}` 或 `/api/v1/<ext>/asset/{file}`）。
+   - 若用户卸载了 OmniScreen，`/api/v1/omniscreen/*` 会全部 404；只有自带 `/api/v1/<ext>/ui` 才能保证独立浏览器正常打开。
+   - 前端引入 `<script src="/api/v1/omniscreen/sdk/bridge.js"></script>` 404 时须静默降级，且本地化保留自有兜底词典或独立 `/api/v1/<ext>/i18n` 端点。
+
+2. **游戏内 Mod 设置页双态连接指南（`DoSettingsWindowContents`）**
+   - **状态 A — 未启用 OmniScreen（独立运行模式）**：必须像 `OmniScreen - RimTalk` 一样，在 Mod 设置页提供完整、开箱即用的连接指南，包括：
+     - 当前 RIMAPI 服务端口（动态读取 RIMAPI 设置，缺省 `8767`）与本机访问地址 `http://localhost:<port>/api/v1/<ext>/ui`；
+     - **「打开本地网页」**（`Application.OpenURL`）与 **「复制地址」**（`GUIUtility.systemCopyBuffer`）按钮；
+     - **局域网 / 手机平板访问地址**（`http://<lan-ip>:<port>/api/v1/<ext>/ui`）及「前往 RIMAPI 设置开启 `0.0.0.0` 局域网监听」快捷按钮/提示。
+   - **状态 B — 已启用 OmniScreen（工作台模式）**：为避免与 OmniScreen 设置页重复造成冗余，**自动隐藏上述冗长的独立连接指南**，改为仅展示：
+     - 一行简明提示（如：`已接入 OmniScreen 工作台，可直接通过 OmniScreen 统一打开与管理。`）；
+     - 一个 **「前往 OmniScreen 设置」** 按钮（零硬依赖跳转 OmniScreen 的 `Dialog_ModSettings`）；
+     - （可选）保留一个紧凑的次级按钮/折叠链接用于独立打开单面板。
+
+3. **零硬依赖检测与跳转 OmniScreen 设置参考代码（可直接复制粘贴）**
+
+```csharp
+using System;
+using System.Linq;
+using UnityEngine;
+using Verse;
+
+public static class OmniScreenSettingsHelper
+{
+    public const string OmniScreenPackageId = "Longifolene.Omniscreen";
+
+    public static bool IsOmniScreenActive()
+    {
+        return ModLister.GetActiveModWithIdentifier(OmniScreenPackageId, true) != null;
+    }
+
+    public static bool TryOpenOmniScreenSettings()
+    {
+        Mod omniMod = LoadedModManager.ModHandles.FirstOrDefault(m =>
+            string.Equals(m?.Content?.PackageId, OmniScreenPackageId, StringComparison.OrdinalIgnoreCase));
+        if (omniMod == null) return false;
+        Find.WindowStack.Add(new Dialog_ModSettings(omniMod));
+        return true;
+    }
+}
+
+// 在 Mod.DoSettingsWindowContents(Rect inRect) 中：
+if (OmniScreenSettingsHelper.IsOmniScreenActive())
+{
+    listing.Label("MyMod_Settings_ManagedByOmniScreen".Translate());
+    if (listing.ButtonText("MyMod_Settings_OpenOmniScreenSettings".Translate()))
+    {
+        OmniScreenSettingsHelper.TryOpenOmniScreenSettings();
+    }
+}
+else
+{
+    // 独立模式：展示本机地址 + 打开/复制按钮 + 局域网地址 + RIMAPI 局域网监听引导
+    DrawStandaloneConnectionGuide(listing);
+}
+```
 
 ---
 
