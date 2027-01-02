@@ -88,7 +88,7 @@
   <OmniUI_winRestoreTip>Restore</OmniUI_winRestoreTip>
   <OmniUI_winCloseTip>Close</OmniUI_winCloseTip>
   <OmniUI_wmTitle>OmniScreen Workspace</OmniUI_wmTitle>
-  <OmniUI_wmSubtitle>Click a button to open a panel. Drag the top handle or blank area to move (Alt+drag anywhere, hold Shift to float without docking), snap to screen edges, or drag borders to resize.</OmniUI_wmSubtitle>
+  <OmniUI_wmSubtitle>Click a button to open a panel. Drag the top handle or blank area to move (Alt+drag anywhere, hold any key to float without docking), snap to screen edges, or drag borders to resize.</OmniUI_wmSubtitle>
   <OmniUI_wmSubtitleTouch>Tap a button to open a panel. Drag the titlebar to move, snap to edges or dock onto other windows (hold still to cancel), and drag corners to resize.</OmniUI_wmSubtitleTouch>
   <OmniUI_wmOpenPrefix>Open </OmniUI_wmOpenPrefix>
   <OmniUI_emptyPanelsHint>No panels found — click "Custom Page" to add one</OmniUI_emptyPanelsHint>
@@ -107,8 +107,8 @@
   <OmniUI_dockTop>Dock Top</OmniUI_dockTop>
   <OmniUI_dockBottom>Dock Bottom</OmniUI_dockBottom>
   <OmniUI_dockTab>Merge as Tab</OmniUI_dockTab>
-  <OmniUI_dockShiftHint>Hold Shift to float</OmniUI_dockShiftHint>
-  <OmniUI_snapShiftHint>Hold Shift to float</OmniUI_snapShiftHint>
+  <OmniUI_dockShiftHint>Hold any key to float</OmniUI_dockShiftHint>
+  <OmniUI_snapShiftHint>Hold any key to float</OmniUI_snapShiftHint>
   <OmniUI_dockTouchHoldHint>Hold still to float</OmniUI_dockTouchHoldHint>
   <OmniUI_snapTouchHoldHint>Hold still to float</OmniUI_snapTouchHoldHint>
   <OmniUI_touchHoldDockLabel>Cancel dock</OmniUI_touchHoldDockLabel>

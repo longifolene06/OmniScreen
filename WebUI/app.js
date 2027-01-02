@@ -1439,6 +1439,93 @@
     };
   }
 
+  function createDragSuppressKeyTracker(initialEv, onChange) {
+    const startedWithAlt = Boolean(initialEv && initialEv.altKey);
+    let ignoreAltUntilRelease = startedWithAlt;
+    const heldKeys = new Set();
+    let modHeld = Boolean(
+      initialEv &&
+        (initialEv.shiftKey || initialEv.ctrlKey || initialEv.metaKey)
+    );
+    let lastSuppressed = modHeld;
+
+    function isSuppressed() {
+      return modHeld || heldKeys.size > 0;
+    }
+
+    function notifyIfChanged() {
+      const next = isSuppressed();
+      if (next !== lastSuppressed) {
+        lastSuppressed = next;
+        if (typeof onChange === 'function') {
+          onChange(next);
+        }
+      }
+    }
+
+    function syncFromPointerEvent(ptrEv) {
+      if (!ptrEv) return;
+      if (ignoreAltUntilRelease && !ptrEv.altKey) {
+        ignoreAltUntilRelease = false;
+      }
+      const nextMod = Boolean(
+        ptrEv.shiftKey ||
+          ptrEv.ctrlKey ||
+          ptrEv.metaKey ||
+          (!ignoreAltUntilRelease && ptrEv.altKey)
+      );
+      if (nextMod !== modHeld) {
+        modHeld = nextMod;
+        notifyIfChanged();
+      }
+    }
+
+    function onKeyEvent(keyEv) {
+      if (!keyEv) return;
+      const keyToken = keyEv.code || keyEv.key || '';
+      const isAltKey =
+        keyEv.key === 'Alt' || keyEv.code === 'AltLeft' || keyEv.code === 'AltRight';
+
+      if (keyEv.type === 'keydown') {
+        if (isAltKey && ignoreAltUntilRelease) {
+          return;
+        }
+        if (keyToken) {
+          heldKeys.add(keyToken);
+        }
+        if (keyEv.code === 'Space' || keyEv.key === ' ') {
+          keyEv.preventDefault();
+        }
+      } else if (keyEv.type === 'keyup') {
+        if (isAltKey) {
+          ignoreAltUntilRelease = false;
+        }
+        if (keyToken) {
+          heldKeys.delete(keyToken);
+        }
+      }
+
+      modHeld = Boolean(
+        keyEv.shiftKey ||
+          keyEv.ctrlKey ||
+          keyEv.metaKey ||
+          (!ignoreAltUntilRelease && keyEv.altKey)
+      );
+      notifyIfChanged();
+    }
+
+    const detach = attachDragKeyListeners(onKeyEvent);
+
+    return {
+      isSuppressed: isSuppressed,
+      syncFromPointerEvent: syncFromPointerEvent,
+      destroy: function () {
+        heldKeys.clear();
+        detach();
+      }
+    };
+  }
+
   /**
    * Windows 11 风格窗口移动 + 大屏幕边缘半屏/四分屏 Aero Snap + 单窗格磁吸拼合到其他窗口
    * 支持：
@@ -1489,7 +1576,6 @@
     let hasMovedEnough = Boolean(gestureOpts && gestureOpts.alreadyMoved);
     const activePointerId = typeof ev.pointerId === 'number' ? ev.pointerId : null;
     const isTouchDrag = Boolean(ev && ev.pointerType && ev.pointerType !== 'mouse');
-    let shiftHeld = Boolean(ev && ev.shiftKey);
     let touchSuppressLocked = false;
     let activeSnapZone = null;
     let activeDockDrop = null;
@@ -1498,8 +1584,13 @@
     const singlePaneIds = DockTree ? DockTree.collectPanelIds(frame.tree) : [];
     const canDockWholeFrame = singlePaneIds.length === 1;
 
+    const dragKeyTracker = createDragSuppressKeyTracker(ev, function () {
+      if (finished) return;
+      refreshPreviews(lastClientX, lastClientY);
+    });
+
     function isDockSnapSuppressed() {
-      return Boolean(shiftHeld || touchSuppressLocked);
+      return Boolean(dragKeyTracker.isSuppressed() || touchSuppressLocked);
     }
 
     const touchHoldCtrl = createTouchHoldCancelController({
@@ -1579,10 +1670,10 @@
       }
     }
 
-    function applyMoveAt(parentX, parentY, nextShiftHeld) {
+    function applyMoveAt(parentX, parentY, pointerEv) {
       lastClientX = parentX;
       lastClientY = parentY;
-      shiftHeld = Boolean(nextShiftHeld);
+      dragKeyTracker.syncFromPointerEvent(pointerEv);
 
       const dx = parentX - startClientX;
       const dy = parentY - startClientY;
@@ -1647,16 +1738,7 @@
         return;
       }
       const pt = resolveParentCoords(moveEv);
-      applyMoveAt(pt.x, pt.y, moveEv.shiftKey);
-    };
-
-    const onKeyChange = function (keyEv) {
-      if (finished) return;
-      const nextShift = Boolean(keyEv.shiftKey);
-      if (nextShift !== shiftHeld) {
-        shiftHeld = nextShift;
-        refreshPreviews(lastClientX, lastClientY);
-      }
+      applyMoveAt(pt.x, pt.y, moveEv);
     };
 
     const onUp = function (upEv) {
@@ -1669,7 +1751,7 @@
       window.removeEventListener('pointermove', onMove, true);
       window.removeEventListener('pointerup', onUp, true);
       window.removeEventListener('pointercancel', onUp, true);
-      detachMoveKeys();
+      dragKeyTracker.destroy();
       if (sourceWindow) {
         try {
           sourceWindow.removeEventListener('pointermove', onMove, true);
@@ -1718,7 +1800,6 @@
     window.addEventListener('pointermove', onMove, true);
     window.addEventListener('pointerup', onUp, true);
     window.addEventListener('pointercancel', onUp, true);
-    const detachMoveKeys = attachDragKeyListeners(onKeyChange);
     if (sourceWindow) {
       try {
         sourceWindow.addEventListener('pointermove', onMove, true);
@@ -1756,13 +1837,17 @@
     let finished = false;
     const activePointerId = typeof ev.pointerId === 'number' ? ev.pointerId : null;
     const isTouchDrag = Boolean(ev && ev.pointerType && ev.pointerType !== 'mouse');
-    let shiftHeld = Boolean(ev.shiftKey);
     let touchSuppressLocked = false;
     let activeDockDrop = null;
     let activeSnapZone = null;
 
+    const detachKeyTracker = createDragSuppressKeyTracker(ev, function () {
+      if (finished) return;
+      refreshDetachPreviews(lastClientX, lastClientY);
+    });
+
     function isDockSnapSuppressed() {
-      return Boolean(shiftHeld || touchSuppressLocked);
+      return Boolean(detachKeyTracker.isSuppressed() || touchSuppressLocked);
     }
 
     const touchHoldCtrl = createTouchHoldCancelController({
@@ -1924,7 +2009,7 @@
       }
       lastClientX = moveEv.clientX;
       lastClientY = moveEv.clientY;
-      shiftHeld = Boolean(moveEv.shiftKey);
+      detachKeyTracker.syncFromPointerEvent(moveEv);
 
       const moveDx = moveEv.clientX - startClientX;
       const moveDy = moveEv.clientY - startClientY;
@@ -1951,15 +2036,6 @@
       refreshDetachPreviews(moveEv.clientX, moveEv.clientY);
     };
 
-    const onKeyChange = function (keyEv) {
-      if (finished) return;
-      const nextShift = Boolean(keyEv.shiftKey);
-      if (nextShift !== shiftHeld) {
-        shiftHeld = nextShift;
-        refreshDetachPreviews(lastClientX, lastClientY);
-      }
-    };
-
     const onUp = function (upEv) {
       if (finished) return;
       if (upEv && activePointerId !== null && typeof upEv.pointerId === 'number' && upEv.pointerId !== activePointerId) {
@@ -1970,7 +2046,7 @@
       window.removeEventListener('pointermove', onMove, true);
       window.removeEventListener('pointerup', onUp, true);
       window.removeEventListener('pointercancel', onUp, true);
-      detachPaneKeys();
+      detachKeyTracker.destroy();
 
       touchHoldCtrl.cancel();
       showDockPreview(null);
@@ -2011,7 +2087,6 @@
     window.addEventListener('pointermove', onMove, true);
     window.addEventListener('pointerup', onUp, true);
     window.addEventListener('pointercancel', onUp, true);
-    const detachPaneKeys = attachDragKeyListeners(onKeyChange);
     document.body.classList.add('is-pointer-armed');
   }
 
@@ -4197,8 +4272,6 @@
         const groupBox = document.createElement('div');
         groupBox.className = 'panels-drawer-group';
 
-        const head = document.createElement('div');
-        head.className = 'panels-drawer-group-head';
         const headBtn = document.createElement('button');
         headBtn.type = 'button';
         headBtn.className = 'panels-drawer-group-title';
@@ -4208,16 +4281,43 @@
           focusGroupItems(entry.items);
           closePanelsDrawer();
         });
-        head.appendChild(headBtn);
-        groupBox.appendChild(head);
+        groupBox.appendChild(headBtn);
+
+        const scrollWrap = document.createElement('div');
+        scrollWrap.className = 'panels-drawer-group-scroll-wrap';
 
         const list = document.createElement('div');
         list.className = 'panels-drawer-group-list';
         entry.items.forEach(function (member) {
           list.appendChild(createDrawerItemEl(member, member.shortTitle, false, topFrame));
         });
-        groupBox.appendChild(list);
+
+        const syncRowScroll = function () {
+          const maxScroll = Math.max(0, list.scrollWidth - list.clientWidth);
+          const cur = list.scrollLeft;
+          scrollWrap.classList.toggle('has-scroll-left', cur > 2);
+          scrollWrap.classList.toggle('has-scroll-right', maxScroll - cur > 2);
+        };
+
+        list.addEventListener(
+          'wheel',
+          function (ev) {
+            if (list.scrollWidth <= list.clientWidth) return;
+            const delta = Math.abs(ev.deltaY) >= Math.abs(ev.deltaX) ? ev.deltaY : ev.deltaX;
+            if (!delta) return;
+            ev.preventDefault();
+            ev.stopPropagation();
+            list.scrollLeft += delta;
+            syncRowScroll();
+          },
+          { passive: false }
+        );
+        list.addEventListener('scroll', syncRowScroll, { passive: true });
+
+        scrollWrap.appendChild(list);
+        groupBox.appendChild(scrollWrap);
         panelsDrawerBody.appendChild(groupBox);
+        window.requestAnimationFrame(syncRowScroll);
       } else {
         panelsDrawerBody.appendChild(createDrawerItemEl(entry.item, entry.item.title, true, topFrame));
       }

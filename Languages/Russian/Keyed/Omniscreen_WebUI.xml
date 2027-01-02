@@ -88,7 +88,7 @@
   <OmniUI_winRestoreTip>Восстановить</OmniUI_winRestoreTip>
   <OmniUI_winCloseTip>Закрыть</OmniUI_winCloseTip>
   <OmniUI_wmTitle>Рабочая область OmniScreen</OmniUI_wmTitle>
-  <OmniUI_wmSubtitle>Нажмите кнопку, чтобы открыть панель. Перетаскивайте за верхнюю ручку или пустое место (Alt+перетаскивание в любом месте, Shift — без стыковки), примагничивайте к краям и меняйте размер за границы.</OmniUI_wmSubtitle>
+  <OmniUI_wmSubtitle>Нажмите кнопку, чтобы открыть панель. Перетаскивайте за верхнюю ручку или пустое место (Alt+перетаскивание в любом месте, любая клавиша — без стыковки), примагничивайте к краям и меняйте размер за границы.</OmniUI_wmSubtitle>
   <OmniUI_wmSubtitleTouch>Нажмите кнопку, чтобы открыть панель. Перетаскивайте за заголовок, стыкуйте с краями или другими окнами (удерживайте на месте для отмены) и тяните за углы для изменения размера.</OmniUI_wmSubtitleTouch>
   <OmniUI_wmOpenPrefix>Открыть </OmniUI_wmOpenPrefix>
   <OmniUI_emptyPanelsHint>Панелей нет — нажмите «Своя страница», чтобы добавить</OmniUI_emptyPanelsHint>
@@ -107,8 +107,8 @@
   <OmniUI_dockTop>Пристыковать сверху</OmniUI_dockTop>
   <OmniUI_dockBottom>Пристыковать снизу</OmniUI_dockBottom>
   <OmniUI_dockTab>Объединить во вкладки</OmniUI_dockTab>
-  <OmniUI_dockShiftHint>Удерживайте Shift для отмены стыковки</OmniUI_dockShiftHint>
-  <OmniUI_snapShiftHint>Удерживайте Shift для отмены прилипания</OmniUI_snapShiftHint>
+  <OmniUI_dockShiftHint>Удерживайте любую клавишу для отмены стыковки</OmniUI_dockShiftHint>
+  <OmniUI_snapShiftHint>Удерживайте любую клавишу для отмены прилипания</OmniUI_snapShiftHint>
   <OmniUI_dockTouchHoldHint>Замрите на месте для отмены стыковки</OmniUI_dockTouchHoldHint>
   <OmniUI_snapTouchHoldHint>Замрите на месте для отмены прилипания</OmniUI_snapTouchHoldHint>
   <OmniUI_touchHoldDockLabel>Отменить стыковку</OmniUI_touchHoldDockLabel>

@@ -88,7 +88,7 @@
   <OmniUI_winRestoreTip>還原</OmniUI_winRestoreTip>
   <OmniUI_winCloseTip>關閉</OmniUI_winCloseTip>
   <OmniUI_wmTitle>OmniScreen 多視窗工作台</OmniUI_wmTitle>
-  <OmniUI_wmSubtitle>點擊按鈕開啟面板。拖曳頂部抓手或空白處移動視窗（按住 Alt 任意處可拖曳，按住 Shift 僅疊放不合併），拖至邊緣吸附，拖曳邊框縮放。</OmniUI_wmSubtitle>
+  <OmniUI_wmSubtitle>點擊按鈕開啟面板。拖曳頂部抓手或空白處移動視窗（按住 Alt 任意處可拖曳，按住任意鍵僅疊放不合併），拖至邊緣吸附，拖曳邊框縮放。</OmniUI_wmSubtitle>
   <OmniUI_wmSubtitleTouch>點擊按鈕開啟面板。拖曳標題列移動，拖至邊緣吸附或拖到其他視窗拼合（原地停住可取消合併），拖曳四角縮放。</OmniUI_wmSubtitleTouch>
   <OmniUI_wmOpenPrefix>開啟 </OmniUI_wmOpenPrefix>
   <OmniUI_emptyPanelsHint>暫無可用面板，可點擊「自訂頁面」新增</OmniUI_emptyPanelsHint>
@@ -107,8 +107,8 @@
   <OmniUI_dockTop>上方分割</OmniUI_dockTop>
   <OmniUI_dockBottom>下方分割</OmniUI_dockBottom>
   <OmniUI_dockTab>合併為分頁</OmniUI_dockTab>
-  <OmniUI_dockShiftHint>按住 Shift 取消合併</OmniUI_dockShiftHint>
-  <OmniUI_snapShiftHint>按住 Shift 取消吸附</OmniUI_snapShiftHint>
+  <OmniUI_dockShiftHint>按住任意鍵取消合併</OmniUI_dockShiftHint>
+  <OmniUI_snapShiftHint>按住任意鍵取消吸附</OmniUI_snapShiftHint>
   <OmniUI_dockTouchHoldHint>原地停住取消合併</OmniUI_dockTouchHoldHint>
   <OmniUI_snapTouchHoldHint>原地停住取消吸附</OmniUI_snapTouchHoldHint>
   <OmniUI_touchHoldDockLabel>取消合併</OmniUI_touchHoldDockLabel>

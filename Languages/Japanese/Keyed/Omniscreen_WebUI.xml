@@ -88,7 +88,7 @@
   <OmniUI_winRestoreTip>元に戻す</OmniUI_winRestoreTip>
   <OmniUI_winCloseTip>閉じる</OmniUI_winCloseTip>
   <OmniUI_wmTitle>OmniScreen ワークスペース</OmniUI_wmTitle>
-  <OmniUI_wmSubtitle>ボタンでパネルを開きます。上部ハンドルや余白をドラッグして移動（Alt+ドラッグでどこでも移動、Shift で結合せず重ねる）、画面端でスナップ、枠でサイズ変更できます。</OmniUI_wmSubtitle>
+  <OmniUI_wmSubtitle>ボタンでパネルを開きます。上部ハンドルや余白をドラッグして移動（Alt+ドラッグでどこでも移動、任意のキー長押しで結合せず重ねる）、画面端でスナップ、枠でサイズ変更できます。</OmniUI_wmSubtitle>
   <OmniUI_wmSubtitleTouch>ボタンをタップしてパネルを開きます。タイトルバーをドラッグして移動、画面端でスナップまたは他ウィンドウへ結合（そのまま静止で解除）、四隅でサイズ変更できます。</OmniUI_wmSubtitleTouch>
   <OmniUI_wmOpenPrefix>開く：</OmniUI_wmOpenPrefix>
   <OmniUI_emptyPanelsHint>パネルがありません —「カスタムページ」から追加できます</OmniUI_emptyPanelsHint>
@@ -107,8 +107,8 @@
   <OmniUI_dockTop>上に分割結合</OmniUI_dockTop>
   <OmniUI_dockBottom>下に分割結合</OmniUI_dockBottom>
   <OmniUI_dockTab>タブとして統合</OmniUI_dockTab>
-  <OmniUI_dockShiftHint>Shift を押して結合解除</OmniUI_dockShiftHint>
-  <OmniUI_snapShiftHint>Shift を押してスナップ解除</OmniUI_snapShiftHint>
+  <OmniUI_dockShiftHint>任意のキーで結合解除</OmniUI_dockShiftHint>
+  <OmniUI_snapShiftHint>任意のキーでスナップ解除</OmniUI_snapShiftHint>
   <OmniUI_dockTouchHoldHint>その場で静止して結合解除</OmniUI_dockTouchHoldHint>
   <OmniUI_snapTouchHoldHint>その場で静止してスナップ解除</OmniUI_snapTouchHoldHint>
   <OmniUI_touchHoldDockLabel>結合を解除</OmniUI_touchHoldDockLabel>

@@ -97,7 +97,7 @@
       winCloseTip: '关闭',
       wmTitle: 'OmniScreen 多窗口工作台',
       wmSubtitle:
-        '点击按钮打开面板。拖动顶部抓手或空白处移动窗口（Alt+左键任意处可拖，Shift 仅叠放不合并），拖至边缘吸附，拖拽边框缩放。',
+        '点击按钮打开面板。拖动顶部抓手或空白处移动窗口（Alt+左键任意处可拖，按住任意键仅叠放不合并），拖至边缘吸附，拖拽边框缩放。',
       wmSubtitleTouch:
         '点击按钮打开面板。拖动标题栏移动，拖至边缘吸附或拖到其他窗口拼合（原地停住可取消合并），拖拽四角缩放。',
       wmOpenPrefix: '打开 ',
@@ -117,8 +117,8 @@
       dockTop: '上拼分屏',
       dockBottom: '下拼分屏',
       dockTab: '合并为标签页',
-      dockShiftHint: '按住 Shift 取消合并',
-      snapShiftHint: '按住 Shift 取消吸附',
+      dockShiftHint: '按住任意键取消合并',
+      snapShiftHint: '按住任意键取消吸附',
       dockTouchHoldHint: '原地停住取消合并',
       snapTouchHoldHint: '原地停住取消吸附',
       touchHoldDockLabel: '取消合并',
@@ -249,7 +249,7 @@
       winCloseTip: 'Close',
       wmTitle: 'OmniScreen Workspace',
       wmSubtitle:
-        'Click a button to open a panel. Drag the top handle or blank area to move (Alt+drag anywhere, hold Shift to float without docking), snap to screen edges, or drag borders to resize.',
+        'Click a button to open a panel. Drag the top handle or blank area to move (Alt+drag anywhere, hold any key to float without docking), snap to screen edges, or drag borders to resize.',
       wmSubtitleTouch:
         'Tap a button to open a panel. Drag the titlebar to move, snap to edges or dock onto other windows (hold still to cancel), and drag corners to resize.',
       wmOpenPrefix: 'Open ',
@@ -269,8 +269,8 @@
       dockTop: 'Dock Top',
       dockBottom: 'Dock Bottom',
       dockTab: 'Merge as Tab',
-      dockShiftHint: 'Hold Shift to float',
-      snapShiftHint: 'Hold Shift to float',
+      dockShiftHint: 'Hold any key to float',
+      snapShiftHint: 'Hold any key to float',
       dockTouchHoldHint: 'Hold still to float',
       snapTouchHoldHint: 'Hold still to float',
       touchHoldDockLabel: 'Cancel dock',

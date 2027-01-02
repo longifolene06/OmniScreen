@@ -88,7 +88,7 @@
   <OmniUI_winRestoreTip>복원</OmniUI_winRestoreTip>
   <OmniUI_winCloseTip>닫기</OmniUI_winCloseTip>
   <OmniUI_wmTitle>OmniScreen 워크스페이스</OmniUI_wmTitle>
-  <OmniUI_wmSubtitle>버튼을 눌러 패널을 엽니다. 상단 핸들이나 빈 공간을 드래그해 이동(Alt+드래그로 어디서나 이동, Shift로 결합 없이 겹치기), 화면 가장자리에 스냅, 테두리로 크기를 조절할 수 있습니다.</OmniUI_wmSubtitle>
+  <OmniUI_wmSubtitle>버튼을 눌러 패널을 엽니다. 상단 핸들이나 빈 공간을 드래그해 이동(Alt+드래그로 어디서나 이동, 아무 키나 눌러 결합 없이 겹치기), 화면 가장자리에 스냅, 테두리로 크기를 조절할 수 있습니다.</OmniUI_wmSubtitle>
   <OmniUI_wmSubtitleTouch>버튼을 탭하여 패널을 엽니다. 제목 표시줄을 드래그해 이동, 가장자리 스냅 또는 다른 창과 결합(제자리에 멈추면 취소), 모서리를 드래그해 크기를 조절합니다.</OmniUI_wmSubtitleTouch>
   <OmniUI_wmOpenPrefix>열기: </OmniUI_wmOpenPrefix>
   <OmniUI_emptyPanelsHint>사용 가능한 패널이 없습니다 — "사용자 페이지"를 눌러 추가하세요</OmniUI_emptyPanelsHint>
@@ -107,8 +107,8 @@
   <OmniUI_dockTop>위쪽 분할 결합</OmniUI_dockTop>
   <OmniUI_dockBottom>아래쪽 분할 결합</OmniUI_dockBottom>
   <OmniUI_dockTab>탭으로 병합</OmniUI_dockTab>
-  <OmniUI_dockShiftHint>Shift를 눌러 결합 취소</OmniUI_dockShiftHint>
-  <OmniUI_snapShiftHint>Shift를 눌러 스냅 취소</OmniUI_snapShiftHint>
+  <OmniUI_dockShiftHint>아무 키나 눌러 결합 취소</OmniUI_dockShiftHint>
+  <OmniUI_snapShiftHint>아무 키나 눌러 스냅 취소</OmniUI_snapShiftHint>
   <OmniUI_dockTouchHoldHint>제자리에 멈춰 결합 취소</OmniUI_dockTouchHoldHint>
   <OmniUI_snapTouchHoldHint>제자리에 멈춰 스냅 취소</OmniUI_snapTouchHoldHint>
   <OmniUI_touchHoldDockLabel>결합 취소</OmniUI_touchHoldDockLabel>

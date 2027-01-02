@@ -88,7 +88,7 @@
   <OmniUI_winRestoreTip>Restaurer</OmniUI_winRestoreTip>
   <OmniUI_winCloseTip>Fermer</OmniUI_winCloseTip>
   <OmniUI_wmTitle>Espace de travail OmniScreen</OmniUI_wmTitle>
-  <OmniUI_wmSubtitle>Cliquez sur un bouton pour ouvrir un panneau. Glissez la poignée haute ou une zone vide pour déplacer (Alt+glisser partout, Maj pour flotter sans ancrer), aimantez aux bords ou redimensionnez par les bordures.</OmniUI_wmSubtitle>
+  <OmniUI_wmSubtitle>Cliquez sur un bouton pour ouvrir un panneau. Glissez la poignée haute ou une zone vide pour déplacer (Alt+glisser partout, maintenir une touche pour flotter sans ancrer), aimantez aux bords ou redimensionnez par les bordures.</OmniUI_wmSubtitle>
   <OmniUI_wmSubtitleTouch>Touchez un bouton pour ouvrir un panneau. Glissez la barre de titre pour déplacer, aimantez aux bords ou ancrez sur d&apos;autres fenêtres (maintenez immobile pour annuler) et glissez les coins pour redimensionner.</OmniUI_wmSubtitleTouch>
   <OmniUI_wmOpenPrefix>Ouvrir </OmniUI_wmOpenPrefix>
   <OmniUI_emptyPanelsHint>Aucun panneau trouvé — cliquez sur « Page personnalisée » pour en ajouter</OmniUI_emptyPanelsHint>
@@ -107,8 +107,8 @@
   <OmniUI_dockTop>Ancrer en haut</OmniUI_dockTop>
   <OmniUI_dockBottom>Ancrer en bas</OmniUI_dockBottom>
   <OmniUI_dockTab>Fusionner en onglet</OmniUI_dockTab>
-  <OmniUI_dockShiftHint>Maintenir Maj pour flotter</OmniUI_dockShiftHint>
-  <OmniUI_snapShiftHint>Maintenir Maj pour flotter</OmniUI_snapShiftHint>
+  <OmniUI_dockShiftHint>Maintenir une touche pour flotter</OmniUI_dockShiftHint>
+  <OmniUI_snapShiftHint>Maintenir une touche pour flotter</OmniUI_snapShiftHint>
   <OmniUI_dockTouchHoldHint>Rester immobile pour flotter</OmniUI_dockTouchHoldHint>
   <OmniUI_snapTouchHoldHint>Rester immobile pour flotter</OmniUI_snapTouchHoldHint>
   <OmniUI_touchHoldDockLabel>Annuler l&apos;ancrage</OmniUI_touchHoldDockLabel>
