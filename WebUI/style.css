@@ -584,6 +584,25 @@ header.omni-toolbar {
   opacity: 0.9;
 }
 
+/* 任务栏按钮拖拽排序反馈 */
+.omni-panel-chip.is-reordering,
+.omni-panel-group.is-reordering,
+.omni-group-seg.is-reordering {
+  opacity: 0.45;
+}
+
+.omni-panel-chip.is-drop-before,
+.omni-panel-group.is-drop-before,
+.omni-group-seg.is-drop-before {
+  box-shadow: inset 3px 0 0 0 var(--brand);
+}
+
+.omni-panel-chip.is-drop-after,
+.omni-panel-group.is-drop-after,
+.omni-group-seg.is-drop-after {
+  box-shadow: inset -3px 0 0 0 var(--brand);
+}
+
 /* 面板抽屉入口按钮（紧跟在窗口标签右侧） */
 .omni-drawer-trigger {
   display: inline-flex;

@@ -25,6 +25,10 @@
   const IframeDrag = window.OmniIframeDrag;
   const Persistence = window.OmniPersistence;
   const Taskbar = window.OmniTaskbar;
+  const taskbarOrderState = {
+    order: Taskbar.loadTaskbarOrder(),
+    suppressClickUntil: 0
+  };
   const STORAGE_KEY = Persistence.STORAGE_KEY;
   const PROFILES_KEY = Persistence.PROFILES_KEY;
   const PROFILE_SLOT_COUNT = Persistence.PROFILE_SLOT_COUNT;
@@ -4231,6 +4235,162 @@
     }
   }
 
+  function clearTaskbarDropIndicators() {
+    if (!panelStripEl) return;
+    panelStripEl
+      .querySelectorAll('.is-reordering, .is-drop-before, .is-drop-after')
+      .forEach(function (el) {
+        el.classList.remove('is-reordering', 'is-drop-before', 'is-drop-after');
+      });
+  }
+
+  function startTaskbarReorderDrag(ev, dragSpec, entries) {
+    if (!panelStripEl || !dragSpec || ev.button !== 0) return;
+    const startX = ev.clientX;
+    const startY = ev.clientY;
+    const DRAG_THRESHOLD_PX = 6;
+    let active = false;
+    let dropPlan = null;
+
+    function resolveDropAt(clientX, clientY) {
+      // 1) If dragging a segment inside a group, check sibling segments first
+      if (dragSpec.kind === 'segment') {
+        const segEls = panelStripEl.querySelectorAll(
+          '.omni-group-seg[data-group-key="' + CSS.escape(dragSpec.groupKey) + '"]'
+        );
+        for (let i = 0; i < segEls.length; i++) {
+          const seg = segEls[i];
+          const rect = seg.getBoundingClientRect();
+          if (clientX >= rect.left && clientX <= rect.right && clientY >= rect.top - 12 && clientY <= rect.bottom + 12) {
+            const targetId = seg.dataset.chipId || '';
+            if (targetId && targetId !== dragSpec.panelId) {
+              const placeAfter = clientX > rect.left + rect.width * 0.5;
+              return {
+                mode: 'segment',
+                el: seg,
+                targetId: targetId,
+                placeAfter: placeAfter
+              };
+            }
+            return null;
+          }
+        }
+      }
+
+      // 2) Top-level entry reorder across #panel-strip children
+      const children = panelStripEl.children;
+      let best = null;
+      let bestDist = Infinity;
+      for (let i = 0; i < children.length; i++) {
+        const child = children[i];
+        const targetKey = child.dataset ? child.dataset.entryKey : '';
+        if (!targetKey || targetKey === dragSpec.entryKey) continue;
+        const rect = child.getBoundingClientRect();
+        const midX = rect.left + rect.width * 0.5;
+        const dist = Math.abs(clientX - midX);
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = {
+            mode: 'entry',
+            el: child,
+            targetKey: targetKey,
+            placeAfter: clientX > midX
+          };
+        }
+      }
+      return best;
+    }
+
+    function onPointerMove(moveEv) {
+      const dx = moveEv.clientX - startX;
+      const dy = moveEv.clientY - startY;
+      if (!active) {
+        if (Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
+        active = true;
+        closeContextMenu();
+        beginGlobalDragShield('taskbar-reorder', 'grabbing');
+        if (dragSpec.sourceEl) {
+          dragSpec.sourceEl.classList.add('is-reordering');
+        }
+      }
+
+      // Auto-scroll horizontally when dragging near #panel-strip edges
+      const stripRect = panelStripEl.getBoundingClientRect();
+      if (panelStripEl.scrollWidth > panelStripEl.clientWidth) {
+        if (moveEv.clientX < stripRect.left + 26) {
+          panelStripEl.scrollLeft -= 10;
+          syncPanelStripScrollHints();
+        } else if (moveEv.clientX > stripRect.right - 26) {
+          panelStripEl.scrollLeft += 10;
+          syncPanelStripScrollHints();
+        }
+      }
+
+      clearTaskbarDropIndicators();
+      if (dragSpec.sourceEl) {
+        dragSpec.sourceEl.classList.add('is-reordering');
+      }
+      dropPlan = resolveDropAt(moveEv.clientX, moveEv.clientY);
+      if (dropPlan && dropPlan.el) {
+        dropPlan.el.classList.add(dropPlan.placeAfter ? 'is-drop-after' : 'is-drop-before');
+      }
+    }
+
+    function cleanup() {
+      window.removeEventListener('pointermove', onPointerMove, true);
+      window.removeEventListener('pointerup', onPointerUp, true);
+      window.removeEventListener('pointercancel', onPointerCancel, true);
+      clearTaskbarDropIndicators();
+      if (active) {
+        endGlobalDragShield('taskbar-reorder');
+      }
+    }
+
+    function onPointerUp() {
+      const didDrag = active;
+      const plan = dropPlan;
+      cleanup();
+      if (!didDrag) return;
+      taskbarOrderState.suppressClickUntil = performance.now() + 260;
+      if (!plan) return;
+
+      let nextVisibleIds = null;
+      if (plan.mode === 'segment') {
+        nextVisibleIds = Taskbar.reorderGroupMembers(
+          entries,
+          dragSpec.groupKey,
+          dragSpec.panelId,
+          plan.targetId,
+          plan.placeAfter
+        );
+      } else if (plan.mode === 'entry') {
+        nextVisibleIds = Taskbar.reorderEntries(
+          entries,
+          dragSpec.entryKey,
+          plan.targetKey,
+          plan.placeAfter
+        );
+      }
+
+      if (nextVisibleIds) {
+        taskbarOrderState.order = Taskbar.mergeOrderWithVisible(
+          taskbarOrderState.order,
+          nextVisibleIds
+        );
+        Taskbar.saveTaskbarOrder(taskbarOrderState.order);
+        renderToolbarStrip();
+      }
+    }
+
+    function onPointerCancel() {
+      cleanup();
+    }
+
+    window.addEventListener('pointermove', onPointerMove, true);
+    window.addEventListener('pointerup', onPointerUp, true);
+    window.addEventListener('pointercancel', onPointerCancel, true);
+  }
+
   function renderToolbarStrip() {
     if (!panelStripEl) return;
     panelStripEl.innerHTML = '';
@@ -4246,11 +4406,15 @@
       }
     });
 
-    const entries = Taskbar.buildTaskbarEntries(openItems);
+    const orderedOpenItems = Taskbar.applyPanelOrder(openItems, taskbarOrderState.order);
+    const entries = Taskbar.buildTaskbarEntries(orderedOpenItems);
 
     entries.forEach(function (entry) {
+      const entryKey = Taskbar.getEntryKey(entry);
       if (entry.kind === 'group') {
         const groupEl = document.createElement('div');
+        groupEl.dataset.entryKey = entryKey;
+        groupEl.dataset.groupKey = entry.groupKey;
         const anyFocused = entry.items.some(function (m) {
           return m.isFocused;
         });
@@ -4262,7 +4426,15 @@
         prefixBtn.className = 'omni-group-prefix';
         prefixBtn.textContent = entry.label;
         prefixBtn.title = t('groupFocusTip') + entry.label;
+        prefixBtn.addEventListener('pointerdown', function (ev) {
+          startTaskbarReorderDrag(
+            ev,
+            { kind: 'entry', entryKey: entryKey, groupKey: entry.groupKey, sourceEl: groupEl },
+            entries
+          );
+        });
         prefixBtn.addEventListener('click', function () {
+          if (performance.now() < taskbarOrderState.suppressClickUntil) return;
           focusGroupItems(entry.items);
         });
         groupEl.appendChild(prefixBtn);
@@ -4271,6 +4443,7 @@
           const segBtn = document.createElement('button');
           segBtn.type = 'button';
           segBtn.dataset.chipId = member.id;
+          segBtn.dataset.groupKey = entry.groupKey;
           segBtn.className =
             'omni-group-seg' +
             (member.isOpen ? ' is-open' : '') +
@@ -4281,6 +4454,20 @@
             ? t('chipRestoreMinimized') + member.title
             : t('chipFocusOpen') + member.title + ' (' + member.url + ')';
 
+          segBtn.addEventListener('pointerdown', function (ev) {
+            startTaskbarReorderDrag(
+              ev,
+              {
+                kind: 'segment',
+                entryKey: entryKey,
+                groupKey: entry.groupKey,
+                panelId: member.id,
+                sourceEl: segBtn
+              },
+              entries
+            );
+          });
+
           segBtn.addEventListener('contextmenu', function (ev) {
             ev.preventDefault();
             ev.stopPropagation();
@@ -4288,6 +4475,7 @@
           });
 
           segBtn.addEventListener('click', function () {
+            if (performance.now() < taskbarOrderState.suppressClickUntil) return;
             const now = performance.now();
             if (lastChipClickId === member.id && now - lastChipClickTime < 340) {
               lastChipClickId = null;
@@ -4310,6 +4498,7 @@
       const item = entry.item;
       const chip = document.createElement('div');
       chip.dataset.chipId = item.id;
+      chip.dataset.entryKey = entryKey;
       chip.className =
         'omni-panel-chip' +
         (item.isOpen ? ' is-open' : '') +
@@ -4329,6 +4518,14 @@
         ? t('chipRestoreMinimized') + item.title
         : t('chipFocusOpen') + item.title + ' (' + item.url + ')';
 
+      mainBtn.addEventListener('pointerdown', function (ev) {
+        startTaskbarReorderDrag(
+          ev,
+          { kind: 'entry', entryKey: entryKey, panelId: item.id, sourceEl: chip },
+          entries
+        );
+      });
+
       const label = document.createElement('span');
       label.className = 'omni-chip-label';
       label.textContent = item.title;
@@ -4342,6 +4539,7 @@
       }
 
       mainBtn.addEventListener('click', function () {
+        if (performance.now() < taskbarOrderState.suppressClickUntil) return;
         const now = performance.now();
         if (lastChipClickId === item.id && now - lastChipClickTime < 340) {
           lastChipClickId = null;
@@ -4558,6 +4756,8 @@
       );
       customPanels = [];
       titleOverrides = {};
+      taskbarOrderState.order = [];
+      Taskbar.clearTaskbarOrder();
       showSlimTitlebar = false;
       applyChromeModeUI();
       clearAllWindows();
@@ -4640,6 +4840,8 @@
       pendingSave = false;
       customPanels = [];
       titleOverrides = {};
+      taskbarOrderState.order = [];
+      Taskbar.clearTaskbarOrder();
       showSlimTitlebar = false;
       layoutLocked = false;
       applyChromeModeUI();

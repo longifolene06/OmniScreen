@@ -202,10 +202,200 @@
     };
   }
 
+  var ORDER_STORAGE_KEY = 'omniscreen_taskbar_order_v1';
+
+  function getEntryKey(entry) {
+    if (!entry) return '';
+    if (entry.kind === 'group') return 'group:' + entry.groupKey;
+    return entry.item && entry.item.id ? 'single:' + entry.item.id : '';
+  }
+
+  function getEntryIds(entry) {
+    if (!entry) return [];
+    if (entry.kind === 'group') {
+      return entry.items.map(function (it) {
+        return it.id;
+      });
+    }
+    return entry.item && entry.item.id ? [entry.item.id] : [];
+  }
+
+  function applyPanelOrder(items, orderList) {
+    if (!Array.isArray(items) || items.length <= 1) return Array.isArray(items) ? items.slice() : [];
+    if (!Array.isArray(orderList) || orderList.length === 0) return items.slice();
+
+    var rank = new Map();
+    for (var i = 0; i < orderList.length; i++) {
+      var id = orderList[i];
+      if (typeof id === 'string' && id && !rank.has(id)) {
+        rank.set(id, i);
+      }
+    }
+
+    return items
+      .map(function (item, idx) {
+        return { item: item, idx: idx, r: rank.has(item.id) ? rank.get(item.id) : Number.MAX_SAFE_INTEGER };
+      })
+      .sort(function (a, b) {
+        if (a.r !== b.r) return a.r - b.r;
+        return a.idx - b.idx;
+      })
+      .map(function (wrap) {
+        return wrap.item;
+      });
+  }
+
+  function mergeOrderWithVisible(existingOrder, visibleOrderedIds) {
+    var vis = Array.isArray(visibleOrderedIds)
+      ? visibleOrderedIds.filter(function (id) {
+          return typeof id === 'string' && id;
+        })
+      : [];
+    var visSet = new Set(vis);
+    var prev = Array.isArray(existingOrder) ? existingOrder : [];
+    var result = [];
+    var seen = new Set();
+    var visIdx = 0;
+
+    // Replace visible slots in-place while keeping closed panel positions stable
+    for (var i = 0; i < prev.length; i++) {
+      var id = prev[i];
+      if (typeof id !== 'string' || !id || seen.has(id)) continue;
+      if (visSet.has(id)) {
+        while (visIdx < vis.length && seen.has(vis[visIdx])) {
+          visIdx++;
+        }
+        if (visIdx < vis.length) {
+          result.push(vis[visIdx]);
+          seen.add(vis[visIdx]);
+          visIdx++;
+        }
+      } else {
+        result.push(id);
+        seen.add(id);
+      }
+    }
+
+    while (visIdx < vis.length) {
+      var rem = vis[visIdx++];
+      if (!seen.has(rem)) {
+        result.push(rem);
+        seen.add(rem);
+      }
+    }
+
+    return result;
+  }
+
+  function reorderEntries(entries, draggedEntryKey, targetEntryKey, placeAfter) {
+    if (!Array.isArray(entries) || entries.length < 2) return null;
+    if (!draggedEntryKey || !targetEntryKey || draggedEntryKey === targetEntryKey) return null;
+
+    var fromIdx = -1;
+    var toIdx = -1;
+    for (var i = 0; i < entries.length; i++) {
+      var k = getEntryKey(entries[i]);
+      if (k === draggedEntryKey) fromIdx = i;
+      if (k === targetEntryKey) toIdx = i;
+    }
+    if (fromIdx < 0 || toIdx < 0) return null;
+
+    var next = entries.slice();
+    var moved = next.splice(fromIdx, 1)[0];
+    var insertIdx = next.findIndex(function (e) {
+      return getEntryKey(e) === targetEntryKey;
+    });
+    if (insertIdx < 0) return null;
+    if (placeAfter) insertIdx += 1;
+    next.splice(insertIdx, 0, moved);
+
+    var ids = [];
+    for (var j = 0; j < next.length; j++) {
+      var entryIds = getEntryIds(next[j]);
+      for (var m = 0; m < entryIds.length; m++) {
+        ids.push(entryIds[m]);
+      }
+    }
+    return ids;
+  }
+
+  function reorderGroupMembers(entries, groupKey, draggedId, targetId, placeAfter) {
+    if (!Array.isArray(entries) || !groupKey || !draggedId || !targetId || draggedId === targetId) {
+      return null;
+    }
+    var changed = false;
+    var ids = [];
+
+    for (var i = 0; i < entries.length; i++) {
+      var entry = entries[i];
+      if (entry.kind === 'group' && entry.groupKey === groupKey) {
+        var list = entry.items.map(function (it) {
+          return it.id;
+        });
+        var fromIdx = list.indexOf(draggedId);
+        var toIdx = list.indexOf(targetId);
+        if (fromIdx >= 0 && toIdx >= 0) {
+          var moved = list.splice(fromIdx, 1)[0];
+          var insertIdx = list.indexOf(targetId) + (placeAfter ? 1 : 0);
+          list.splice(insertIdx, 0, moved);
+          changed = true;
+        }
+        for (var k = 0; k < list.length; k++) {
+          ids.push(list[k]);
+        }
+      } else {
+        var entryIds = getEntryIds(entry);
+        for (var m = 0; m < entryIds.length; m++) {
+          ids.push(entryIds[m]);
+        }
+      }
+    }
+    return changed ? ids : null;
+  }
+
+  function loadTaskbarOrder() {
+    try {
+      var raw = window.localStorage.getItem(ORDER_STORAGE_KEY);
+      if (!raw) return [];
+      var parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(function (id) {
+        return typeof id === 'string' && id.trim().length > 0;
+      });
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveTaskbarOrder(orderList) {
+    try {
+      if (!Array.isArray(orderList) || orderList.length === 0) {
+        window.localStorage.removeItem(ORDER_STORAGE_KEY);
+      } else {
+        window.localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(orderList));
+      }
+    } catch (_) {}
+  }
+
+  function clearTaskbarOrder() {
+    try {
+      window.localStorage.removeItem(ORDER_STORAGE_KEY);
+    } catch (_) {}
+  }
+
   window.OmniTaskbar = {
     extractCommonPrefix: extractCommonPrefix,
     stripPrefixFromTitle: stripPrefixFromTitle,
     buildTaskbarEntries: buildTaskbarEntries,
-    buildDrawerSections: buildDrawerSections
+    buildDrawerSections: buildDrawerSections,
+    getEntryKey: getEntryKey,
+    getEntryIds: getEntryIds,
+    applyPanelOrder: applyPanelOrder,
+    mergeOrderWithVisible: mergeOrderWithVisible,
+    reorderEntries: reorderEntries,
+    reorderGroupMembers: reorderGroupMembers,
+    loadTaskbarOrder: loadTaskbarOrder,
+    saveTaskbarOrder: saveTaskbarOrder,
+    clearTaskbarOrder: clearTaskbarOrder
   };
 })();

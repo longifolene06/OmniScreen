@@ -87,4 +87,33 @@ describe('OmniTaskbar grouping and prefix stripping', () => {
     assert.equal(sections.custom.length, 1);
     assert.equal(sections.custom[0].id, 'custom-1');
   });
+
+  it('applies saved panel order and reorders top-level entries and group segments cleanly', () => {
+    const items = [
+      { id: 'minimap', title: 'Mint Minimap', sourceMod: 'Longifolene.DMM' },
+      { id: 'rimtalk', title: 'RimTalk', sourceMod: 'Longifolene.RT' },
+      { id: 'rt-chat', title: 'RimTuber 弹幕窗', sourceMod: 'maiya.rimtuber' },
+      { id: 'rt-feed', title: 'RimTuber 动态墙', sourceMod: 'maiya.rimtuber' }
+    ];
+
+    const entries = TB.buildTaskbarEntries(items);
+    // Move RimTuber group before Mint Minimap
+    const movedGroupIds = TB.reorderEntries(entries, 'group:mod:maiya.rimtuber', 'single:minimap', false);
+    assert.deepEqual(movedGroupIds, ['rt-chat', 'rt-feed', 'minimap', 'rimtalk']);
+
+    // Re-apply saved order -> group now renders first
+    const orderedItems = TB.applyPanelOrder(items, movedGroupIds);
+    const orderedEntries = TB.buildTaskbarEntries(orderedItems);
+    assert.equal(orderedEntries[0].kind, 'group');
+    assert.equal(orderedEntries[1].item.id, 'minimap');
+    assert.equal(orderedEntries[2].item.id, 'rimtalk');
+
+    // Reorder segments inside RimTuber group (move 动态墙 before 弹幕窗)
+    const swappedSegIds = TB.reorderGroupMembers(orderedEntries, 'mod:maiya.rimtuber', 'rt-feed', 'rt-chat', false);
+    assert.deepEqual(swappedSegIds, ['rt-feed', 'rt-chat', 'minimap', 'rimtalk']);
+
+    // Merge with an existing order that includes a closed panel ('closed-x')
+    const merged = TB.mergeOrderWithVisible(['minimap', 'closed-x', 'rimtalk'], ['rimtalk', 'minimap']);
+    assert.deepEqual(merged, ['rimtalk', 'closed-x', 'minimap']);
+  });
 });
