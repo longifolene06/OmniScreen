@@ -15,7 +15,7 @@
 ## 主要功能
 
 - **自由桌面与窗口拼接**
-  默认采用无顶栏的纯净窗口（按住顶部居中小横条拖动，悬停展开按钮，也可一键切换常驻窄标题栏）。支持八向自由缩放和 Windows 风格贴边半屏/四分屏吸附；窗口之间还能互相拖拽分屏、合并标签、折叠收起、单独拆出或一键「归位」。
+  默认采用无顶栏的纯净窗口（按住顶部居中小横条拖动，悬停展开按钮，也可一键切换常驻窄标题栏）。支持八向自由缩放和 Windows 风格贴边半屏/四分屏吸附；窗口之间还能互相拖拽分屏、合并标签、折叠收起、单独拆出或一键「归位」，拖动时按住任意键即可临时取消合并或吸附自由叠放。
 
 - **多套配色与单窗独立主题**
   内置 7 套深浅主题（默认 RimWorld 原生配色），按来源 Mod 分组展示；如果安装了 UI 换肤 Mod，会自动提取游戏里的当前皮肤配色。切换配色可实时同步给支持的子窗口，也可以给单个窗口单独指定配色或切回「跟随全局」。
@@ -24,7 +24,7 @@
   提供布局锁定开关（防止误拖误缩放）、3 组可改名的工作区预设（支持导入/导出）、顶栏连接状态灯（断线可点击重连），并会自动适配触屏与平板设备。
 
 - **自定义页面与极简独立小窗**
-  除了自动加载已接入的 Mod 面板外，点击顶栏「自定义页面」即可手动添加任意同源页面。支持一键弹出无地址栏的「独立小窗」，以及在局域网平板/副屏上打开。
+  顶栏采用单行任务栏（同 Mod 多窗口自动合并为分段胶囊，支持拖拽排序与超宽滚轮横滚）；点击任务栏右侧「+ 面板」抽屉即可管理全部面板或添加任意同源自定义页面。支持一键弹出无地址栏的「独立小窗」，以及在局域网平板/副屏上打开。
 
 ## 如何使用
 
@@ -83,7 +83,7 @@ With this mod, you can freely arrange, resize, split, and dock multiple panels i
 ## Main Features
 
 - **Free Desktop & Window Docking**
-  Clean frameless windows by default (drag via the subtle top-center bar, hover for buttons, or toggle persistent slim titlebars with one click). Supports 8-way resizing and Windows-style half- or quarter-screen edge snapping. Windows can also be dragged together to split, merge into tabs, collapse aside, detach, or snap back to where they belong with one click.
+  Clean frameless windows by default (drag via the subtle top-center bar, hover for buttons, or toggle persistent slim titlebars with one click). Supports 8-way resizing and Windows-style half- or quarter-screen edge snapping. Windows can also be dragged together to split, merge into tabs, collapse aside, detach, or snap back with one click; hold any key while dragging to float without docking or snapping.
 
 - **Multiple Color Palettes & Per-Window Themes**
   Includes 7 built-in dark and light palettes (RimWorld native by default), grouped by source mod. If a UI reskin mod is installed, OmniScreen automatically extracts your current in-game skin colors. Switching palettes updates supported child windows in real time, and you can also override a single window's palette or switch it back to Follow Global.
@@ -92,7 +92,7 @@ With this mod, you can freely arrange, resize, split, and dock multiple panels i
   Includes a layout lock toggle to prevent accidental drags or resizes, 3 renameable workspace presets with import/export, a top-bar connection status dot (click to reconnect if disconnected), and automatic adaptation for touchscreens and tablets.
 
 - **Custom Pages & Minimal Popout**
-  Besides auto-loading supported mod panels, click "Custom Page" on the top bar to manually add any same-origin page. Also supports popping out a minimal address-bar-free window with one click, as well as opening on tablets or second monitors over LAN.
+  Features a single-row taskbar (multi-panel mods auto-merge into segmented pills with drag-to-reorder and horizontal wheel scrolling) plus a "+ Panels" launcher drawer for all panels and custom same-origin pages. Also supports popping out a minimal address-bar-free window with one click, as well as opening on tablets or second monitors over LAN.
 
 ## How to Use
 

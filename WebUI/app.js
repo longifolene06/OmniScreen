@@ -569,7 +569,7 @@
     dockPreviewEl.hidden = false;
   }
 
-  /* 触屏拖拽原地停驻画圈计时控制器（仅非鼠标 PointerEvent 启用，替代 Shift 取消合并/吸附） */
+  /* 触屏拖拽原地停驻画圈计时控制器（仅非鼠标 PointerEvent 启用，替代按住任意键取消合并/吸附） */
   const TOUCH_HOLD_GRACE_MS = 160;
   const TOUCH_HOLD_DURATION_MS = 580;
   const TOUCH_HOLD_JITTER_SQ = 14 * 14;
@@ -1531,7 +1531,7 @@
    * 支持：
    * - 窗顶悬浮条 / 窄标题栏直接起拖
    * - 同源 iframe 顶栏空白 / 正文留白 / Alt+左键任意处无缝移交起拖
-   * - 拖拽中实时按住/松开 Shift 立即取消/恢复合并与边缘吸附（方便自由叠放窗口）
+   * - 拖拽中实时按住/松开任意键立即取消/恢复合并与边缘吸附（方便自由叠放窗口）
    */
   function startFrameMoveGesture(ev, frame, gestureOpts) {
     if (layoutLocked) return;
@@ -1809,15 +1809,15 @@
     }
 
     if (isHandoff && hasMovedEnough) {
-      applyMoveAt(lastClientX, lastClientY, shiftHeld);
+      applyMoveAt(lastClientX, lastClientY, ev);
     }
   }
 
   /**
    * 复合窗口内窗格拖出（≡ 手柄 / 标签页撕离）：
    * - 拖动超过 6px 立即展示半透明窗口虚影（实时跟随光标并精确预示独立窗口落点与尺寸）；
-   * - 拖到其他窗格的 5 区磁吸热区 -> 重新分屏或合并为标签页（虚影收拢为光标随行标题标签，按住 Shift 取消合并并恢复整窗虚影）；
-   * - 拖到大屏四边 -> 拆出并直接半屏吸附（按住 Shift 取消吸附）；
+   * - 拖到其他窗格的 5 区磁吸热区 -> 重新分屏或合并为标签页（虚影收拢为光标随行标题标签，按住任意键取消合并并恢复整窗虚影）；
+   * - 拖到大屏四边 -> 拆出并直接半屏吸附（按住任意键取消吸附）；
    * - 拖到空白桌面 -> 按虚影完全一致的像素位置拆出为独立浮动窗口；
    * - 点击 ≡（位移 <= 6px）-> 一键拆出为并排独立窗口。
    */

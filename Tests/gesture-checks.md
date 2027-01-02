@@ -141,12 +141,12 @@ const afterE = await win1.boundingBox();
 
 ---
 
-## 3. 屏幕边缘半屏 / 四分屏吸附 & Shift 取消吸附
+## 3. 屏幕边缘半屏 / 四分屏吸附 & 任意键取消吸附
 
 ### 操作步骤
 1. 切换常驻标题栏（`#btn-toggle-chrome`）便于稳定抓取，拖第 2 个窗口至工作区左边缘，验证 `#omni-snap-preview` 出现且松开后左半屏吸附。
 2. 拖至工作区右上角，验证右上四分屏吸附。
-3. 按住 `Shift` 拖至工作区右边缘，验证 `#omni-snap-preview` 保持隐藏且松开后不吸附。
+3. 按住任意键（如 `Space` 或 `Shift`）拖至工作区右边缘，验证 `#omni-snap-preview` 保持隐藏且松开后不吸附。
 
 ### 执行脚本
 ```js
@@ -175,22 +175,22 @@ const snapTrBadge = (await page.locator('#omni-snap-preview-badge').textContent(
 await page.mouse.up();
 const trSnappedBox = await win1.boundingBox();
 
-// 3) 按住 Shift 取消吸附
+// 3) 按住任意键（Space）取消吸附
 bar = await win1.locator('.omni-slim-titlebar').boundingBox();
 await page.mouse.move(bar.x + 80, bar.y + bar.height / 2);
 await page.mouse.down();
-await page.keyboard.down('Shift');
+await page.keyboard.down('Space');
 await page.mouse.move(hostBox.x + hostBox.width - 8, hostBox.y + hostBox.height / 2, { steps: 12 });
-const shiftPreviewVisible = await page.locator('#omni-snap-preview').isVisible();
+const anyKeyPreviewVisible = await page.locator('#omni-snap-preview').isVisible();
 await page.mouse.up();
-await page.keyboard.up('Shift');
-const shiftFloatClass = await win1.getAttribute('class');
+await page.keyboard.up('Space');
+const anyKeyFloatClass = await win1.getAttribute('class');
 ```
 
 ### 判定通过
 - 左边缘：`snapLeftPreview === true`，`snapLeftBadge` 为 `左半屏`，`Math.abs(leftSnappedBox.x - hostBox.x) <= 2`，`Math.abs(leftSnappedBox.width - Math.floor(hostBox.width / 2)) <= 2`，`Math.abs(leftSnappedBox.height - hostBox.height) <= 2`。
 - 右上角：`snapTrPreview === true`，`snapTrBadge` 为 `右上四分屏`，`Math.abs(trSnappedBox.height - Math.floor(hostBox.height / 2)) <= 2`。
-- 按住 Shift：`shiftPreviewVisible === false`，`shiftFloatClass` 不含 `is-snapped`。
+- 按住任意键：`anyKeyPreviewVisible === false`，`anyKeyFloatClass` 不含 `is-snapped`。
 
 ---
 
