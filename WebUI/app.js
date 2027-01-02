@@ -4211,9 +4211,11 @@
         item.url +
         ')';
 
-    const dot = document.createElement('span');
-    dot.className = 'panels-drawer-item-dot';
-    btn.appendChild(dot);
+    if (isStandalone) {
+      const dot = document.createElement('span');
+      dot.className = 'panels-drawer-item-dot';
+      btn.appendChild(dot);
+    }
 
     const lbl = document.createElement('span');
     lbl.className = 'panels-drawer-item-label';
@@ -4269,14 +4271,42 @@
 
     sections.registered.forEach(function (entry) {
       if (entry.kind === 'group') {
+        const memberStates = entry.items.map(function (member) {
+          return getPanelLiveState(member, topFrame);
+        });
+        const anyOpen = memberStates.some(function (s) {
+          return s.isOpen;
+        });
+        const anyFocused = memberStates.some(function (s) {
+          return s.isFocused;
+        });
+        const onlyMinimized =
+          anyOpen &&
+          !anyFocused &&
+          memberStates.every(function (s) {
+            return !s.isOpen || s.isMinimized;
+          });
+
         const groupBox = document.createElement('div');
-        groupBox.className = 'panels-drawer-group';
+        groupBox.className =
+          'panels-drawer-group' +
+          (anyOpen ? ' is-open' : '') +
+          (anyFocused ? ' is-focused' : '') +
+          (onlyMinimized ? ' is-minimized' : '');
 
         const headBtn = document.createElement('button');
         headBtn.type = 'button';
         headBtn.className = 'panels-drawer-group-title';
-        headBtn.textContent = entry.label;
         headBtn.title = t('groupFocusTip') + entry.label;
+
+        const groupDot = document.createElement('span');
+        groupDot.className = 'panels-drawer-item-dot';
+        headBtn.appendChild(groupDot);
+
+        const groupLbl = document.createElement('span');
+        groupLbl.textContent = entry.label;
+        headBtn.appendChild(groupLbl);
+
         headBtn.addEventListener('click', function () {
           focusGroupItems(entry.items);
           closePanelsDrawer();

@@ -685,46 +685,59 @@ header.omni-toolbar {
 .panels-drawer-group {
   display: flex;
   flex-direction: row;
-  align-items: stretch;
+  align-items: center;
+  gap: 6px;
   height: 30px;
   min-height: 30px;
   width: 100%;
+  padding-right: 4px;
   flex-shrink: 0;
   border-radius: var(--radius-btn);
   border: 1px solid var(--chip-border);
   background-color: var(--chip-bg);
+  color: var(--text-normal);
   overflow: hidden;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.panels-drawer-group.is-open {
+  border-color: var(--chip-open-border);
+  background-color: var(--chip-open-bg);
+}
+
+.panels-drawer-group.is-focused {
+  border-color: var(--chip-focus-border);
 }
 
 .panels-drawer-group-title {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   height: 100%;
-  padding: 0 8px;
+  padding: 0 2px 0 9px;
   border: 0;
-  border-right: 1px solid var(--border-divider);
-  background-color: rgba(128, 128, 128, 0.08);
-  color: var(--text-muted);
+  background: transparent;
+  color: var(--text-normal);
   font-family: var(--font-sans);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 500;
   white-space: nowrap;
   flex-shrink: 0;
   cursor: pointer;
-  transition: color 0.12s ease, background-color 0.12s ease;
+  transition: color 0.12s ease;
 }
 
 .panels-drawer-group-title:hover {
   color: var(--text-header);
-  background-color: var(--chip-hover-bg);
 }
 
 .panels-drawer-group-scroll-wrap {
   position: relative;
   display: flex;
-  align-items: stretch;
+  align-items: center;
   flex: 1 1 auto;
   min-width: 0;
+  height: 100%;
   overflow: hidden;
 }
 
@@ -762,8 +775,10 @@ header.omni-toolbar {
 .panels-drawer-group-list {
   display: flex;
   flex-wrap: nowrap;
-  align-items: stretch;
+  align-items: center;
+  gap: 4px;
   width: 100%;
+  height: 100%;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -794,15 +809,63 @@ header.omni-toolbar {
 }
 
 .panels-drawer-group-list .panels-drawer-item {
-  height: 100%;
-  min-height: 0;
-  border: 0;
-  border-radius: 0;
+  height: 22px;
+  min-height: 22px;
+  border: 1px solid var(--border-divider);
+  border-radius: var(--radius-btn);
   background-color: transparent;
+  color: var(--text-muted);
 }
 
-.panels-drawer-group-list .panels-drawer-item + .panels-drawer-item {
-  border-left: 1px solid var(--border-divider);
+.panels-drawer-group-list .panels-drawer-item .panels-drawer-item-main {
+  padding: 0 7px;
+  font-size: 11px;
+}
+
+.panels-drawer-group-list .panels-drawer-item::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 0;
+  height: 2px;
+  transform: translateX(-50%);
+  background-color: transparent;
+  pointer-events: none;
+  transition: width 0.14s ease, background-color 0.14s ease;
+}
+
+.panels-drawer-group-list .panels-drawer-item.is-open {
+  border-color: var(--chip-open-border);
+  background-color: var(--chip-open-bg);
+  color: var(--chip-open-text);
+}
+
+.panels-drawer-group-list .panels-drawer-item.is-open::after {
+  width: 12px;
+  background-color: var(--green);
+}
+
+.panels-drawer-group-list .panels-drawer-item.is-focused {
+  border-color: var(--chip-focus-border);
+  background-color: var(--chip-focus-bg);
+  color: var(--chip-focus-text);
+}
+
+.panels-drawer-group-list .panels-drawer-item.is-focused::after {
+  width: 18px;
+  background-color: var(--dot-focus);
+}
+
+.panels-drawer-group-list .panels-drawer-item.is-minimized {
+  border-style: dashed;
+  border-color: var(--chip-min-border);
+  color: var(--chip-min-text);
+}
+
+.panels-drawer-group-list .panels-drawer-item.is-minimized::after {
+  width: 10px;
+  background-color: var(--yellow);
 }
 
 .panels-drawer-item:hover {
@@ -863,17 +926,20 @@ header.omni-toolbar {
   flex-shrink: 0;
 }
 
-.panels-drawer-item.is-open .panels-drawer-item-dot {
+.panels-drawer-item.is-open .panels-drawer-item-dot,
+.panels-drawer-group.is-open .panels-drawer-item-dot {
   background-color: var(--green);
   opacity: 1;
 }
 
-.panels-drawer-item.is-focused .panels-drawer-item-dot {
+.panels-drawer-item.is-focused .panels-drawer-item-dot,
+.panels-drawer-group.is-focused .panels-drawer-item-dot {
   background-color: var(--dot-focus);
   opacity: 1;
 }
 
-.panels-drawer-item.is-minimized .panels-drawer-item-dot {
+.panels-drawer-item.is-minimized .panels-drawer-item-dot,
+.panels-drawer-group.is-minimized .panels-drawer-item-dot {
   background-color: var(--yellow);
   opacity: 1;
 }
