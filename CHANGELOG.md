@@ -6,6 +6,15 @@
 
 ## 中文
 
+### v1.5.0
+
+- 重做顶栏为严格单行任务栏（`39px` 不再折行）：仅展示当前已打开/最小化窗口，超宽时支持滚轮横向滚动与两端淡出遮罩；同一 Mod 的多个窗口自动合并为紧凑分段胶囊（如 `RimTuber | 弹幕窗 | 动态墙`），并改用底部 2px 状态细线替代左侧圆点指示灯。
+- 支持拖拽重排顶栏任务栏按钮顺序（涵盖单窗胶囊、整组分段胶囊及组内分段），顺序自动持久化并在重置布局时一并清空。
+- 在窗口标签右侧新增「`+ 面板`」启动器抽屉：所有面板与分组行统一 `30px` 等高对齐单列状态圆点、超宽支持滚轮横滚，收纳全部注册面板、自定义页面入口与刷新按钮；低频的「重置布局」移至「设置」弹窗底部，右侧 5 个布局图标按钮完整保留。
+- 拖窗或拆出窗格时支持**按住任意键**实时取消合并与边缘吸附（兼容 `Alt + 左键` 任意处拖窗），并同步更新 7 语种文案。
+- 修复贴顶复合窗口展开四向圆盘菜单时顶部扇区被顶栏遮挡的层级问题。
+- 升级 `DevKit` 协议与校验脚本：新增独立首页路由与双态 Mod 设置页连接指南规范，以及按钮单色图标配色约定。
+
 ### v1.4.0
 
 - 接入 RimWorld 原生 `Keyed` 本地化协议：新增 `GET /api/v1/omniscreen/i18n?prefix=...&lang=...` 端点、首页 `<head>` 零闪烁 `window.__OMNI_I18N__` 注入及 `bridge.js` `OmniScreen.getTranslations()` / `OmniScreen.formatString()` SDK（完全向后兼容未适配的旧面板）。
@@ -52,6 +61,15 @@
 ---
 
 ## English
+
+### v1.5.0
+
+- Redesigned the top bar into a strict single-row taskbar (`39px`, zero wrapping): shows only open/minimized windows with mouse-wheel horizontal scrolling and edge fade masks; multi-panel mods automatically merge into compact segmented pills (e.g. `RimTuber | Chat | Feed`) with clean 2px bottom status indicators instead of status dots.
+- Added pointer drag-to-reorder for taskbar buttons (standalone chips, entire segmented groups, and intra-group segments) with automatic `localStorage` persistence.
+- Added a "+ Panels" launcher drawer right next to the window tabs with uniform `30px` rows, aligned left status dots, horizontal scrolling for wide groups, custom page creation, and panel refresh; moved "Reset Layout" to the Settings footer while preserving all 5 right-side layout buttons.
+- Changed hold-to-float during window/pane drags from `Shift`-only to **any key** (preserving `Alt+drag` compatibility) across all 7 languages.
+- Fixed radial wheel stacking order so top-snapped composite windows always render the wheel above the top toolbar.
+- Updated `DevKit` docs and `verify-adaptation.mjs` with standalone UI route + dual-state ModSettings connection guide rules and monochrome button icon coloring guidelines.
 
 ### v1.4.0
 

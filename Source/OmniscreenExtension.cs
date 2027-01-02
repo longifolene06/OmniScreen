@@ -55,7 +55,7 @@ namespace Omniscreen
 
         public string ExtensionId => "omniscreen";
         public string ExtensionName => "OmniScreen Workspace";
-        public string Version => "1.4.0";
+        public string Version => "1.5.0";
 
         public void RegisterServices(IServiceCollection services)
         {
@@ -112,7 +112,7 @@ namespace Omniscreen
             // 7. 兜底相对静态资源（必须最后注册，避免拦截具名 API 路由）
             router.Get("{file}", HandleGetExtensionRelativeAssetAsync);
 
-            Log.Message("[OmniScreen] 已挂载 RIMAPI v1.4.0 路由: ui, panels, themes, theme, adapters, i18n, rescan, assets, mod-icon, texture, stream/bus, bus/publish, frame, health, sdk");
+            Log.Message("[OmniScreen] 已挂载 RIMAPI v1.5.0 路由: ui, panels, themes, theme, adapters, i18n, rescan, assets, mod-icon, texture, stream/bus, bus/publish, frame, health, sdk");
         }
 
         private static async Task HandleGetPanelsAsync(RimApiContext context)
@@ -551,7 +551,7 @@ namespace Omniscreen
                 await SendJsonAsync(context.Response, new
                 {
                     status = "ok",
-                    version = "1.4.0",
+                    version = "1.5.0",
                     programState = MainThreadDispatcher.GetProgramState(),
                     tick = MainThreadDispatcher.GetTick(),
                     saveKey = MainThreadDispatcher.GetSaveKey(),
